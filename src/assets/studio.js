@@ -1,0 +1,3921 @@
+﻿/*! Chatsmith Studio — canvas chat, post & video mockup editor. Every feature free. */
+(() => {
+'use strict';
+const root = document.getElementById('studio');
+if (!root) return;
+
+/* ───────────────────────── constants ───────────────────────── */
+const W = 390, SB = 47, HOME = 34;
+let H = 693; // 9:16 screen by default; 844 for the tall iPhone shape
+const useScreen = (s) => { H = s?.screen === 'tall' ? 844 : 693; };
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+const CHAT = ['whatsapp', 'imessage', 'instagram', 'tiktokdm', 'messenger', 'xdm', 'ios6', 'telegram', 'snapchat', 'discord', 'threadsdm', 'redditchat', 'linkedin', 'gmessages', 'signal', 'metabiz', 'line', 'kakaotalk', 'tinder', 'bumble', 'grindr', 'wechat', 'slack', 'teams', 'bluesky', 'viber', 'hinge', 'androidold'];
+const CORE_CHAT = ['whatsapp', 'imessage', 'instagram', 'messenger', 'telegram', 'discord'];
+const POST = ['igpost', 'ttpost', 'ytpost', 'xpost', 'fbpost', 'threadspost', 'redditpost', 'lipost'];
+const COMMENTS = ['igcomments', 'ttcomments', 'ytcomments', 'xreplies', 'fbcomments', 'threadsreplies', 'redditcomments', 'licomments', 'ttreply'];
+const LABELS = { tiktokdm: 'TikTok DM', xdm: 'X DM', ios6: 'iOS 6 (Classic)', snapchat: 'Snapchat', threadsdm: 'Threads DM', redditchat: 'Reddit chat', linkedin: 'LinkedIn', gmessages: 'Google Messages', signal: 'Signal', metabiz: 'Meta Business Suite', line: 'LINE', kakaotalk: 'KakaoTalk', tinder: 'Tinder', bumble: 'Bumble', grindr: 'Grindr', wechat: 'WeChat', slack: 'Slack', teams: 'Microsoft Teams', bluesky: 'Bluesky', viber: 'Viber', hinge: 'Hinge', androidold: 'Android Old', whatsapp: 'WhatsApp', imessage: 'iMessage', instagram: 'Instagram DM', messenger: 'Messenger', telegram: 'Telegram', discord: 'Discord', igpost: 'IG post', ttpost: 'TikTok post', ytpost: 'YouTube video', xpost: 'X post', fbpost: 'Facebook post', threadspost: 'Threads post', redditpost: 'Reddit post', lipost: 'LinkedIn post', aichat: 'AI chat', email: 'Email', lockscreen: 'Lock screen', callscreen: 'Call screen', igstory: 'IG story', iginbox: 'IG inbox', wainbox: 'WhatsApp chats', igactivity: 'IG activity', ttfeed: 'TikTok feed', igprofile: 'IG profile', igcomments: 'IG comments', ttcomments: 'TikTok comments', ytcomments: 'YouTube comments', xreplies: 'X replies' };
+const COLORS = ['#E5484D', '#0091FF', '#30A46C', '#F76B15', '#8E4EC6', '#D6409F', '#12A594', '#C29100'];
+const RTL = /[֐-ࣿיִ-ﻼ]/;
+const TYPES = [['text', 'Text'], ['image', 'Photo'], ['sticker', 'Sticker'], ['voice', 'Voice note'], ['call', 'Call'], ['date', 'Date / system']];
+const CALLS = { voice: 'Voice call', video: 'Video call', 'missed-voice': 'Missed voice call', 'missed-video': 'Missed video call', declined: 'Declined call', 'no-answer': 'No answer' };
+
+const THEMES = {
+  whatsapp: { style: 'wa', radius: 8, fs: 16, px: 9, py: 6, side: 14, gap: 2, groupGap: 10, maxW: .8, timeInside: true, ticks: true, nameInside: true, imgPad: 3, imgW: 250, datePill: true, headerH: 56, inputH: 52, typing: 'header', jumbo: true,
+    light: { bg: '#EFEAE2', header: '#F7F8FA', headerText: '#111B21', sub: '#667781', icon: '#111B21', accent: '#008069', line: '#D1D7DB', out: '#D9FDD3', outText: '#111B21', in: '#FFFFFF', inText: '#111B21', metaOut: '#667781', metaIn: '#667781', meta: '#667781', tick: '#53BDEB', input: '#F7F8FA', field: '#FFFFFF', placeholder: '#8696A0', datePill: '#FFFFFF', dateText: '#54656F', reactBg: '#FFFFFF', send: '#00A884' },
+    dark: { bg: '#0B141A', header: '#1F2C34', headerText: '#E9EDEF', sub: '#8696A0', icon: '#AEBAC1', accent: '#00A884', line: '#222D34', out: '#005C4B', outText: '#E9EDEF', in: '#1F2C34', inText: '#E9EDEF', metaOut: 'rgba(255,255,255,.6)', metaIn: '#8696A0', meta: '#8696A0', tick: '#53BDEB', input: '#1F2C34', field: '#2A3942', placeholder: '#8696A0', datePill: '#182229', dateText: '#8696A0', reactBg: '#1F2C34', send: '#00A884' } },
+  imessage: { style: 'ios', radius: 18, fs: 17, px: 13, py: 8, side: 14, gap: 2, groupGap: 12, maxW: .74, receipt: true, reactTop: true, imgPad: 0, imgW: 230, headerH: 92, inputH: 52, typing: 'bubble', jumbo: true,
+    light: { bg: '#FFFFFF', header: '#F5F5F7', headerText: '#000000', sub: '#8E8E93', icon: '#007AFF', accent: '#007AFF', line: '#D1D1D6', out: '#0B84FE', outText: '#FFFFFF', in: '#E9E9EB', inText: '#000000', meta: '#8E8E93', metaIn: '#8E8E93', metaOut: '#FFFFFF', input: '#FFFFFF', field: '#FFFFFF', fieldStroke: '#C7C7CC', placeholder: '#C7C7CC', dateText: '#8E8E93', reactBg: '#E9E9EB', send: '#0B84FE' },
+    dark: { bg: '#000000', header: '#1C1C1E', headerText: '#FFFFFF', sub: '#8E8E93', icon: '#0A84FF', accent: '#0A84FF', line: '#38383A', out: '#0A84FF', outText: '#FFFFFF', in: '#26252A', inText: '#FFFFFF', meta: '#8E8E93', metaIn: '#8E8E93', metaOut: '#FFFFFF', input: '#000000', field: '#000000', fieldStroke: '#3A3A3C', placeholder: '#5A5A5E', dateText: '#8E8E93', reactBg: '#3A3A3C', send: '#0A84FF' } },
+  instagram: { style: 'grp', radius: 22, fs: 15.5, px: 13, py: 10, side: 12, gap: 2, groupGap: 12, maxW: .72, avatarIn: true, receipt: true, imgPad: 0, imgW: 220, headerH: 56, inputH: 60, outGrad: ['#9B36F0', '#5B5CF6', '#3797F0'], typing: 'bubble', jumbo: true,
+    light: { bg: '#FFFFFF', header: '#FFFFFF', headerText: '#000000', sub: '#737373', icon: '#000000', accent: '#0095F6', line: '#DBDBDB', out: '#3797F0', outText: '#FFFFFF', in: '#EFEFEF', inText: '#000000', meta: '#737373', metaIn: '#737373', metaOut: '#FFFFFF', input: '#FFFFFF', field: '#EFEFEF', placeholder: '#737373', dateText: '#737373', reactBg: '#EFEFEF', send: '#0095F6' },
+    dark: { bg: '#000000', header: '#000000', headerText: '#F5F5F5', sub: '#A8A8A8', icon: '#F5F5F5', accent: '#0095F6', line: '#262626', out: '#3797F0', outText: '#FFFFFF', in: '#262626', inText: '#F5F5F5', meta: '#A8A8A8', metaIn: '#A8A8A8', metaOut: '#FFFFFF', input: '#000000', field: '#262626', placeholder: '#A8A8A8', dateText: '#A8A8A8', reactBg: '#262626', send: '#0095F6' } },
+  messenger: { style: 'grp', radius: 18, fs: 16, px: 12, py: 8, side: 12, gap: 2, groupGap: 12, maxW: .72, avatarIn: true, receipt: true, imgPad: 0, imgW: 220, headerH: 58, inputH: 56, typing: 'bubble', jumbo: true,
+    light: { bg: '#FFFFFF', header: '#FFFFFF', headerText: '#050505', sub: '#65676B', icon: '#0084FF', accent: '#0084FF', line: '#E4E6EB', out: '#0084FF', outText: '#FFFFFF', in: '#F0F0F0', inText: '#050505', meta: '#65676B', metaIn: '#65676B', metaOut: '#FFFFFF', input: '#FFFFFF', field: '#F0F2F5', placeholder: '#65676B', dateText: '#65676B', reactBg: '#FFFFFF', send: '#0084FF' },
+    dark: { bg: '#000000', header: '#000000', headerText: '#E4E6EB', sub: '#B0B3B8', icon: '#0A7CFF', accent: '#0A7CFF', line: '#303030', out: '#0A7CFF', outText: '#FFFFFF', in: '#303030', inText: '#E4E6EB', meta: '#B0B3B8', metaIn: '#B0B3B8', metaOut: '#FFFFFF', input: '#000000', field: '#303030', placeholder: '#B0B3B8', dateText: '#B0B3B8', reactBg: '#303030', send: '#0A7CFF' } },
+  telegram: { style: 'ios', radius: 15, fs: 16, px: 10, py: 6, side: 10, gap: 2, groupGap: 8, maxW: .8, timeInside: true, ticks: true, nameInside: true, imgPad: 2, imgW: 250, datePill: true, headerH: 56, inputH: 50, typing: 'header', bgGrad: ['#D6E5BD', '#A2C690'], jumbo: true,
+    light: { bg: '#B8D4A0', header: '#F7F7F7', headerText: '#000000', sub: '#8E8E93', icon: '#037EE5', accent: '#037EE5', line: '#D9D9D9', out: '#E1FEC6', outText: '#000000', in: '#FFFFFF', inText: '#000000', metaOut: '#45A946', metaIn: '#A0ACB6', meta: '#8E8E93', tick: '#45A946', input: '#F7F7F7', field: '#FFFFFF', fieldStroke: '#E0E0E0', placeholder: '#A0A0A5', datePill: 'rgba(0,0,0,.22)', dateText: '#FFFFFF', reactBg: '#FFFFFF', send: '#037EE5' },
+    dark: { bg: '#0E1621', header: '#17212B', headerText: '#FFFFFF', sub: '#7F91A4', icon: '#5EB5F7', accent: '#5EB5F7', line: '#0B121A', out: '#2B5278', outText: '#FFFFFF', in: '#182533', inText: '#FFFFFF', metaOut: '#7DA8D3', metaIn: '#6D7F8F', meta: '#7F91A4', tick: '#5EB5F7', input: '#17212B', field: '#0E1621', fieldStroke: '#2B3B4C', placeholder: '#6D7F8F', datePill: 'rgba(0,0,0,.35)', dateText: '#FFFFFF', reactBg: '#2B5278', send: '#5EB5F7' } },
+  discord: { flat: true, headerH: 52, inputH: 60, typing: 'discord',
+    light: { bg: '#FFFFFF', header: '#FFFFFF', headerText: '#060607', sub: '#5C5E66', icon: '#4E5058', accent: '#5865F2', line: '#E1E2E4', inText: '#2E3338', meta: '#5C5E66', input: '#FFFFFF', field: '#EBEDEF', placeholder: '#80848E', dateText: '#5C5E66', reactBg: '#E6E8FD' },
+    dark: { bg: '#313338', header: '#313338', headerText: '#F2F3F5', sub: '#B5BAC1', icon: '#B5BAC1', accent: '#5865F2', line: '#26282C', inText: '#DBDEE1', meta: '#949BA4', input: '#313338', field: '#383A40', placeholder: '#6D6F78', dateText: '#949BA4', reactBg: '#3B405A' } },
+};
+// Extra chat apps reuse one of the six base layouts with their own colours and texts.
+const mkTheme = (base, o = {}) => { const b = THEMES[base]; return { ...b, ...o, base, light: { ...b.light, ...(o.light || {}) }, dark: { ...b.dark, ...(o.dark || {}) } }; };
+const DARKS = (bg, header, inC, field, txt = '#F2F2F2', sub = '#A0A0A0') => ({ bg, header, headerText: txt, inText: txt, in: inC, input: header, field, sub, meta: sub, metaIn: sub, placeholder: sub, dateText: sub, reactBg: inC, line: field });
+Object.assign(THEMES, {
+  tiktokdm: mkTheme('instagram', { ph: 'Send a message…', outGrad: null, light: { accent: '#FE2C55', out: '#2F80ED', send: '#FE2C55', in: '#F1F1F2' }, dark: { accent: '#FE2C55', out: '#2F80ED', send: '#FE2C55', in: '#2F2F2F' } }),
+  xdm: mkTheme('instagram', { ph: 'Start a message', outGrad: null, radius: 22, light: { accent: '#1D9BF0', out: '#1D9BF0', in: '#EFF3F4', inText: '#0F1419', icon: '#0F1419', send: '#1D9BF0' }, dark: { accent: '#1D9BF0', out: '#1D9BF0', in: '#2F3336', send: '#1D9BF0' } }),
+  ios6: mkTheme('imessage', { ph: 'iMessage', radius: 16, light: { bg: '#DBE2ED', header: '#8C9DB5', headerText: '#FFFFFF', icon: '#FFFFFF', accent: '#FFFFFF', sub: '#EEF2F8', out: '#2E8CF7', in: '#E5E5EA', input: '#D6DBE3', send: '#2E8CF7', dateText: '#6D7A8D' }, dark: { header: '#3B4658', out: '#2E8CF7' } }),
+  snapchat: mkTheme('discord', { ph: 'Send a chat', light: { accent: '#0FADFF', headerText: '#000000', inText: '#000000', field: '#F2F2F2', reactBg: '#FFF8C5' }, dark: { accent: '#0FADFF', bg: '#121212', header: '#121212', input: '#121212', field: '#2B2B2B' } }),
+  threadsdm: mkTheme('instagram', { ph: 'Message…', outGrad: null, light: { out: '#000000', outText: '#FFFFFF', in: '#EFEFEF' }, dark: { out: '#FFFFFF', outText: '#000000', metaOut: '#000000', in: '#262626' } }),
+  redditchat: mkTheme('messenger', { ph: 'Message', light: { accent: '#0045AC', out: '#0045AC', in: '#EAEDEF', icon: '#0045AC', send: '#0045AC' }, dark: { accent: '#648EFC', out: '#115BCA', in: '#2A3236', bg: '#0B1416', header: '#0B1416', input: '#0B1416' } }),
+  linkedin: mkTheme('discord', { ph: 'Write a message…', light: { accent: '#0A66C2', bg: '#FFFFFF', field: '#F3F2EF', reactBg: '#E8F1FB' }, dark: { accent: '#71B7FB', bg: '#1B1F23', header: '#1B1F23', input: '#1B1F23', field: '#38434F' } }),
+  gmessages: mkTheme('instagram', { ph: 'RCS message', outGrad: null, radius: 20, light: { accent: '#0B57D0', out: '#D3E3FD', outText: '#041E49', metaOut: '#44474F', in: '#E9EEF6', inText: '#1F1F1F', field: '#E9EEF6', bg: '#FFFFFF', send: '#0B57D0' }, dark: { accent: '#A8C7FA', out: '#0842A0', outText: '#D3E3FD', in: '#303030', bg: '#131314', header: '#131314', input: '#131314' } }),
+  signal: mkTheme('messenger', { ph: 'Signal message', radius: 18, light: { accent: '#2C6BED', out: '#2C6BED', in: '#E9E9E9', icon: '#3B3B3B', send: '#2C6BED' }, dark: { accent: '#2C6BED', out: '#2C6BED', in: '#3B3B3B', bg: '#121212', header: '#121212', input: '#121212' } }),
+  metabiz: mkTheme('messenger', { ph: 'Reply in Messenger…', light: { accent: '#0866FF', out: '#0866FF', in: '#E4E6EB', icon: '#0866FF', send: '#0866FF', bg: '#F0F2F5' } }),
+  line: mkTheme('messenger', { ph: 'Aa', radius: 20, light: { bg: '#8DA9D3', header: '#FFFFFF', accent: '#06C755', icon: '#111111', out: '#86E25C', outText: '#111111', metaOut: '#FFFFFF', in: '#FFFFFF', send: '#06C755', dateText: '#FFFFFF' }, dark: { bg: '#1E2733', out: '#4FB82E', outText: '#FFFFFF', in: '#2D3846', accent: '#06C755' } }),
+  kakaotalk: mkTheme('messenger', { ph: '', radius: 14, light: { bg: '#B2C7D9', header: '#B2C7D9', headerText: '#191919', icon: '#191919', accent: '#3C1E1E', out: '#FEE500', outText: '#191919', metaOut: '#556677', in: '#FFFFFF', line: '#A3B8CA', send: '#FEE500', dateText: '#4E5C68' }, dark: { bg: '#1C1C1E', header: '#1C1C1E', out: '#FEE500', outText: '#191919', in: '#2C2C2E', accent: '#FEE500' } }),
+  tinder: mkTheme('instagram', { ph: 'Type a message', outGrad: null, light: { accent: '#FD267A', out: '#2F8CFF', in: '#F0F2F4', send: '#FD267A' }, dark: { accent: '#FD267A', out: '#2F8CFF', in: '#2A2D33', bg: '#111418', header: '#111418', input: '#111418' } }),
+  bumble: mkTheme('instagram', { ph: 'Aa', outGrad: null, light: { accent: '#FFC629', icon: '#000000', out: '#FFC629', outText: '#000000', metaOut: '#5A4500', in: '#F2F2F2', send: '#FFC629' }, dark: { out: '#FFC629', outText: '#000000', accent: '#FFC629' } }),
+  grindr: mkTheme('messenger', { ph: 'Say something…', light: { ...DARKS('#0A0A0A', '#000000', '#2A2A2A', '#1E1E1E'), accent: '#FFCB00', icon: '#FFFFFF', out: '#FFCB00', outText: '#000000', metaOut: '#4A3B00', send: '#FFCB00' }, dark: { accent: '#FFCB00', out: '#FFCB00', outText: '#000000' } }),
+  wechat: mkTheme('messenger', { ph: '', radius: 6, maxW: 0.7, light: { bg: '#EDEDED', header: '#EDEDED', headerText: '#000000', icon: '#000000', accent: '#07C160', out: '#95EC69', outText: '#000000', metaOut: '#5B7F4A', in: '#FFFFFF', inText: '#000000', line: '#D6D6D6', input: '#F7F7F7', field: '#FFFFFF', send: '#07C160' }, dark: { bg: '#111111', header: '#191919', out: '#3EB575', outText: '#000000', in: '#2C2C2C', accent: '#07C160' } }),
+  slack: mkTheme('discord', { ph: 'Message', light: { accent: '#1164A3', headerText: '#1D1C1D', inText: '#1D1C1D', field: '#FFFFFF', reactBg: '#E8F5FA' }, dark: { accent: '#1D9BD1', bg: '#1A1D21', header: '#1A1D21', input: '#1A1D21', field: '#222529' } }),
+  teams: mkTheme('discord', { ph: 'Type a message', light: { accent: '#5B5FC7', bg: '#F5F5F5', header: '#FFFFFF', field: '#FFFFFF', reactBg: '#E8EBFA' }, dark: { accent: '#7F85F5', bg: '#1F1F1F', header: '#292929', input: '#1F1F1F', field: '#292929' } }),
+  bluesky: mkTheme('instagram', { ph: 'Write a message', outGrad: null, light: { accent: '#1083FE', out: '#1083FE', in: '#F1F3F5', send: '#1083FE' }, dark: { accent: '#1083FE', out: '#1083FE', in: '#1E2936', bg: '#161E27', header: '#161E27', input: '#161E27' } }),
+  viber: mkTheme('messenger', { ph: 'Type a message…', light: { accent: '#7360F2', out: '#7360F2', in: '#F1F0F7', icon: '#7360F2', send: '#7360F2' }, dark: { accent: '#7360F2', out: '#7360F2', in: '#2B2A33' } }),
+  hinge: mkTheme('instagram', { ph: 'Send a message', outGrad: null, light: { accent: '#3D2C4F', icon: '#000000', out: '#3D2C4F', in: '#F1EEEA', send: '#3D2C4F' }, dark: { accent: '#B89BD6', out: '#5C4378', in: '#2A2730' } }),
+  androidold: mkTheme('messenger', { ph: 'Type message', radius: 4, light: { bg: '#F2F2F2', header: '#33B5E5', headerText: '#FFFFFF', sub: '#E3F6FD', icon: '#FFFFFF', accent: '#33B5E5', out: '#33B5E5', in: '#FFFFFF', line: '#2A9CC6', send: '#33B5E5' }, dark: { bg: '#111111', header: '#0099CC', out: '#0099CC', in: '#2B2B2B', accent: '#33B5E5' } }),
+});
+const TH = (st) => THEMES[st.platform] || THEMES.whatsapp;
+const PB = (s) => THEMES[s.platform]?.base || s.platform;
+const PAL = (st) => {
+  const base = THEMES[st.platform][st.dark ? 'dark' : 'light'];
+  const o = st.colors || {};
+  const out = { ...base };
+  for (const k of ['out', 'outText', 'in', 'inText']) if (o[k]) out[k] = o[k];
+  if (o.out) out.metaOut = o.outText ? o.outText + 'B3' : base.metaOut;
+  return out;
+};
+// Inline script tokens: "[1.5s]" = pause while typing, "wrong→right" = animated typo fix.
+const NS = (t) => String(t ?? '')
+  .replace(/\{\{\s*pause:\s*(\d+(?:\.\d+)?)\s*s?\s*\}\}/g, '[$1s]')
+  .replace(/\{\{([^{}|]+?)->([^{}|]+?)(?:\|\s*pause:\s*(\d+(?:\.\d+)?)\s*s?)?\}\}/g, (m, a, b, p) => `${a.trim().replace(/\s/g, '\u00a0')}→${b.trim().replace(/\s/g, '\u00a0')}${p ? '⧗' + p : ''}`)
+  .replace(/\s*\[(shake|slam|loud|gentle|invisible)\]\s*/gi, ' ').trim();
+const fxOf = (t) => (String(t ?? '').match(/\[(shake|slam|loud|gentle|invisible)\]/i) || [])[1]?.toLowerCase() || '';
+const PAUSE_RE = /\s?\[(\d+(?:\.\d+)?)s\]\s?/g;
+const TYPO_RE = /(\S+)→(\S+)/g;
+const cleanText = (t) => NS(t).replace(PAUSE_RE, (m) => (m.startsWith(' ') && m.endsWith(' ') ? ' ' : m.trim() ? '' : m)).replace(TYPO_RE, '$2').replace(/⧗[\d.]+/g, '').replace(/\u00a0/g, ' ');
+function typingScript(text, sp = 1) {
+  // returns keyframes [{t, text}] and total duration (ms) to type `text` with pauses and typo fixes
+  const frames = []; let t = 0, cur = '';
+  const CH = 45 / sp, BS = 30 / sp;
+  const typeStr = (s) => { for (const ch of [...s]) { t += CH; cur += ch; frames.push({ t, text: cur }); } };
+  const norm = NS(text).replace(/\s*(\[\d+(?:\.\d+)?s\])\s*/g, ' $1').replace(/^ /, '');
+  const tokens = norm.split(/(\[\d+(?:\.\d+)?s\]|\S+→\S+)/);
+  for (const tok of tokens) {
+    if (!tok) continue;
+    const p = tok.match(/^\[(\d+(?:\.\d+)?)s\]$/);
+    const ty = tok.match(/^(\S+)→(\S+)$/);
+    if (p) { t += parseFloat(p[1]) * 1000; frames.push({ t, text: cur }); }
+    else if (ty) { const tp = ty[2].match(/⧗([\d.]+)$/); const right = ty[2].replace(/⧗[\d.]+$/, ''); typeStr(ty[1]); t += tp ? parseFloat(tp[1]) * 1000 : 350 / sp; for (let k = 0; k < [...ty[1]].length; k++) { t += BS; cur = [...cur].slice(0, -1).join(''); frames.push({ t, text: cur }); } t += 150 / sp; typeStr(right); }
+    else typeStr(tok);
+  }
+  return { frames, dur: t };
+}
+const pauseTotal = (text) => [...NS(text).matchAll(PAUSE_RE)].reduce((a, m) => a + parseFloat(m[1]) * 1000, 0);
+
+/* ───────────────────────── utils ───────────────────────── */
+const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (p) => 1 - Math.pow(1 - p, 3);
+const mcv = document.createElement('canvas');
+const mctx = mcv.getContext('2d');
+const measure = (font, s) => { mctx.font = font; return mctx.measureText(s || '').width; };
+
+function rr(ctx, x, y, w, h, r) {
+  if (!Array.isArray(r)) r = [r, r, r, r];
+  const [a, b, c, d] = r.map((v) => Math.max(0, Math.min(v, w / 2, h / 2)));
+  ctx.beginPath();
+  ctx.moveTo(x + a, y);
+  ctx.arcTo(x + w, y, x + w, y + h, b);
+  ctx.arcTo(x + w, y + h, x, y + h, c);
+  ctx.arcTo(x, y + h, x, y, d);
+  ctx.arcTo(x, y, x + w, y, a);
+  ctx.closePath();
+}
+function txt(ctx, s, x, y, font, color, align = 'left', base = 'middle') {
+  ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function fit(font, s, max) {
+  s = String(s || '');
+  if (measure(font, s) <= max) return s;
+  let chars = [...s];
+  while (chars.length > 1 && measure(font, chars.join('') + '…') > max) chars.pop();
+  return chars.join('') + '…';
+}
+function breakLong(word, maxW, out) {
+  let chunk = '';
+  for (const ch of [...word]) {
+    if (mctx.measureText(chunk + ch).width > maxW && chunk) { out.push(chunk); chunk = ch; } else chunk += ch;
+  }
+  return chunk;
+}
+// wrap: mctx.font must be set first
+function wrap(text, maxW, firstIndent = 0) {
+  const out = [];
+  String(text ?? '').split('\n').forEach((para) => {
+    const parts = para.split(/(\s+)/);
+    let line = '';
+    for (const w of parts) {
+      if (!w) continue;
+      const avail = maxW - (out.length === 0 ? firstIndent : 0);
+      const test = line + w;
+      if (mctx.measureText(test).width <= avail) { line = test; continue; }
+      if (!line.trim()) { line = breakLong(w.trimStart(), avail, out); continue; }
+      out.push(line.trimEnd());
+      line = w.trimStart();
+      if (mctx.measureText(line).width > maxW) line = breakLong(line, maxW, out);
+    }
+    out.push(line.trimEnd());
+  });
+  return out;
+}
+// Inline formatting: *bold* _italic_ +underline+ ~strike~ `code`, links, "- " lists and "> " quotes.
+const FMT_RE = /\*([^*\n]+)\*|(^|[\s(])_([^_\n]+)_(?=$|[\s.,!?:;)])|\+([^+\n\s][^+\n]*)\+|~([^~\n]+)~|`([^`\n]+)`|(https?:\/\/[^\s]+|www\.[^\s]+\.[a-z]{2,}[^\s]*)/g;
+function parseFmt(text) {
+  let plain = '', st = [], any = false;
+  String(text ?? '').split('\n').forEach((line, li) => {
+    if (li) { plain += '\n'; st.push(0); }
+    let base = 0;
+    const lm = line.match(/^\s*([-*•])\s+(.*)$/), qm = line.match(/^>\s?(.*)$/);
+    if (lm) { line = lm[2]; plain += '•\u00a0'; st.push(0, 0); any = true; }
+    else if (qm) { line = qm[1]; base = 64; plain += '┃\u00a0'; st.push(64 | 128, 64); any = true; }
+    let last = 0; FMT_RE.lastIndex = 0; let m;
+    const put = (str, f) => { plain += str; for (let i = 0; i < str.length; i++) st.push(f | base); };
+    while ((m = FMT_RE.exec(line))) {
+      put(line.slice(last, m.index), 0); any = true;
+      if (m[1] != null) put(m[1], 1); else if (m[3] != null) { put(m[2], 0); put(m[3], 2); } else if (m[4] != null) put(m[4], 4);
+      else if (m[5] != null) put(m[5], 8); else if (m[6] != null) put(m[6], 16); else put(m[7], 32);
+      last = m.index + m[0].length;
+    }
+    put(line.slice(last), 0);
+  });
+  return any ? { plain, st } : null;
+}
+const fmtFont = (f, fs, w = '') => f & 16 ? `${fs - 1}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` : `${f & 2 || f & 64 ? 'italic ' : ''}${f & 1 ? 700 : w} ${fs}px ${FONT}`.replace('  ', ' ').trim();
+function fmtRuns(fm, line, off) {
+  const runs = []; let i = 0;
+  while (i < line.length) { const f = fm.st[off + i] || 0; let j = i + 1; while (j < line.length && (fm.st[off + j] || 0) === f) j++; runs.push([line.slice(i, j), f]); i = j; }
+  return runs;
+}
+function fmtOffsets(plain, lines) { const o = []; let cur = 0; for (const l of lines) { const k = l ? plain.indexOf(l, cur) : cur; o.push(k < 0 ? cur : k); cur = (k < 0 ? cur : k) + l.length; } return o; }
+const fmtWidth = (fm, line, off, fs) => fmtRuns(fm, line, off).reduce((a, [t, f]) => a + measure(fmtFont(f, fs), t), 0);
+function drawFmt(ctx, fm, line, off, x, y, fs, color, link) {
+  for (const [t, f] of fmtRuns(fm, line, off)) {
+    const font = fmtFont(f, fs), w = measure(font, t), col = f & 32 ? link : f & 128 ? link : color;
+    if (f & 16) { ctx.fillStyle = 'rgba(127,127,127,.18)'; rr(ctx, x - 1, y - fs * 0.62, w + 2, fs * 1.24, 4); ctx.fill(); }
+    ctx.globalAlpha = f & 64 && !(f & 128) ? 0.8 : 1;
+    txt(ctx, t, x, y, font, col);
+    ctx.globalAlpha = 1;
+    if (f & 4 || f & 32 || f & 8) { ctx.fillStyle = col; ctx.fillRect(x, f & 8 ? y - 0.5 : y + fs * 0.52, w, f & 8 ? 1.3 : 1.1); }
+    x += w;
+  }
+}
+function isJumbo(t) {
+  const s = String(t || '').trim();
+  if (!s || s.length > 16) return false;
+  return /^(?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s*){1,3}$/u.test(s);
+}
+function hash(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function fmt12(t) {
+  t = String(t || '').trim();
+  if (/am|pm/i.test(t) || !/^\d{1,2}:\d{2}$/.test(t)) return t;
+  let [h, m] = t.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+// Display a message time using the chosen clock format and separator.
+function dispTime(s, t) {
+  t = String(t ?? '').trim();
+  const m = t.match(/^(\d{1,2})[:.h](\d{2})(?:\s*([AaPp][Mm]))?$/);
+  if (!m) return t;
+  let h = +m[1]; const mi = m[2], ap = m[3] && m[3].toUpperCase();
+  const hf = s.hour || 'auto', sep = s.sep || ':';
+  if (hf === 'auto') return `${m[1]}${sep}${mi}${ap ? ' ' + ap : ''}`;
+  if (ap) { if (ap === 'PM' && h < 12) h += 12; if (ap === 'AM' && h === 12) h = 0; }
+  if (hf === '24') return `${String(h).padStart(2, '0')}${sep}${mi}`;
+  return `${h % 12 || 12}${sep}${mi} ${h < 12 ? 'AM' : 'PM'}`;
+}
+const addMin = (t, d) => { const m = String(t || '').match(/^(\d{1,2})[:.h](\d{2})/); if (!m) return t; let x = (+m[1] * 60 + +m[2] + d + 1440) % 1440; return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
+
+/* image cache */
+const imgCache = new Map();
+function getImg(src) {
+  if (!src) return null;
+  let im = imgCache.get(src);
+  if (!im) { im = new Image(); im.onload = () => schedule(); im.src = src; imgCache.set(src, im); }
+  return im.complete && im.naturalWidth ? im : null;
+}
+function loadImg(src) {
+  return new Promise((res) => {
+    if (!src) return res();
+    const im = getImg(src);
+    if (im) return res();
+    const e = imgCache.get(src);
+    e.addEventListener('load', () => res(), { once: true });
+    e.addEventListener('error', () => res(), { once: true });
+  });
+}
+function allSrcs(s) {
+  const out = [s.avatar, s.meAvatar, s.wallpaper, s.post?.avatar, ...(s.post?.images || []), ...(s.people || []).map((p) => p.avatar), ...(s.messages || []).map((m) => m.img), ...deepSrcs(s.x?.[s.platform])];
+  return out.filter(Boolean);
+}
+const preload = (s) => Promise.all(allSrcs(s).map(loadImg));
+function cover(ctx, im, x, y, w, h) {
+  const s = Math.max(w / im.naturalWidth, h / im.naturalHeight);
+  const iw = im.naturalWidth * s, ih = im.naturalHeight * s;
+  ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+}
+function contain(ctx, im, x, y, w, h) {
+  const s = Math.min(w / im.naturalWidth, h / im.naturalHeight);
+  const iw = im.naturalWidth * s, ih = im.naturalHeight * s;
+  ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+}
+
+/* ───────────────────────── icons ───────────────────────── */
+function stroke(ctx, pts, color, lw = 2) {
+  ctx.beginPath(); ctx.moveTo(...pts[0]); pts.slice(1).forEach((p) => ctx.lineTo(...p));
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+}
+const PHONE_PATH = new Path2D('M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z');
+const IC = {
+  back(ctx, x, y, c, s = 1) { stroke(ctx, [[x + 7 * s, y - 9 * s], [x, y], [x + 7 * s, y + 9 * s]], c, 2.6); },
+  video(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; rr(ctx, x, y - 7, 15, 14, 3.5); ctx.stroke(); stroke(ctx, [[x + 16, y - 2], [x + 22, y - 6], [x + 22, y + 6], [x + 16, y + 2]], c, 2); },
+  phone(ctx, x, y, c) {
+    ctx.save(); ctx.translate(x - 1, y - 10); ctx.scale(0.85, 0.85); ctx.fillStyle = c; ctx.fill(PHONE_PATH); ctx.restore();
+  },
+  plus(ctx, x, y, c, s = 8) { stroke(ctx, [[x - s, y], [x + s, y]], c, 2.2); stroke(ctx, [[x, y - s], [x, y + s]], c, 2.2); },
+  camera(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; rr(ctx, x - 11, y - 7, 22, 16, 4); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y + 1, 4.5, 0, 7); ctx.stroke(); },
+  mic(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; rr(ctx, x - 4, y - 10, 8, 14, 4); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - 1, 8, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke(); stroke(ctx, [[x, y + 7], [x, y + 10]], c, 2); },
+  smile(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y + 1, 5.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x - 3.5, y - 3, 1.3, 0, 7); ctx.arc(x + 3.5, y - 3, 1.3, 0, 7); ctx.fill(); },
+  image(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; rr(ctx, x - 10, y - 9, 20, 18, 4); ctx.stroke(); stroke(ctx, [[x - 8, y + 6], [x - 2, y], [x + 2, y + 4], [x + 5, y + 1], [x + 9, y + 6]], c, 1.8); },
+  clip(ctx, x, y, c) { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 5); ctx.strokeStyle = c; ctx.lineWidth = 2; rr(ctx, -4, -11, 8, 22, 4); ctx.stroke(); ctx.restore(); },
+  heart(ctx, x, y, s, c, fill) {
+    ctx.beginPath(); ctx.moveTo(x, y + s * 0.3);
+    ctx.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
+    ctx.bezierCurveTo(x - s * 0.5, y + s * 0.6, x, y + s * 0.78, x, y + s * 0.95);
+    ctx.bezierCurveTo(x, y + s * 0.78, x + s * 0.5, y + s * 0.6, x + s * 0.5, y + s * 0.3);
+    ctx.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3); ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); } else { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.stroke(); }
+  },
+  comment(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 10, 0.75 * Math.PI, 0.6 * Math.PI); ctx.lineTo(x - 11, y + 11); ctx.closePath(); ctx.stroke(); },
+  send(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - 11, y - 9); ctx.lineTo(x + 11, y - 9); ctx.lineTo(x - 1, y + 11); ctx.lineTo(x - 3, y - 1); ctx.closePath(); ctx.stroke(); stroke(ctx, [[x - 3, y - 1], [x + 11, y - 9]], c, 2); },
+  bookmark(ctx, x, y, c, fill) { ctx.beginPath(); ctx.moveTo(x - 8, y - 10); ctx.lineTo(x + 8, y - 10); ctx.lineTo(x + 8, y + 10); ctx.lineTo(x, y + 3); ctx.lineTo(x - 8, y + 10); ctx.closePath(); if (fill) { ctx.fillStyle = c; ctx.fill(); } else { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke(); } },
+  repost(ctx, x, y, c) { stroke(ctx, [[x - 9, y + 3], [x - 9, y - 5], [x + 5, y - 5]], c, 1.8); stroke(ctx, [[x + 2, y - 8], [x + 5, y - 5], [x + 2, y - 2]], c, 1.8); stroke(ctx, [[x + 9, y - 3], [x + 9, y + 5], [x - 5, y + 5]], c, 1.8); stroke(ctx, [[x - 2, y + 2], [x - 5, y + 5], [x - 2, y + 8]], c, 1.8); },
+  share(ctx, x, y, c) { stroke(ctx, [[x, y + 4], [x, y - 9]], c, 1.8); stroke(ctx, [[x - 5, y - 4], [x, y - 9], [x + 5, y - 4]], c, 1.8); stroke(ctx, [[x - 9, y + 1], [x - 9, y + 9], [x + 9, y + 9], [x + 9, y + 1]], c, 1.8); },
+  dots(ctx, x, y, c) { ctx.fillStyle = c; [-6, 0, 6].forEach((d) => { ctx.beginPath(); ctx.arc(x + d, y, 1.7, 0, 7); ctx.fill(); }); },
+  badge(ctx, x, y, r, color) {
+    ctx.fillStyle = color; ctx.beginPath();
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, rad = i % 2 ? r * 0.86 : r; ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); }
+    ctx.closePath(); ctx.fill();
+    stroke(ctx, [[x - r * 0.42, y + r * 0.02], [x - r * 0.1, y + r * 0.34], [x + r * 0.45, y - r * 0.3]], '#fff', r * 0.24);
+  },
+};
+const ICONS = (() => {
+  const s = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  return {
+    editor: s('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+    projects: s('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>'),
+    gallery: s('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+    library: s('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 0 1 0 6M18.5 14.5c1.6.8 2.5 2.7 2.5 5.5"/>'),
+    export: s('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),
+    moon: s('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>'),
+    back: s('<path d="m15 18-6-6 6-6"/>'),
+    plus: s('<path d="M12 5v14M5 12h14"/>'),
+    file: s('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M12 12v6M9 15h6"/>'),
+    save: s('<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M7 3v5h8"/><rect x="7" y="13" width="10" height="8"/>'),
+    share: s('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'),
+    undo: s('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+    redo: s('<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
+    history: s('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>'),
+    play: s('<path d="M7 4v16l13-8Z" fill="currentColor"/>'),
+    pause: s('<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>'),
+    camera: s('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/>'),
+    sliders: s('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
+    chev: s('<path d="m6 9 6 6 6-6"/>'),
+    device: s('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>'),
+    frame: s('<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="9" y="8" width="6" height="8" rx="1"/>'),
+    film: s('<rect x="3" y="9" width="18" height="11" rx="1.5"/><path d="m3 9 17-4.5.6 2.4L3.6 11.4M8 8l2.5 2.7M13.5 6.6l2.5 2.7"/>'),
+    sun: s('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+    signal: s('<path d="M4 20v-3M9 20v-7M14 20v-11M19 20V5"/>'),
+    list: s('<path d="M8 6h12M8 12h12M8 18h8M4 6h.01M4 12h.01M4 18h.01"/>'),
+    cal: s('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+    clock: s('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    minus: s('<path d="M5 12h14"/>'),
+    pencil: s('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
+    smile: s('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>'),
+    reply: s('<path d="M10 8 5 12l5 4"/><path d="M5 12h9a5 5 0 0 1 5 5v1"/>'),
+    copy: s('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'),
+    trash: s('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+    grip: s('<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>'),
+    up: s('<path d="m6 15 6-6 6 6"/>'),
+    ticks: s('<path d="m2 13 4 4 8-9M10 15l2 2 8-9"/>'),
+    tick: s('<path d="m5 13 4 4 10-10"/>'),
+    fresh: s('<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6"/>'),
+    globe: s('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+    eye: s('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'),
+    eyeoff: s('<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
+    link: s('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+    upload: s('<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>'),
+    palette: s('<path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 2-1.5H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>'),
+    chat: s('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/>'),
+    post: s('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>'),
+    x: s('<path d="M6 6l12 12M18 6 6 18"/>'),
+    comments: s('<path d="M4 5h12v8H9l-3 3v-3H4z"/><path d="M19 9h1v8h-2v2l-3-2h-4"/>'),
+    image: s('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-4.5-4.5L7 20"/>'),
+    aichat: s('<path d="M12 3c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6Z"/><path d="M19 14c.2 1.6 1 2.4 2.5 2.5-1.5.2-2.3 1-2.5 2.5-.2-1.5-1-2.3-2.5-2.5 1.5-.1 2.3-.9 2.5-2.5Z"/>'),
+    email: s('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>'),
+    screens: s('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 5h3"/><path d="M10 18.5h4"/>'),
+    story: s('<path d="M12 3a9 9 0 0 1 0 18" /><path d="M12 21a9 9 0 0 1-8.5-6" stroke-dasharray="2 2.6"/><path d="M3.5 9A9 9 0 0 1 12 3" stroke-dasharray="2 2.6"/><path d="M12 8.5v7M8.5 12h7"/>'),
+    inbox: s('<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Z"/>'),
+    activity: s('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20Z"/>'),
+    feed: s('<rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="m10.5 9.5 4 2.5-4 2.5Z"/>'),
+    profile: s('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2a6.5 6.5 0 0 1 10.8 0"/>'),
+  };
+})();
+function ticks(ctx, xr, y, status, color, grey) {
+  const c = status === 'read' ? color : grey;
+  stroke(ctx, [[xr - 15, y], [xr - 11.5, y + 3.5], [xr - 5.5, y - 3.5]], c, 1.5);
+  if (status !== 'sent') stroke(ctx, [[xr - 8, y + 2.5], [xr - 7, y + 3.5], [xr - 1, y - 3.5]], c, 1.5);
+}
+function avatar(ctx, p, x, y, size) {
+  const im = getImg(p?.avatar);
+  ctx.save(); ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2, 0, 7); ctx.closePath();
+  if (im) { ctx.clip(); cover(ctx, im, x, y, size, size); }
+  else {
+    ctx.fillStyle = p?.color || '#A1A1AA'; ctx.fill();
+    const ini = String(p?.name || '?').trim().split(/\s+/).map((w) => [...w][0] || '').slice(0, 2).join('').toUpperCase();
+    txt(ctx, ini, x + size / 2, y + size / 2 + 0.5, `600 ${Math.round(size * 0.4)}px ${FONT}`, '#fff', 'center');
+  }
+  ctx.restore();
+}
+
+/* ───────────────────────── state ───────────────────────── */
+const mkMsg = (o) => ({ id: uid(), from: 'them', pid: 'p1', type: 'text', text: '', time: '9:41', status: 'read', reaction: '', img: '', dur: '0:12', call: 'voice', delay: '', edited: false, replyTo: '', viewOnce: false, ...o });
+function sampleMessages() {
+  return [
+    { type: 'date', text: 'Today' },
+    { from: 'them', text: 'Are you still coming tonight? 👀', time: '9:32' },
+    { from: 'me', text: 'Yes!! Leaving in 10 min', time: '9:33' },
+    { from: 'me', text: 'Should I bring anything?', time: '9:33' },
+    { from: 'them', text: 'Just snacks. And that board game you keep bragging about 😂', time: '9:35' },
+    { from: 'me', text: 'Say less. Prepare to lose 😎', time: '9:36', reaction: '😂' },
+    { from: 'them', type: 'voice', dur: '0:14', time: '9:38' },
+    { from: 'me', text: 'On my way 🚗', time: '9:41', status: 'delivered' },
+  ].map(mkMsg);
+}
+function groupSample() {
+  return [
+    { type: 'date', text: 'Today' },
+    { from: 'them', pid: 'p1', text: 'Who ate my leftover pizza from the fridge?', time: '18:02' },
+    { from: 'them', pid: 'p2', text: 'not me 👀', time: '18:03' },
+    { from: 'them', pid: 'p3', text: 'Define "ate"', time: '18:03' },
+    { from: 'me', text: 'There is a pizza box in Sam\'s room btw', time: '18:04', reaction: '💀' },
+    { from: 'them', pid: 'p3', text: 'TRAITOR', time: '18:04' },
+    { from: 'them', pid: 'p1', text: 'Sam you owe me a large pepperoni 😤', time: '18:05' },
+  ].map(mkMsg);
+}
+function defaultPost() {
+  return { name: 'Nova Studio', handle: 'novastudio', avatar: '', verified: true, badge: 'blue', location: 'Lisbon, Portugal', partner: '', images: [], slide: 0, ratio: '1:1',
+    caption: 'Golden hour hits different when the whole team finally ships 🚀 #behindthescenes', likes: '12,408', likedBy: '', comments: '214', time: '2 hours ago', liked: false, saved: false,
+    text: 'We just shipped the feature you asked for most.\n\nIt\'s free. Forever. 🎉', date: '9:41 AM · Dec 9, 2026', views: '1.2M', reposts: '1,204', quotes: '86', xlikes: '9,882', bookmarks: '640',
+    title: 'I built a free mockup studio in 7 days (full breakdown)', duration: '12:48', subs: '1.24M subscribers', topComment: 'Okay this is genuinely useful, subscribed 🙌', music: 'original sound - novastudio', saves: '31.4K', shares: '56',
+    reactions: '2.4K', headline: 'Design studio · Free tools for creators', degree: '2nd', subreddit: 'webdev', upvotes: '4.2k', rtime: '5h', ttime: '2h' };
+}
+function defaultState(platform = 'whatsapp') {
+  return {
+    v: 1, platform, dark: false, clock: '9:41', battery: 82, longShot: false,
+    title: 'Alex', subtitle: 'online', avatar: '', meName: 'You', meAvatar: '', wallpaper: '',
+    group: false, people: [{ id: 'p1', name: 'Alex', avatar: '', color: COLORS[0] }, { id: 'p2', name: 'Jordan', avatar: '', color: COLORS[1] }, { id: 'p3', name: 'Sam', avatar: '', color: COLORS[2] }],
+    messages: sampleMessages(), post: defaultPost(), comments: defaultComments(), colors: { out: '', outText: '', in: '', inText: '' },
+    video: { format: '9:16', res: 1080, fps: 30, speed: 1, typing: true, typeMine: true, bg: '#0F172A', pause: 'natural', pauseMs: 800, audio: AUDIO_DEF() },
+    os: 'ios', screen: '916', unread: 0, verified: false, out: { mode: 'device', size: '9:16', zoom: 100, bg: '#E9E4F5' },
+    show: { status: true, messagesOnly: false, dates: true, times: true },
+    hour: 'auto', sep: ':', convDate: '', startTime: '09:41', autoStep: false, network: 'auto', signal: 100,
+  };
+}
+function AUDIO_DEF() { return { on: true, vol: 70, profile: 'balanced', click: true, clickVol: 60, sent: true, sentVol: 80, recv: true, recvVol: 80 }; }
+const AU = (s) => (s.video.audio = { ...AUDIO_DEF(), ...(s.video.audio || {}) });
+function merge(saved, platform) {
+  const d = defaultState(platform);
+  if (!saved || saved.v !== 1) return d;
+  return { ...d, ...saved, post: { ...d.post, ...saved.post }, video: { ...d.video, ...saved.video }, out: { ...d.out, ...saved.out }, show: { ...d.show, ...saved.show }, people: saved.people?.length ? saved.people : d.people, comments: saved.comments?.list ? saved.comments : d.comments, x: Object.fromEntries(Object.entries(saved.x || {}).map(([k, v]) => [k, XDEF[k] ? { ...XDEF[k](), ...v } : v])), messages: Array.isArray(saved.messages) ? saved.messages.map(mkMsg) : d.messages };
+}
+function person(s, m) {
+  if (m.from === 'me') return { name: s.meName || 'You', avatar: s.meAvatar, color: '#C29100' };
+  if (s.group) return s.people.find((p) => p.id === m.pid) || s.people[0] || { name: '?', color: '#888' };
+  return { name: s.title, avatar: s.avatar, color: s.people[0]?.color || '#5865F2' };
+}
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast('Browser storage is full — remove some images or projects.'); return false; } },
+};
+
+/* ───────────────────────── chat layout ───────────────────────── */
+function receiptText(s, m) {
+  if (PB(s) === 'imessage') return m.status === 'read' ? `Read ${m.time || ''}`.trim() : m.status === 'delivered' ? 'Delivered' : '';
+  return m.status === 'read' ? 'Seen' : '';
+}
+// The quoted message shown inside a reply.
+function quoteOf(s, id) {
+  const q = s.messages.find((x) => x.id === id); if (!q || q.type === 'date') return null;
+  const p = person(s, q), mine = q.from === 'me';
+  const snip = q.type === 'text' ? cleanText(q.text) : q.type === 'image' ? (q.viewOnce ? '① Photo' : `📷 ${cleanText(q.text) || 'Photo'}`) : q.type === 'sticker' ? '🙂 Sticker' : q.type === 'voice' ? `🎤 Voice message (${q.dur || '0:12'})` : `📞 ${CALLS[q.call] || 'Call'}`;
+  return { name: mine ? 'You' : p.name, color: mine ? null : p.color, snip: snip.replace(/\s+/g, ' ') };
+}
+function chatLayout(s, n) {
+  const T = TH(s);
+  const sh = s.show || {};
+  const msgs = s.messages.slice(0, n).filter((m) => sh.dates !== false || m.type !== 'date')
+    .map((m) => {
+      let time = m.type === 'date' ? m.time : (sh.times === false ? '' : dispTime(s, m.time));
+      if (m.edited && T.timeInside && m.type !== 'date') time = `${PB(s) === 'telegram' ? 'edited' : 'Edited'}${time ? ' ' + time : ''}`;
+      if (m.hideTime) time = '';
+      const clean = m.text ? cleanText(m.text) : m.text, fm = m.type === 'text' && s.richText !== false ? parseFmt(clean) : null;
+      return { ...m, text: fm ? fm.plain : clean, fm, fx: m.type === 'text' ? fxOf(m.text) : '', time, quote: m.replyTo ? quoteOf(s, m.replyTo) : null };
+    });
+  return T.flat ? flatLayout(s, msgs) : bubbleLayout(s, msgs, T);
+}
+function bubbleLayout(s, msgs, T) {
+  const items = [];
+  const fs = T.fs, lh = Math.round(fs * 1.3), px = T.px, py = T.py;
+  const avSpace = T.avatarIn ? 36 : 0;
+  const maxB = Math.round((W - avSpace) * T.maxW);
+  const same = (a, b) => a && b && a.type !== 'date' && b.type !== 'date' && a.from === b.from && (a.from === 'me' || !s.group || a.pid === b.pid);
+  let lastMe = -1;
+  msgs.forEach((m, i) => { if (m.from === 'me' && m.type !== 'date') lastMe = i; });
+  let y = 10;
+  msgs.forEach((m, i) => {
+    const prev = msgs[i - 1], next = msgs[i + 1];
+    const it = { m, mine: m.from === 'me', first: !same(prev, m), last: !same(m, next) };
+    if (m.type === 'date') {
+      it.bw = measure(`600 12.5px ${FONT}`, m.text || 'Today') + 20; it.bh = T.datePill ? 24 : 16;
+      y += i ? 12 : 4; it.by = y; it.bx = (W - it.bw) / 2; y += it.bh + 8;
+      items.push(it); return;
+    }
+    y += it.first ? (i ? T.groupGap : 0) : T.gap;
+    it.top = y;
+    const grpName = s.group && !it.mine && it.first;
+    if (grpName && !T.nameInside) { it.nameAbove = true; y += 17; }
+    if (T.reactTop && m.reaction) y += 12;
+    const maxText = maxB - px * 2;
+    const metaW = T.timeInside ? measure(`11px ${FONT}`, m.time) + (it.mine && T.ticks ? 19 : 0) + 10 : 0;
+    let nameW = 0, nameH = 0;
+    if (grpName && T.nameInside) { it.nameInside = true; nameW = measure(`600 13px ${FONT}`, person(s, m).name) + 4; nameH = 18; }
+    if (m.quote && m.type !== 'sticker' && !(m.type === 'text' && T.jumbo && isJumbo(m.text))) {
+      it.qTop = nameH; it.qh = 52; nameH += it.qh;
+      nameW = Math.max(nameW, Math.min(maxB - px * 2, Math.max(measure(`600 13px ${FONT}`, m.quote.name), measure(`13px ${FONT}`, m.quote.snip)) + 26));
+    }
+    let bw = 0, bh = 0;
+    if (m.type === 'text') {
+      if (T.jumbo && isJumbo(m.text)) {
+        it.jumbo = true; it.bubbleless = true; bw = Math.max(48, measure(`46px ${FONT}`, m.text.trim()) + 4); bh = 56 + (T.timeInside ? 16 : 0);
+      } else {
+        mctx.font = `${fs}px ${FONT}`;
+        it.lines = wrap(m.text || ' ', maxText);
+        if (m.fm) it.offs = fmtOffsets(m.text, it.lines);
+        const widths = it.lines.map((l, k) => m.fm ? fmtWidth(m.fm, l, it.offs[k], fs) : mctx.measureText(l).width);
+        let tw = Math.max(...widths);
+        bh = it.lines.length * lh + py * 2;
+        if (T.timeInside) {
+          const lw = widths[widths.length - 1];
+          if (lw + metaW <= maxText && !RTL.test(m.text)) tw = Math.max(tw, lw + metaW); else { bh += 15; tw = Math.max(tw, metaW); }
+        }
+        bw = Math.ceil(Math.max(tw, nameW)) + px * 2; bh += nameH;
+      }
+    } else if (m.type === 'image' && m.viewOnce) {
+      it.viewOnce = true; bw = Math.max(Math.ceil(nameW) + px * 2, 112 + metaW); bh = 42 + nameH;
+    } else if (m.type === 'image') {
+      const im = getImg(m.img);
+      const pad = T.imgPad, iw = Math.min(T.imgW, maxB);
+      let ih = im ? (iw * im.naturalHeight) / im.naturalWidth : iw * 0.75;
+      ih = clamp(ih, 120, 340);
+      it.imgW = iw; it.imgH = ih; it.pad = Math.max(pad, it.qh ? 4 : 0);
+      bw = iw + it.pad * 2; bh = ih + it.pad * 2 + nameH;
+      if (m.text) { mctx.font = `${fs}px ${FONT}`; it.capLines = wrap(m.text, iw - px * 2); bh += it.capLines.length * lh + py * 2 - pad + (T.timeInside ? 12 : 0); }
+      if (!it.pad && !m.text) it.bubbleless = true;
+    } else if (m.type === 'sticker') {
+      it.bubbleless = true; bw = 130; bh = 130 + (T.timeInside ? 18 : 0);
+    } else if (m.type === 'voice') {
+      bw = Math.max(Math.min(250, maxB), Math.ceil(nameW) + px * 2); bh = 46 + nameH + (T.timeInside ? 12 : 0);
+    } else if (m.type === 'call') {
+      bw = Math.max(Math.min(236, maxB), Math.ceil(nameW) + px * 2); bh = 58 + nameH;
+    }
+    it.bw = bw; it.bh = bh;
+    it.bx = it.mine ? W - T.side - bw : T.side + avSpace;
+    it.by = y; y += bh;
+    if (m.reaction && !T.reactTop) y += 16;
+    if (m.edited && !T.timeInside && m.type !== 'date') { it.editedY = y + 9; y += 17; }
+    if (it.mine && T.receipt && i === lastMe && i === msgs.length - 1) { it.receipt = receiptText(s, m); if (it.receipt) y += 18; }
+    it.avatar = T.avatarIn && !it.mine && it.last;
+    items.push(it);
+  });
+  return { items, total: y + 8 };
+}
+function flatLayout(s, msgs) {
+  const items = []; let y = 6;
+  const tx = 72, maxT = W - tx - 14;
+  msgs.forEach((m, i) => {
+    const prev = msgs[i - 1];
+    const it = { m, mine: m.from === 'me' };
+    if (m.type === 'date') { it.date = true; y += 12; it.by = y; y += 26; items.push(it); return; }
+    const same = prev && prev.type !== 'date' && prev.from === m.from && (m.from === 'me' || !s.group || prev.pid === m.pid) && !m.quote;
+    it.first = !same;
+    if (m.quote) { y += 12; it.replyY = y; y += 8; }
+    if (it.first) { y += m.quote ? 6 : 14; it.headY = y; y += 22; } else y += 2;
+    mctx.font = `15px ${FONT}`;
+    if (m.type === 'text') { it.lines = wrap((m.text || ' ') + (m.edited ? ' \u2063(edited)' : ''), maxT); if (m.fm) it.offs = fmtOffsets(m.text, it.lines); it.by = y; y += it.lines.length * 20; }
+    else if (m.type === 'image') {
+      const im = getImg(m.img); const iw = Math.min(260, maxT);
+      let ih = im ? (iw * im.naturalHeight) / im.naturalWidth : iw * 0.75; ih = clamp(ih, 100, 320);
+      it.imgW = iw; it.imgH = ih; it.by = y + 4; y += ih + 8;
+      if (m.text) { it.capLines = wrap(m.text, maxT); it.capY = y; y += it.capLines.length * 20; }
+    } else if (m.type === 'sticker') { it.by = y + 2; y += 128; }
+    else { it.by = y + 4; y += 56; }
+    if (m.reaction) { it.reactY = y + 4; y += 30; }
+    items.push(it);
+  });
+  return { items, total: y + 10 };
+}
+
+/* ───────────────────────── chat drawing ───────────────────────── */
+function screenH(s, long) {
+  if (!long) return H;
+  const T = TH(s); const L = chatLayout(s, s.messages.length);
+  return Math.max(H, Math.ceil(SB + T.headerH + L.total + T.inputH + HOME + 6));
+}
+const bareH = (s) => Math.max(120, Math.ceil(chatLayout(s, s.messages.length).total + 10));
+function drawChat(ctx, s, f = {}) {
+  const T = TH(s), c = PAL(s), bare = !!f.bare;
+  const n = f.n == null ? s.messages.length : f.n;
+  const SH = bare ? bareH(s) : f.long ? screenH(s, true) : H;
+  const top = bare ? 0 : SB + T.headerH, inTop = bare ? SH : SH - HOME - T.inputH;
+  if (T.bgGrad && !s.dark) { const g = ctx.createLinearGradient(0, top, W * 0.6, inTop); g.addColorStop(0, T.bgGrad[0]); g.addColorStop(1, T.bgGrad[1]); ctx.fillStyle = g; } else ctx.fillStyle = c.bg;
+  ctx.fillRect(0, 0, W, SH);
+  const wp = getImg(s.wallpaper);
+  if (wp) { ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, inTop - top); ctx.clip(); cover(ctx, wp, 0, top, W, inTop - top); ctx.restore(); }
+  const L = chatLayout(s, n);
+  const tb = f.typing && T.typing === 'bubble';
+  const total = L.total + (tb ? 48 : 0);
+  const areaH = inTop - top;
+  const off = total > areaH ? areaH - total : 0;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, areaH); ctx.clip(); ctx.translate(0, top + off);
+  let grad = null;
+  if (T.outGrad && !s.colors?.out) { grad = ctx.createLinearGradient(0, -off, 0, -off + areaH); T.outGrad.forEach((col, i) => grad.addColorStop(i / (T.outGrad.length - 1), col)); }
+  L.items.forEach((it, idx) => {
+    ctx.save();
+    const fx = it.m?.fx;
+    if (fx && idx === L.items.length - 1 && f.t != null) {
+      const age = f.appear < 1 ? f.appear * 240 : Math.min(2000, (f.t || 0) - (f.shownAt || 0));
+      if (fx === 'shake' && age < 900) ctx.translate(Math.sin(age / 22) * 7 * (1 - age / 900), 0);
+      if (fx === 'slam' && f.appear < 1) { const p = ease(f.appear); ctx.globalAlpha = p; const sc = 1.8 - 0.8 * p; ctx.translate(W / 2, it.y || 0); ctx.scale(sc, sc); ctx.translate(-W / 2, -(it.by || 0)); }
+      if (fx === 'loud' && f.appear < 1) { const sc = 1 + 0.25 * Math.sin(f.appear * Math.PI); ctx.translate(W / 2, it.y || 0); ctx.scale(sc, sc); ctx.translate(-W / 2, -(it.by || 0)); }
+      if (fx === 'gentle' && f.appear < 1) ctx.globalAlpha = 0.3 + 0.7 * f.appear;
+    } else if (idx === L.items.length - 1 && f.appear != null && f.appear < 1) { const p = ease(f.appear); ctx.globalAlpha = p; ctx.translate(0, (1 - p) * 16); }
+    if (T.flat) drawFlatItem(ctx, s, it, c); else drawItem(ctx, s, it, T, c, grad);
+    ctx.restore();
+  });
+  if (tb) drawTypingBubble(ctx, s, T, c, L.total + 2, f.t);
+  ctx.restore();
+  if (bare) return;
+  drawHeader(ctx, s, T, c, f);
+  drawInput(ctx, s, T, c, inTop, SH, f);
+}
+function drawTypingBubble(ctx, s, T, c, y, t) {
+  const x = T.side + (T.avatarIn ? 36 : 0);
+  ctx.fillStyle = c.in; rr(ctx, x, y, 62, 38, 19); ctx.fill();
+  if (T.style === 'ios') { ctx.beginPath(); ctx.arc(x + 2, y + 34, 6, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x - 3, y + 40, 3, 0, 7); ctx.fill(); }
+  if (T.avatarIn) avatar(ctx, { name: s.title, avatar: s.avatar, color: s.people[0]?.color }, T.side, y + 10, 28);
+  for (let k = 0; k < 3; k++) {
+    const a = t == null ? 0.55 : 0.35 + 0.65 * Math.max(0, Math.sin(t / 160 - k * 0.9));
+    ctx.globalAlpha = a; ctx.fillStyle = s.dark ? '#AAA' : '#8E8E93';
+    ctx.beginPath(); ctx.arc(x + 20 + k * 11, y + 19, 4, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function bubble(ctx, it, T, fill) {
+  const { bx: x, by: y, bw: w, bh: h, mine } = it;
+  ctx.fillStyle = fill;
+  const r = Math.min(T.radius, h / 2);
+  if (T.style === 'wa') {
+    rr(ctx, x, y, w, h, it.first ? (mine ? [r, 0, r, r] : [0, r, r, r]) : r); ctx.fill();
+    if (it.first) {
+      const ex = mine ? x + w : x, sg = mine ? 1 : -1;
+      ctx.beginPath(); ctx.moveTo(ex - sg * 6, y); ctx.lineTo(ex + sg * 8, y); ctx.quadraticCurveTo(ex + sg * 3, y + 3, ex, y + 11); ctx.lineTo(ex - sg * 6, y + 11); ctx.closePath(); ctx.fill();
+    }
+  } else if (T.style === 'ios') {
+    rr(ctx, x, y, w, h, r); ctx.fill();
+    if (it.last) {
+      const ex = mine ? x + w : x, sg = mine ? 1 : -1;
+      ctx.beginPath(); ctx.moveTo(ex - sg * 2, y + h - 16); ctx.quadraticCurveTo(ex, y + h - 3, ex + sg * 6, y + h);
+      ctx.quadraticCurveTo(ex - sg * 4, y + h + 1, ex - sg * 13, y + h - 3); ctx.lineTo(ex - sg * 13, y + h - 16); ctx.closePath(); ctx.fill();
+    }
+  } else {
+    const B = r, S = 5;
+    rr(ctx, x, y, w, h, mine ? [B, it.first ? B : S, it.last ? B : S, B] : [it.first ? B : S, B, B, it.last ? B : S]); ctx.fill();
+  }
+}
+const isGif = (src) => /^data:image\/gif/i.test(src || '');
+function gifBadge(ctx, x, y) {
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; rr(ctx, x, y, 34, 20, 10); ctx.fill();
+  txt(ctx, 'GIF', x + 17, y + 10.5, `800 11px ${FONT}`, '#fff', 'center');
+}
+const lightInk = (col) => { const h = toHex(col); if (!/^#/.test(String(col)) && !/^#/.test(h)) return false; const n = parseInt(h.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 160; };
+function drawQuote(ctx, s, q, x, y, w, h, textC, c) {
+  const onLight = !lightInk(textC);
+  ctx.save(); rr(ctx, x, y, w, h, 7); ctx.clip();
+  ctx.fillStyle = onLight ? (s.dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.055)') : 'rgba(255,255,255,.2)'; ctx.fillRect(x, y, w, h);
+  const bar = onLight ? (q.color || c.accent || '#06CF9C') : textC;
+  ctx.fillStyle = bar; ctx.fillRect(x, y, 4, h); ctx.restore();
+  txt(ctx, fit(`600 13px ${FONT}`, q.name, w - 20), x + 12, y + 15, `600 13px ${FONT}`, onLight ? bar : textC);
+  txt(ctx, fit(`13px ${FONT}`, q.snip, w - 20), x + 12, y + 33, `13px ${FONT}`, onLight ? (c.meta || '#667781') : textC);
+}
+function drawItem(ctx, s, it, T, c, grad) {
+  const m = it.m;
+  if (m.type === 'date') {
+    if (T.datePill) { ctx.fillStyle = c.datePill; rr(ctx, it.bx, it.by, it.bw, it.bh, 8); ctx.fill(); }
+    txt(ctx, m.text || 'Today', W / 2, it.by + it.bh / 2 + 0.5, `${T.datePill ? 500 : 600} 12.5px ${FONT}`, c.dateText, 'center');
+    return;
+  }
+  const p = person(s, m);
+  const { bx, by, bw, bh, mine } = it;
+  const fs = T.fs, lh = Math.round(fs * 1.3);
+  const textC = mine ? c.outText : c.inText;
+  const metaC = mine ? c.metaOut : c.metaIn;
+  if (it.nameAbove) txt(ctx, p.name, bx + 12, it.top + 7, `12px ${FONT}`, c.meta);
+  if (!it.bubbleless) bubble(ctx, it, T, mine ? grad || c.out : c.in);
+  let cy = by + (it.nameInside ? 18 : 0) + (it.qh || 0);
+  if (it.nameInside) txt(ctx, fit(`600 13px ${FONT}`, p.name, bw - T.px * 2), bx + T.px, by + T.py + 7, `600 13px ${FONT}`, p.color || c.accent);
+  if (it.qh) drawQuote(ctx, s, m.quote, bx + 4, by + it.qTop + 4, bw - 8, it.qh - 6, textC, c);
+  if (it.editedY) txt(ctx, 'Edited', mine ? bx + bw - 4 : bx + 4, it.editedY + (m.reaction && !T.reactTop ? 0 : 0), `${PB(s) === 'imessage' ? 500 : 400} 11.5px ${FONT}`, PB(s) === 'imessage' ? c.accent : c.meta, mine ? 'right' : 'left');
+  const meta = (x, y, onImg) => {
+    if (!T.timeInside) return;
+    let xr = x;
+    if (mine && T.ticks) { ticks(ctx, xr, y, m.status, onImg ? '#fff' : c.tick, onImg ? '#fff' : metaC); xr -= 19; }
+    txt(ctx, m.time, xr, y, `11px ${FONT}`, onImg ? '#fff' : metaC, 'right');
+  };
+  if (m.type === 'text') {
+    if (it.jumbo) {
+      txt(ctx, m.text.trim(), mine ? bx + bw : bx, by + 28, `46px ${FONT}`, textC, mine ? 'right' : 'left');
+      if (T.timeInside) { ctx.fillStyle = 'rgba(0,0,0,.25)'; const mw = measure(`11px ${FONT}`, m.time) + (mine && T.ticks ? 19 : 0) + 12; rr(ctx, bx + bw - mw, by + bh - 17, mw, 16, 8); ctx.fill(); meta(bx + bw - 6, by + bh - 9, true); }
+      return;
+    }
+    const rtl = RTL.test(m.text);
+    ctx.direction = rtl ? 'rtl' : 'ltr';
+    it.lines.forEach((l, k) => m.fm && !rtl ? drawFmt(ctx, m.fm, l, it.offs[k], bx + T.px, cy + T.py + k * lh + lh / 2, fs, textC, mine ? textC : (c.link || '#1A73E8')) : txt(ctx, l, rtl ? bx + bw - T.px : bx + T.px, cy + T.py + k * lh + lh / 2, `${fs}px ${FONT}`, textC, rtl ? 'right' : 'left'));
+    ctx.direction = 'ltr';
+    meta(bx + bw - 7, by + bh - 10);
+  } else if (it.viewOnce) {
+    const iy = cy + 21, col = mine ? textC : c.accent || textC;
+    ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash([3, 2.4]); ctx.beginPath(); ctx.arc(bx + 22, iy, 10, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    txt(ctx, '1', bx + 22, iy + 0.5, `700 11px ${FONT}`, col, 'center');
+    txt(ctx, 'Photo', bx + 40, iy, `500 ${T.fs - 1}px ${FONT}`, textC);
+    meta(bx + bw - 7, by + bh - 10);
+  } else if (m.type === 'image') {
+    const pad = it.pad, ix = bx + pad, iy = cy + pad, r = Math.max(4, T.radius - pad);
+    const im = getImg(m.img);
+    ctx.save(); rr(ctx, ix, iy, it.imgW, it.imgH, m.text || !pad ? (pad ? [r, r, 4, 4] : r) : r); ctx.clip();
+    if (im) cover(ctx, im, ix, iy, it.imgW, it.imgH);
+    else { ctx.fillStyle = s.dark ? '#333' : '#D4D4D8'; ctx.fillRect(ix, iy, it.imgW, it.imgH); IC.image(ctx, ix + it.imgW / 2, iy + it.imgH / 2, s.dark ? '#777' : '#888'); }
+    ctx.restore();
+    if (isGif(m.img)) gifBadge(ctx, ix + 8, iy + 8);
+    if (it.capLines) {
+      it.capLines.forEach((l, k) => txt(ctx, l, bx + T.px, iy + it.imgH + T.py + k * lh + lh / 2, `${fs}px ${FONT}`, textC));
+      meta(bx + bw - 7, by + bh - 10);
+    } else if (T.timeInside) {
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 4; meta(bx + bw - 9, by + bh - 12, true); ctx.restore();
+    }
+  } else if (m.type === 'sticker') {
+    const im = getImg(m.img);
+    if (im) contain(ctx, im, bx, by, 130, 130);
+    else txt(ctx, m.text || '🙂', bx + 65, by + 68, `92px ${FONT}`, '#000', 'center');
+    if (T.timeInside) { const mw = measure(`11px ${FONT}`, m.time) + (mine && T.ticks ? 19 : 0) + 12; ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(ctx, bx + bw - mw, by + bh - 17, mw, 16, 8); ctx.fill(); meta(bx + bw - 6, by + bh - 9, true); }
+  } else if (m.type === 'voice') {
+    const col = mine && !T.timeInside ? c.outText : (s.dark ? '#AEBAC1' : '#54656F');
+    const midY = cy + 23;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(bx + 14, midY - 8); ctx.lineTo(bx + 27, midY); ctx.lineTo(bx + 14, midY + 8); ctx.closePath(); ctx.fill();
+    const x0 = bx + 38, x1 = bx + bw - (T.timeInside ? 14 : 52); let hsh = hash(m.id);
+    for (let x = x0, k = 0; x < x1; x += 4, k++) { hsh = (Math.imul(hsh, 1103515245) + 12345) >>> 0; const hh = 3 + (hsh % 17); ctx.fillStyle = col; ctx.globalAlpha = k < 6 ? 1 : 0.55; rr(ctx, x, midY - hh / 2, 2.4, hh, 1.2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    if (T.timeInside) { txt(ctx, m.dur || '0:12', x0, by + bh - 10, `11px ${FONT}`, metaC); meta(bx + bw - 7, by + bh - 10); }
+    else txt(ctx, m.dur || '0:12', bx + bw - 14, midY, `13px ${FONT}`, col, 'right');
+  } else if (m.type === 'call') {
+    const missed = /missed|declined|no-answer/.test(m.call);
+    const midY = cy + 29;
+    ctx.fillStyle = s.dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.06)'; ctx.beginPath(); ctx.arc(bx + 30, midY, 18, 0, 7); ctx.fill();
+    const icC = missed ? '#F15C6D' : (mine ? textC : c.accent || textC);
+    if (/video/.test(m.call)) IC.video(ctx, bx + 19, midY, icC); else IC.phone(ctx, bx + 21, midY, icC);
+    txt(ctx, CALLS[m.call] || 'Voice call', bx + 58, midY - 8, `600 15px ${FONT}`, textC);
+    txt(ctx, m.text || (missed ? 'Tap to call back' : (m.dur || '12 min')), bx + 58, midY + 11, `12.5px ${FONT}`, mine ? metaC : c.meta);
+    if (T.timeInside) txt(ctx, m.time, bx + bw - 8, by + bh - 9, `11px ${FONT}`, metaC, 'right');
+  }
+  if (m.reaction) {
+    const ew = measure(`15px ${FONT}`, m.reaction);
+    if (T.reactTop) {
+      const rx = mine ? bx - 4 : bx + bw + 4, ry = by - 4;
+      ctx.fillStyle = mine ? c.reactBg : c.out; ctx.strokeStyle = c.bg; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(rx, ry, 15, 0, 7); ctx.fill(); ctx.stroke();
+      txt(ctx, m.reaction, rx, ry + 1, `15px ${FONT}`, '#000', 'center');
+    } else {
+      const w = ew + 14, rx = mine ? bx + bw - w - 8 : bx + 8, ry = by + bh - 4;
+      ctx.fillStyle = c.reactBg; ctx.strokeStyle = s.dark ? c.bg : 'rgba(0,0,0,.06)'; ctx.lineWidth = 2;
+      rr(ctx, rx, ry, w, 22, 11); ctx.fill(); ctx.stroke();
+      txt(ctx, m.reaction, rx + w / 2, ry + 11.5, `14px ${FONT}`, '#000', 'center');
+    }
+  }
+  if (it.avatar) avatar(ctx, p, T.side, by + bh - 28, 28);
+  if (it.receipt) txt(ctx, it.receipt, bx + bw - 2, by + bh + (m.reaction && !T.reactTop ? 16 : 0) + 11, `${PB(s) === 'imessage' ? 600 : 400} 11.5px ${FONT}`, c.meta, 'right');
+}
+function drawFlatItem(ctx, s, it, c) {
+  const m = it.m;
+  if (it.date) {
+    ctx.fillStyle = c.line; ctx.fillRect(16, it.by + 8, W - 32, 1);
+    const tw = measure(`600 12px ${FONT}`, m.text || 'Today') + 16;
+    ctx.fillStyle = c.bg; ctx.fillRect((W - tw) / 2, it.by, tw, 16);
+    txt(ctx, m.text || 'Today', W / 2, it.by + 8.5, `600 12px ${FONT}`, c.dateText, 'center'); return;
+  }
+  const p = person(s, m);
+  if (it.first) {
+    avatar(ctx, p, 16, it.headY, 40);
+    const nf = `600 15.5px ${FONT}`;
+    const nameC = s.group || it.mine ? p.color : c.headerText;
+    txt(ctx, p.name, 72, it.headY + 9, nf, nameC);
+    txt(ctx, m.time ? `Today at ${s.hour && s.hour !== 'auto' ? m.time : fmt12(m.time)}` : 'Today', 72 + measure(nf, p.name) + 8, it.headY + 10, `12px ${FONT}`, c.meta);
+  }
+  if (it.replyY != null) {
+    ctx.strokeStyle = c.meta; ctx.globalAlpha = 0.6; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(36, it.replyY + 14); ctx.lineTo(36, it.replyY + 6); ctx.quadraticCurveTo(36, it.replyY, 42, it.replyY); ctx.lineTo(66, it.replyY); ctx.stroke(); ctx.globalAlpha = 1;
+    avatar(ctx, { name: m.quote.name, color: m.quote.color || c.accent }, 70, it.replyY - 8, 16);
+    const nf = `600 13px ${FONT}`; txt(ctx, m.quote.name, 90, it.replyY, nf, m.quote.color || c.headerText);
+    txt(ctx, fit(`13px ${FONT}`, m.quote.snip, W - 110 - measure(nf, m.quote.name)), 96 + measure(nf, m.quote.name), it.replyY, `13px ${FONT}`, c.meta);
+  }
+  if (m.type === 'text') it.lines.forEach((l, k) => {
+    const ei = l.indexOf('\u2063(edited)');
+    if (ei < 0) { if (m.fm) drawFmt(ctx, m.fm, l, it.offs[k], 72, it.by + k * 20 + 10, 15, c.inText, c.accent || '#00A8FC'); else txt(ctx, l, 72, it.by + k * 20 + 10, `15px ${FONT}`, c.inText); return; }
+    const head = l.slice(0, ei); txt(ctx, head, 72, it.by + k * 20 + 10, `15px ${FONT}`, c.inText);
+    txt(ctx, '(edited)', 72 + measure(`15px ${FONT}`, head), it.by + k * 20 + 11, `11px ${FONT}`, c.meta);
+  });
+  else if (m.type === 'image') {
+    const im = getImg(m.img);
+    ctx.save(); rr(ctx, 72, it.by, it.imgW, it.imgH, 8); ctx.clip();
+    if (im && !m.viewOnce) cover(ctx, im, 72, it.by, it.imgW, it.imgH); else { ctx.fillStyle = c.field; ctx.fillRect(72, it.by, it.imgW, it.imgH); if (m.viewOnce) txt(ctx, '① View once photo', 72 + it.imgW / 2, it.by + it.imgH / 2, `600 14px ${FONT}`, c.meta, 'center'); }
+    ctx.restore();
+    if (isGif(m.img) && !m.viewOnce) gifBadge(ctx, 80, it.by + 8);
+    if (it.capLines) it.capLines.forEach((l, k) => txt(ctx, l, 72, it.capY + k * 20 + 10, `15px ${FONT}`, c.inText));
+  } else if (m.type === 'sticker') {
+    const im = getImg(m.img);
+    if (im) contain(ctx, im, 72, it.by, 120, 120); else txt(ctx, m.text || '🙂', 132, it.by + 62, `84px ${FONT}`, '#000', 'center');
+  } else {
+    ctx.fillStyle = c.field; rr(ctx, 72, it.by, 240, 48, 8); ctx.fill();
+    if (m.type === 'voice') {
+      ctx.fillStyle = c.accent; ctx.beginPath(); ctx.arc(96, it.by + 24, 13, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(92, it.by + 17); ctx.lineTo(102, it.by + 24); ctx.lineTo(92, it.by + 31); ctx.fill();
+      ctx.fillStyle = c.meta; ctx.fillRect(118, it.by + 23, 130, 2);
+      txt(ctx, m.dur || '0:12', 300, it.by + 24, `12px ${FONT}`, c.meta, 'right');
+    } else {
+      const missed = /missed|declined|no-answer/.test(m.call);
+      IC.phone(ctx, 84, it.by + 24, missed ? '#F23F43' : '#23A55A');
+      txt(ctx, `${p.name} ${missed ? 'missed a call' : 'started a call'}`, 112, it.by + 18, `600 14px ${FONT}`, c.inText);
+      txt(ctx, m.text || (m.dur || '12 min'), 112, it.by + 34, `12px ${FONT}`, c.meta);
+    }
+  }
+  if (m.reaction) {
+    const w = measure(`14px ${FONT}`, m.reaction) + 30;
+    ctx.fillStyle = c.reactBg; ctx.strokeStyle = c.accent; ctx.lineWidth = 1;
+    rr(ctx, 72, it.reactY, w, 24, 8); ctx.fill(); ctx.stroke();
+    txt(ctx, m.reaction, 80, it.reactY + 12.5, `14px ${FONT}`, '#000');
+    txt(ctx, '1', 72 + w - 9, it.reactY + 12.5, `600 12px ${FONT}`, c.inText, 'right');
+  }
+}
+// Network: 'auto' | 'wifi' | '5G' | 'LTE' | '4G' | '3G' | 'none'. Signal 0–100 lights 0–4 bars.
+function netState(s) {
+  const sig = clamp(s.signal == null ? 100 : +s.signal, 0, 100);
+  const bars = sig <= 0 ? 0 : Math.max(1, Math.ceil(sig / 25));
+  const net = s.network || 'auto';
+  return { bars, net, wifi: (net === 'auto' || net === 'wifi') && bars > 0, label: /^(5G|LTE|4G|3G|E)$/.test(net) && bars > 0 ? net : '' };
+}
+function statusBar(ctx, s, color) {
+  if (s.show && s.show.status === false) return;
+  if (s.os === 'android') return statusBarAndroid(ctx, s, color);
+  const N = netState(s);
+  txt(ctx, s.clock || '9:41', 56, 25, `600 16px ${FONT}`, color, 'center');
+  ctx.fillStyle = color;
+  let x = W - 100;
+  if (N.net === 'none' || N.bars === 0) { txt(ctx, N.net === 'none' ? 'No Service' : 'SOS', W - 62, 25, `600 13px ${FONT}`, color, 'right'); x = null; }
+  else [4, 6.5, 9, 11.5].forEach((h, i) => { ctx.globalAlpha = i < N.bars ? 1 : 0.3; rr(ctx, x + i * 4.6 - (N.label ? 18 : 0), 30 - h, 3, h, 1); ctx.fill(); });
+  ctx.globalAlpha = 1;
+  if (N.label) txt(ctx, N.label, W - 76, 25.5, `600 13px ${FONT}`, color, 'center');
+  else if (N.wifi) {
+    const lit = Math.min(3, Math.ceil(N.bars * 3 / 4));
+    ctx.strokeStyle = color; ctx.lineWidth = 1.9; ctx.lineCap = 'round';
+    [9, 5.6].forEach((r, i) => { ctx.globalAlpha = 2 - i < lit ? 1 : 0.3; ctx.beginPath(); ctx.arc(W - 70, 30.5, r, -Math.PI * 0.75, -Math.PI * 0.25); ctx.stroke(); });
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(W - 70, 29.5, 1.8, 0, 7); ctx.fill();
+  }
+  const b = clamp(+s.battery || 0, 0, 100);
+  ctx.strokeStyle = color; ctx.globalAlpha = 0.4; ctx.lineWidth = 1; rr(ctx, W - 54.5, 19.5, 25, 12, 3.5); ctx.stroke(); rr(ctx, W - 28.5, 23.5, 2, 4, 1); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = b <= 20 ? '#FF3B30' : color; rr(ctx, W - 52.5, 21.5, Math.max(1.5, 21 * b / 100), 8, 2); ctx.fill();
+}
+function statusBarAndroid(ctx, s, color) {
+  const N = netState(s), y = 24;
+  const clk = String(s.clock || '9:41').replace(/\s*[AP]M$/i, '');
+  txt(ctx, clk, 22, y, `500 15px ${FONT}`, color);
+  const b = clamp(+s.battery || 0, 0, 100);
+  // battery (vertical) + percentage
+  const bx = W - 26;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.4;
+  rr(ctx, bx, y - 8, 9, 15, 2); ctx.stroke(); ctx.fillRect(bx + 3, y - 10, 3, 2);
+  ctx.fillStyle = b <= 15 ? '#F44336' : color; const fh = 12 * b / 100; ctx.fillRect(bx + 1.5, y + 5.5 - fh, 6, fh);
+  txt(ctx, `${Math.round(b)}%`, bx - 5, y, `500 13px ${FONT}`, color, 'right');
+  let x = bx - 5 - measure(`500 13px ${FONT}`, `${Math.round(b)}%`) - 10;
+  // signal triangle
+  ctx.fillStyle = color; ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 7); ctx.lineTo(x - 14, y + 7); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+  if (N.net !== 'none' && N.bars) { const k = N.bars / 4; ctx.save(); ctx.beginPath(); ctx.rect(x - 14, y - 7, 14 * k, 14); ctx.clip(); ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 7); ctx.lineTo(x - 14, y + 7); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  else stroke(ctx, [[x - 6, y - 1], [x - 1, y + 4]], color, 1.5);
+  x -= 22;
+  if (N.label) { txt(ctx, N.label, x + 6, y, `600 11px ${FONT}`, color, 'right'); }
+  else if (N.wifi) {
+    ctx.save(); ctx.beginPath(); ctx.moveTo(x - 1, y + 7); ctx.arc(x - 1, y + 7, 13, -Math.PI * 0.75, -Math.PI * 0.25); ctx.closePath();
+    ctx.globalAlpha = 0.3; ctx.fill(); ctx.clip();
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.moveTo(x - 1, y + 7); ctx.arc(x - 1, y + 7, 13 * Math.min(1, 0.35 + N.bars * 0.17), -Math.PI * 0.75, -Math.PI * 0.25); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+}
+function drawHeader(ctx, s, T, c, f) {
+  const top = SB + T.headerH;
+  ctx.fillStyle = c.header; ctx.fillRect(0, 0, W, top);
+  ctx.fillStyle = c.line; ctx.fillRect(0, top - 0.5, W, 0.5);
+  statusBar(ctx, s, c.headerText);
+  const hy = SB + T.headerH / 2;
+  const hp = { name: s.title, avatar: s.avatar, color: s.people[0]?.color };
+  const sub = f.typing && T.typing === 'header' ? 'typing…' : (s.subtitle || (s.group ? s.people.map((p) => p.name).concat('You').join(', ') : ''));
+  const nameF = `600 16px ${FONT}`, subF = `12.5px ${FONT}`;
+  const left = (x, maxW, nf = nameF) => {
+    const nm = fit(nf, s.title, maxW - (s.verified ? 20 : 0)), ny = sub ? hy - 8 : hy;
+    txt(ctx, nm, x, ny, nf, c.headerText);
+    if (s.verified) IC.badge(ctx, x + measure(nf, nm) + 10, ny, 7, PB(s) === 'whatsapp' ? '#25D366' : '#1D9BF0');
+    if (sub) txt(ctx, fit(subF, sub, maxW), x, hy + 11, subF, f.typing && T.typing === 'header' ? c.accent : c.sub);
+  };
+  switch (PB(s)) {
+    case 'whatsapp':
+      IC.back(ctx, 12, hy, c.icon); avatar(ctx, hp, 30, hy - 18, 36); left(76, W - 76 - 100);
+      IC.video(ctx, W - 92, hy, c.icon); IC.phone(ctx, W - 42, hy, c.icon); break;
+    case 'imessage': {
+      IC.back(ctx, 14, SB + 28, c.accent, 1.1);
+      avatar(ctx, hp, W / 2 - 26, SB + 4, 52);
+      const nm = fit(`12px ${FONT}`, s.title, 220);
+      const nw = measure(`12px ${FONT}`, nm);
+      txt(ctx, nm, W / 2 - 4, SB + 72, `12px ${FONT}`, c.headerText, 'center');
+      stroke(ctx, [[W / 2 + nw / 2 + 1, SB + 68], [W / 2 + nw / 2 + 4, SB + 72], [W / 2 + nw / 2 + 1, SB + 76]], c.sub, 1.5);
+      IC.video(ctx, W - 44, SB + 28, c.accent); break;
+    }
+    case 'instagram':
+      IC.back(ctx, 14, hy, c.icon); avatar(ctx, hp, 36, hy - 17, 34); left(80, W - 80 - 100, `700 15.5px ${FONT}`);
+      IC.phone(ctx, W - 92, hy, c.icon); IC.video(ctx, W - 48, hy, c.icon); break;
+    case 'messenger':
+      IC.back(ctx, 14, hy, c.accent); avatar(ctx, hp, 34, hy - 18, 36);
+      if (/active|online/i.test(sub)) { ctx.fillStyle = '#31A24C'; ctx.strokeStyle = c.header; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(64, hy + 13, 6, 0, 7); ctx.fill(); ctx.stroke(); }
+      left(80, W - 80 - 100); IC.phone(ctx, W - 92, hy, c.accent); IC.video(ctx, W - 48, hy, c.accent); break;
+    case 'telegram': {
+      IC.back(ctx, 10, hy, c.accent); txt(ctx, 'Chats', 24, hy, `17px ${FONT}`, c.accent);
+      txt(ctx, fit(nameF, s.title, 200), W / 2, sub ? hy - 8 : hy, nameF, c.headerText, 'center');
+      if (sub) txt(ctx, fit(subF, sub, 200), W / 2, hy + 11, subF, f.typing ? c.accent : c.sub, 'center');
+      avatar(ctx, hp, W - 50, hy - 19, 38); break;
+    }
+    case 'discord':
+      IC.back(ctx, 14, hy, c.icon); avatar(ctx, hp, 34, hy - 13, 26);
+      txt(ctx, fit(`700 16px ${FONT}`, s.title, 200), 68, hy, `700 16px ${FONT}`, c.headerText);
+      IC.phone(ctx, W - 92, hy, c.icon); IC.video(ctx, W - 50, hy, c.icon); break;
+  }
+  const un = parseInt(s.unread, 10);
+  if (un > 0) {
+    const by = PB(s) === 'imessage' ? SB + 28 : hy, t = un > 99 ? '99+' : String(un), bf = `700 11px ${FONT}`, bw = Math.max(18, measure(bf, t) + 10);
+    ctx.fillStyle = PB(s) === 'whatsapp' ? '#25D366' : PB(s) === 'imessage' ? c.accent : '#FF3B30'; rr(ctx, 18, by - 21, bw, 18, 9); ctx.fill();
+    txt(ctx, t, 18 + bw / 2, by - 11.5, bf, PB(s) === 'imessage' && c.accent === '#FFFFFF' ? '#2E8CF7' : '#FFFFFF', 'center');
+  }
+}
+function drawInput(ctx, s, T, c, y, SH, f) {
+  ctx.fillStyle = c.input; ctx.fillRect(0, y, W, SH - y);
+  const cy = y + T.inputH / 2, text = f.input || '';
+  let fx, fw, fh = 36, ph = '', fr = 18;
+  switch (PB(s)) {
+    case 'whatsapp': IC.plus(ctx, 20, cy, c.icon); fx = 42; fw = W - 42 - (text ? 56 : 86); ph = ''; break;
+    case 'imessage': ctx.fillStyle = s.dark ? '#2C2C2E' : '#E9E9EB'; ctx.beginPath(); ctx.arc(26, cy, 16, 0, 7); ctx.fill(); IC.plus(ctx, 26, cy, c.sub, 7); fx = 50; fw = W - 50 - 14; ph = 'iMessage'; break;
+    case 'instagram': fx = 12; fw = W - 24; fh = 44; fr = 22; ph = 'Message…'; break;
+    case 'messenger': IC.plus(ctx, 20, cy, c.accent); IC.camera(ctx, 54, cy, c.accent); IC.image(ctx, 88, cy, c.accent); fx = 110; fw = W - 110 - 46; ph = 'Aa'; break;
+    case 'telegram': IC.clip(ctx, 20, cy, c.sub); fx = 40; fw = W - 40 - 46; fh = 34; ph = 'Message'; break;
+    case 'discord': ctx.fillStyle = c.field; ctx.beginPath(); ctx.arc(28, cy, 18, 0, 7); ctx.fill(); IC.plus(ctx, 28, cy, c.icon, 7); fx = 54; fw = W - 54 - 12; fh = 40; fr = 20; ph = `Message @${s.title}`; break;
+  }
+  if (T.ph != null) ph = T.ph.replace('{name}', s.title);
+  ctx.fillStyle = c.field; rr(ctx, fx, cy - fh / 2, fw, fh, fr); ctx.fill();
+  if (c.fieldStroke) { ctx.strokeStyle = c.fieldStroke; ctx.lineWidth = 1; ctx.stroke(); }
+  let tx = fx + 14;
+  if (PB(s) === 'instagram') { ctx.fillStyle = c.accent; ctx.beginPath(); ctx.arc(fx + 22, cy, 16, 0, 7); ctx.fill(); IC.camera(ctx, fx + 22, cy - 1, '#fff'); tx = fx + 46; }
+  ctx.save(); rr(ctx, fx, cy - fh / 2, fw, fh, fr); ctx.clip();
+  const avail = fx + fw - tx - 40;
+  if (text) {
+    let shown = text; while (measure(`16px ${FONT}`, shown) > avail && shown.length > 1) shown = shown.slice(1);
+    txt(ctx, shown, tx, cy, `16px ${FONT}`, PB(s) === 'discord' ? c.inText : (c.inText || c.headerText));
+    const cw = measure(`16px ${FONT}`, shown);
+    if (Math.floor((f.t || 0) / 450) % 2 === 0) { ctx.fillStyle = c.accent; ctx.fillRect(tx + cw + 1, cy - 9, 2, 18); }
+  } else if (ph) txt(ctx, ph, tx, cy, `16px ${FONT}`, c.placeholder);
+  ctx.restore();
+  // right-side icons
+  switch (PB(s)) {
+    case 'whatsapp':
+      if (text) { ctx.fillStyle = c.send; ctx.beginPath(); ctx.arc(W - 28, cy, 20, 0, 7); ctx.fill(); IC.send(ctx, W - 27, cy + 1, '#fff'); }
+      else { IC.camera(ctx, W - 68, cy, c.icon); IC.mic(ctx, W - 26, cy, c.icon); }
+      if (!text) IC.smile(ctx, fx + fw - 20, cy, c.placeholder); break;
+    case 'imessage':
+      if (text) { ctx.fillStyle = c.send; ctx.beginPath(); ctx.arc(fx + fw - 18, cy, 14, 0, 7); ctx.fill(); stroke(ctx, [[fx + fw - 18, cy + 7], [fx + fw - 18, cy - 7]], '#fff', 2.4); stroke(ctx, [[fx + fw - 24, cy - 1], [fx + fw - 18, cy - 7], [fx + fw - 12, cy - 1]], '#fff', 2.4); }
+      else IC.mic(ctx, fx + fw - 18, cy, c.sub); break;
+    case 'instagram':
+      if (text) txt(ctx, 'Send', fx + fw - 16, cy, `600 15px ${FONT}`, c.accent, 'right');
+      else { IC.mic(ctx, fx + fw - 96, cy, c.icon); IC.image(ctx, fx + fw - 60, cy, c.icon); IC.smile(ctx, fx + fw - 24, cy, c.icon); } break;
+    case 'messenger':
+      if (text) IC.send(ctx, W - 24, cy, c.accent); else txt(ctx, '👍', W - 24, cy + 1, `24px ${FONT}`, c.accent, 'center');
+      IC.smile(ctx, fx + fw - 18, cy, c.accent); break;
+    case 'telegram':
+      if (text) { ctx.fillStyle = c.send; ctx.beginPath(); ctx.arc(W - 23, cy, 16, 0, 7); ctx.fill(); stroke(ctx, [[W - 23, cy + 7], [W - 23, cy - 7]], '#fff', 2.4); stroke(ctx, [[W - 29, cy - 1], [W - 23, cy - 7], [W - 17, cy - 1]], '#fff', 2.4); }
+      else IC.mic(ctx, W - 23, cy, c.sub); break;
+    case 'discord':
+      IC.smile(ctx, fx + fw - 22, cy, c.icon);
+      if (f.typing) txt(ctx, `${s.group ? (s.people[0]?.name || '') : s.title} is typing…`, 16, y - 10, `600 12px ${FONT}`, c.headerText); break;
+  }
+  ctx.fillStyle = c.headerText; ctx.globalAlpha = s.os === 'android' ? 0.6 : 0.9;
+  if (s.os === 'android') rr(ctx, W / 2 - 54, SH - 11, 108, 4, 2); else rr(ctx, W / 2 - 67, SH - 13, 134, 5, 3);
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+
+/* ───────────────────────── post drawing ───────────────────────── */
+const PW = { igpost: 390, xpost: 560 };
+function postSize(s) { if (XR[s.platform]) return XR[s.platform].size(s); if (COMMENTS.includes(s.platform)) return { w: 390, h: drawComments(null, s) }; return { w: PW[s.platform], h: s.platform === 'igpost' ? igLayout(s).h : xLayout(s).h }; }
+function igLayout(s) {
+  const P = s.post, w = 390;
+  const imgH = P.ratio === '4:5' ? 487 : 390;
+  let y = 56 + imgH + 46 + 22;
+  const hb = measure(`600 14px ${FONT}`, P.handle) + 6;
+  mctx.font = `14px ${FONT}`;
+  const lines = P.caption ? wrap(P.caption, w - 28, hb) : [];
+  y += lines.length * 18;
+  if (+String(P.comments).replace(/\D/g, '') > 0) y += 22;
+  y += 26;
+  return { w, h: Math.ceil(y), imgH, lines, hb };
+}
+function drawIG(ctx, s) {
+  const P = s.post, L = igLayout(s), d = s.dark;
+  const fg = d ? '#F5F5F5' : '#000', grey = d ? '#A8A8A8' : '#737373';
+  ctx.fillStyle = d ? '#000' : '#fff'; ctx.fillRect(0, 0, L.w, L.h);
+  const g = ctx.createLinearGradient(10, 46, 46, 10); g.addColorStop(0, '#FEDA75'); g.addColorStop(0.5, '#D62976'); g.addColorStop(1, '#4F5BD5');
+  ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(28, 28, 18, 0, 7); ctx.stroke();
+  avatar(ctx, { name: P.name || P.handle, avatar: P.avatar, color: '#8E4EC6' }, 13, 13, 30);
+  const hf = `600 14px ${FONT}`, hw = measure(hf, P.handle);
+  const two = P.partner || P.location;
+  txt(ctx, P.handle, 56, two ? 21 : 28, hf, fg);
+  if (P.verified) IC.badge(ctx, 56 + hw + 9, two ? 21 : 28, 7, '#0095F6');
+  if (P.partner) txt(ctx, fit(`12px ${FONT}`, `Paid partnership with ${P.partner}`, 280), 56, 38, `12px ${FONT}`, fg);
+  else if (P.location) txt(ctx, fit(`12px ${FONT}`, P.location, 280), 56, 38, `12px ${FONT}`, fg);
+  IC.dots(ctx, L.w - 22, 28, fg);
+  const imgs = P.images || [], idx = clamp(P.slide | 0, 0, Math.max(0, imgs.length - 1));
+  const im = getImg(imgs[idx]);
+  if (im) { ctx.save(); ctx.beginPath(); ctx.rect(0, 56, L.w, L.imgH); ctx.clip(); cover(ctx, im, 0, 56, L.w, L.imgH); ctx.restore(); }
+  else { const gg = ctx.createLinearGradient(0, 56, L.w, 56 + L.imgH); gg.addColorStop(0, '#F9CE34'); gg.addColorStop(0.5, '#EE2A7B'); gg.addColorStop(1, '#6228D7'); ctx.fillStyle = gg; ctx.fillRect(0, 56, L.w, L.imgH); txt(ctx, 'Upload an image', L.w / 2, 56 + L.imgH / 2, `600 18px ${FONT}`, 'rgba(255,255,255,.9)', 'center'); }
+  if (imgs.length > 1) {
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; rr(ctx, L.w - 52, 68, 40, 24, 12); ctx.fill();
+    txt(ctx, `${idx + 1}/${imgs.length}`, L.w - 32, 80.5, `600 12px ${FONT}`, '#fff', 'center');
+  }
+  const ay = 56 + L.imgH + 23;
+  IC.heart(ctx, 24, ay - 10, 22, fg, P.liked ? '#FF3040' : null);
+  IC.comment(ctx, 64, ay, fg); IC.send(ctx, 102, ay, fg); IC.bookmark(ctx, L.w - 22, ay, fg, P.saved);
+  if (imgs.length > 1) imgs.forEach((_, i) => { ctx.fillStyle = i === idx ? '#0095F6' : (d ? '#555' : '#C7C7C7'); ctx.beginPath(); ctx.arc(L.w / 2 + (i - (imgs.length - 1) / 2) * 8, ay, 3, 0, 7); ctx.fill(); });
+  let y = 56 + L.imgH + 46 + 9;
+  txt(ctx, P.likedBy ? `Liked by ${P.likedBy} and others` : `${P.likes} likes`, 14, y, `600 14px ${FONT}`, fg);
+  y += 22;
+  L.lines.forEach((l, k) => {
+    if (k === 0) { txt(ctx, P.handle, 14, y, `600 14px ${FONT}`, fg); txt(ctx, l, 14 + L.hb, y, `14px ${FONT}`, fg); }
+    else txt(ctx, l, 14, y, `14px ${FONT}`, fg);
+    y += 18;
+  });
+  if (+String(P.comments).replace(/\D/g, '') > 0) { y += 4; txt(ctx, `View all ${P.comments} comments`, 14, y, `14px ${FONT}`, grey); y += 18; }
+  txt(ctx, P.time, 14, y + 4, `12px ${FONT}`, grey);
+}
+function xLayout(s) {
+  const P = s.post, w = 560;
+  mctx.font = `17px ${FONT}`;
+  const lines = wrap(P.text || ' ', w - 32);
+  let y = 76 + lines.length * 24;
+  let ih = 0; const im = getImg(P.images?.[0]);
+  if (P.images?.length) { ih = im ? clamp(((w - 32) * im.naturalHeight) / im.naturalWidth, 160, 520) : 300; y += 12 + ih; }
+  y += 14 + 22 + 14;
+  const stats = [['reposts', 'Reposts'], ['quotes', 'Quotes'], ['xlikes', 'Likes'], ['bookmarks', 'Bookmarks']].filter(([k]) => P[k]);
+  if (stats.length) y += 1 + 48;
+  y += 1 + 50;
+  return { w, h: Math.ceil(y), lines, ih, stats };
+}
+function drawX(ctx, s) {
+  const P = s.post, L = xLayout(s), d = s.dark;
+  const fg = d ? '#E7E9EA' : '#0F1419', grey = d ? '#71767B' : '#536471', line = d ? '#2F3336' : '#EFF3F4';
+  ctx.fillStyle = d ? '#000' : '#fff'; ctx.fillRect(0, 0, L.w, L.h);
+  avatar(ctx, { name: P.name, avatar: P.avatar, color: '#1D9BF0' }, 16, 14, 46);
+  const nf = `700 16px ${FONT}`; const name = fit(nf, P.name, 380);
+  txt(ctx, name, 72, 28, nf, fg);
+  if (P.verified) IC.badge(ctx, 72 + measure(nf, name) + 11, 28, 8.5, { gold: '#E2B719', grey: '#829AAB' }[P.badge] || '#1D9BF0');
+  txt(ctx, `@${String(P.handle).replace(/^@/, '')}`, 72, 50, `15px ${FONT}`, grey);
+  IC.dots(ctx, L.w - 26, 28, grey);
+  let y = 76;
+  const rtl = RTL.test(P.text);
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  L.lines.forEach((l) => { txt(ctx, l, rtl ? L.w - 16 : 16, y + 12, `17px ${FONT}`, fg, rtl ? 'right' : 'left'); y += 24; });
+  ctx.direction = 'ltr';
+  if (P.images?.length) {
+    y += 12; const im = getImg(P.images[0]);
+    ctx.save(); rr(ctx, 16, y, L.w - 32, L.ih, 16); ctx.clip();
+    if (im) cover(ctx, im, 16, y, L.w - 32, L.ih); else { ctx.fillStyle = line; ctx.fillRect(16, y, L.w - 32, L.ih); }
+    ctx.restore(); ctx.strokeStyle = line; ctx.lineWidth = 1; rr(ctx, 16, y, L.w - 32, L.ih, 16); ctx.stroke();
+    y += L.ih;
+  }
+  y += 14;
+  const parts = [[P.date, grey, 400]];
+  if (P.views) parts.push([' · ', grey, 400], [P.views, fg, 700], [' Views', grey, 400]);
+  let x = 16; parts.forEach(([t, col, wgt]) => { const ft = `${wgt} 15px ${FONT}`; txt(ctx, t, x, y + 11, ft, col); x += measure(ft, t); });
+  y += 22 + 14;
+  ctx.fillStyle = line; ctx.fillRect(16, y, L.w - 32, 1); y += 1;
+  if (L.stats.length) {
+    x = 16;
+    L.stats.forEach(([k, label]) => { const bf = `700 15px ${FONT}`; txt(ctx, P[k], x, y + 24, bf, fg); x += measure(bf, P[k]) + 4; txt(ctx, label, x, y + 24, `15px ${FONT}`, grey); x += measure(`15px ${FONT}`, label) + 20; });
+    y += 48; ctx.fillStyle = line; ctx.fillRect(16, y, L.w - 32, 1); y += 1;
+  }
+  const iy = y + 25, step = (L.w - 32) / 5;
+  IC.comment(ctx, 16 + step * 0.5, iy, grey); IC.repost(ctx, 16 + step * 1.5, iy, grey); IC.heart(ctx, 16 + step * 2.5, iy - 10, 21, grey); IC.bookmark(ctx, 16 + step * 3.5, iy, grey); IC.share(ctx, 16 + step * 4.5, iy, grey);
+}
+/* ───────────────────────── comments ───────────────────────── */
+const mkComment = (o = {}) => ({ id: uid(), name: 'new.user', handle: '', avatar: '', text: 'Write a comment…', time: '1m', likes: '0', liked: false, verified: false, creator: false, pinned: false, hearted: false, more: '', replies: [], ...o });
+function defaultComments() {
+  return {
+    owner: 'novastudio', total: '1,284',
+    list: [
+      mkComment({ name: 'mia.designs', handle: 'miadesigns', text: 'This is the best thing I have seen all week 😭🔥', time: '2h', likes: '4,210', liked: true, pinned: true, hearted: true, more: '12',
+        replies: [mkComment({ name: 'novastudio', handle: 'novastudio', text: 'Thank you Mia!! 💜 more coming soon', time: '1h', likes: '302', creator: true, verified: true })] }),
+      mkComment({ name: 'jordan_k', handle: 'jordank', text: 'Okay but who else watched it 5 times', time: '3h', likes: '1,055' }),
+      mkComment({ name: 'sam.cooks', handle: 'samcooks', text: 'Tutorial when?? I need this for my channel', time: '5h', likes: '88', more: '3' }),
+    ],
+  };
+}
+function thumb(ctx, x, y, c, down) {
+  ctx.save(); ctx.translate(x, y); if (down) ctx.rotate(Math.PI);
+  ctx.strokeStyle = c; ctx.lineWidth = 1.7; ctx.lineJoin = 'round';
+  ctx.strokeRect(-8, -1, 3.5, 9);
+  ctx.beginPath(); ctx.moveTo(-3, 8); ctx.lineTo(-3, -1); ctx.lineTo(0.5, -8); ctx.quadraticCurveTo(3.5, -8, 3, -4); ctx.lineTo(2, -1); ctx.lineTo(7, -1); ctx.quadraticCurveTo(9, -1, 8.4, 1.4); ctx.lineTo(7, 7); ctx.quadraticCurveTo(6.5, 8, 5, 8); ctx.closePath(); ctx.stroke();
+  ctx.restore();
+}
+// Draws (ctx) or only measures (ctx = null) the comment sheet; returns its height.
+function drawComments(ctx, s) {
+  const C = s.comments || defaultComments(), P = s.platform, d = s.dark, w = 390;
+  const fg = d ? '#F1F1F1' : '#0F0F0F', grey = d ? '#A3A3A3' : '#737373';
+  const bg = d ? ({ ytcomments: '#0F0F0F', ttcomments: '#121212' }[P] || '#000000') : '#FFFFFF';
+  const line = d ? '#2F2F2F' : '#EAEAEA';
+  const D = !!ctx;
+  const T = (t, x, y, font, color, align) => { if (D) txt(ctx, t, x, y, font, color, align); };
+  const lines = (t, font, max) => { mctx.font = font; return wrap(t || ' ', max); };
+  const av = (c, x, y, size) => { if (D) avatar(ctx, { name: c.name, avatar: c.avatar, color: COLORS[hash(c.name) % COLORS.length] }, x, y, size); };
+  const handleOf = (c) => String(c.handle || c.name).replace(/^@/, '').replace(/\s+/g, '').toLowerCase();
+  if (P === 'ttreply') {
+    if (!D) return H;
+    const c = C.list[0] || mkComment();
+    pic(ctx, C.image, 0, 0, w, H, 0, ['#0F172A', '#4C1D95', '#BE185D']);
+    let g = ctx.createLinearGradient(0, H - 300, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = g; ctx.fillRect(0, H - 300, w, 300);
+    statusBar(ctx, s, '#fff');
+    const cf = `600 16px ${FONT}`, cl = lns(cf, c.text, w - 120, 4), cw = Math.min(w - 64, Math.max(...cl.map((l) => measure(cf, l)), 180) + 40), ch = 52 + cl.length * 22, cx = (w - cw) / 2, cy = Math.round(H * 0.26);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 16; ctx.fillStyle = '#fff'; rr(ctx, cx, cy, cw, ch, 14); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(cx + 26, cy + ch - 1); ctx.lineTo(cx + 40, cy + ch - 1); ctx.lineTo(cx + 26, cy + ch + 12); ctx.closePath(); ctx.fill();
+    avatar(ctx, { name: c.name, avatar: c.avatar, color: COLORS[hash(c.name) % COLORS.length] }, cx + 14, cy + 12, 24);
+    txt(ctx, fit(`13px ${FONT}`, `Reply to ${String(c.name).replace(/^@/, '')}'s comment`, cw - 60), cx + 46, cy + 24, `13px ${FONT}`, '#8A8B91');
+    para(ctx, cl, cx + 16, cy + 56, 22, cf, '#161823');
+    const rx = w - 34; let ry = H - 420;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 5;
+    avatar(ctx, { name: C.owner, color: '#8E4EC6' }, rx - 23, ry - 23, 46);
+    ry += 76; IC.heart(ctx, rx, ry - 15, 34, '#fff', '#fff'); txt(ctx, c.likes || '0', rx, ry + 30, `600 13px ${FONT}`, '#fff', 'center');
+    ry += 72; IX.bubbleFill(ctx, rx, ry, '#fff', '#555'); txt(ctx, C.total || '0', rx, ry + 30, `600 13px ${FONT}`, '#fff', 'center');
+    ry += 72; ctx.save(); ctx.translate(rx, ry); ctx.scale(1.3, 1.3); IX.shareArrow(ctx, 0, 0, '#fff', true); ctx.restore(); txt(ctx, 'Share', rx, ry + 30, `600 13px ${FONT}`, '#fff', 'center');
+    ctx.restore();
+    txt(ctx, '@' + String(C.owner || '').replace(/^@/, ''), 14, H - HOME - 82, `700 16px ${FONT}`, '#fff');
+    txt(ctx, fit(`15px ${FONT}`, C.caption || `Replying to @${handleOf(c)} 💬`, w - 90), 14, H - HOME - 58, `15px ${FONT}`, '#fff');
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(ctx, 12, H - HOME - 40, w - 24, 34, 17); ctx.fill(); txt(ctx, 'Add comment…', 28, H - HOME - 23, `14px ${FONT}`, 'rgba(255,255,255,.8)');
+    homeInd(ctx, s, '#fff');
+    return H;
+  }
+  if (D) { ctx.fillStyle = bg; ctx.fillRect(0, 0, w, 20000); }
+  let y = 0;
+  const all = [];
+  C.list.forEach((c) => { all.push({ c, reply: false }); (c.replies || []).forEach((r) => all.push({ c: r, reply: true, parent: c })); if (+String(c.more).replace(/\D/g, '') > 0) all.push({ more: c.more, parent: c }); });
+  const nlikes = (c) => +String(c.likes).replace(/\D/g, '') > 0;
+  if (P === 'fbcomments' || P === 'licomments') {
+    const li = P === 'licomments', acc = li ? (d ? '#71B7FB' : '#0A66C2') : (d ? '#4599FF' : '#0866FF'), bub = d ? '#3A3B3C' : li ? '#F2F2F2' : '#F0F2F5';
+    T(li ? 'Comments' : 'Most relevant', 16, 28, `700 16px ${FONT}`, fg); if (D && !li) IX.chevD(ctx, 16 + measure(`700 16px ${FONT}`, 'Most relevant') + 10, 29, fg, 0.8);
+    if (D) { ctx.fillStyle = line; ctx.fillRect(0, 52, w, 1); }
+    y = 64;
+    for (const e of all) {
+      if (e.more) { T(`View ${e.more} more replies`, 66, y + 8, `600 13px ${FONT}`, grey); y += 28; continue; }
+      const c = e.c, ax = e.reply ? 58 : 12, as = e.reply ? 28 : 38, bx = ax + as + 8, max = w - bx - 40, tf = `14.5px ${FONT}`, nf = `600 13.5px ${FONT}`;
+      av(c, ax, y, as);
+      const L = lines(c.text, tf, max), head = li ? 2 : 1;
+      const bw = Math.min(w - bx - 12, Math.max(measure(nf, c.name) + (c.verified ? 18 : 0) + (li ? 60 : 0), ...L.map((l) => measure(tf, l))) + 24), bh = 12 + 18 * head + L.length * 19 + 6;
+      if (D) { ctx.fillStyle = bub; rr(ctx, bx, y, bw, bh, li ? [2, 12, 12, 12] : 16); ctx.fill(); }
+      T(c.name, bx + 12, y + 16, nf, fg);
+      let nx = bx + 12 + measure(nf, c.name) + 4;
+      if (c.verified) { if (D) IC.badge(ctx, nx + 6, y + 16, 6, acc); nx += 15; }
+      if (c.creator) T(li ? '· Author' : 'Author', nx + 2, y + 16, `600 12px ${FONT}`, acc);
+      if (li) { T(c.time, bx + bw - 12, y + 16, `12px ${FONT}`, grey, 'right'); T(fit(`12px ${FONT}`, c.handle ? '@' + handleOf(c) : 'Member', bw - 24), bx + 12, y + 33, `12px ${FONT}`, grey); }
+      L.forEach((l, k) => T(l, bx + 12, y + 18 * head + 18 + k * 19, tf, fg));
+      if (nlikes(c) && D) {
+        const lf = `12px ${FONT}`, lw = measure(lf, c.likes) + 30, rx = Math.min(w - lw - 8, bx + bw - lw + 14), ry = y + bh - 9;
+        ctx.fillStyle = d ? '#242526' : '#FFFFFF'; rr(ctx, rx, ry, lw, 20, 10); ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = 1; rr(ctx, rx, ry, lw, 20, 10); ctx.stroke();
+        ctx.fillStyle = c.hearted ? '#F33E58' : acc; ctx.beginPath(); ctx.arc(rx + 11, ry + 10, 7, 0, 7); ctx.fill(); txt(ctx, c.hearted ? '♥' : '👍', rx + 11, ry + 10.5, `9px ${FONT}`, '#fff', 'center');
+        txt(ctx, c.likes, rx + 22, ry + 10.5, lf, grey);
+      }
+      let ax2 = bx + 12; const ay = y + bh + 14;
+      (li ? ['Like', 'Reply'] : [c.time, 'Like', 'Reply']).forEach((t, i) => { const f = `${!li && i === 0 ? 400 : 600} 12.5px ${FONT}`; T(t, ax2, ay, f, t === 'Like' && c.liked ? acc : grey); ax2 += measure(f, t) + 16; });
+      y = ay + 18;
+    }
+    if (D) { ctx.fillStyle = line; ctx.fillRect(0, y, w, 1); }
+    av({ name: 'You', avatar: s.meAvatar }, 12, y + 12, 34);
+    if (D) { ctx.fillStyle = bub; rr(ctx, 54, y + 10, w - 66, 38, 19); ctx.fill(); }
+    T(li ? 'Add a comment…' : 'Write a comment…', 70, y + 29.5, `14px ${FONT}`, grey);
+    return Math.ceil(y + 62);
+  }
+  if (P === 'redditcomments') {
+    const blue = d ? '#6CA0FF' : '#0079D3', up = '#FF4500';
+    const arrow = (x, yy, upw, c) => { if (!D) return; ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath(); const k = upw ? 1 : -1; ctx.moveTo(x, yy - 7 * k); ctx.lineTo(x + 7, yy); ctx.lineTo(x + 3, yy); ctx.lineTo(x + 3, yy + 6 * k); ctx.lineTo(x - 3, yy + 6 * k); ctx.lineTo(x - 3, yy); ctx.lineTo(x - 7, yy); ctx.closePath(); ctx.stroke(); };
+    T(`${C.total} Comments`, 16, 28, `700 16px ${FONT}`, fg); T('Sort by: Best', w - 16, 28, `13px ${FONT}`, grey, 'right');
+    if (D) { ctx.fillStyle = line; ctx.fillRect(0, 52, w, 1); }
+    y = 64;
+    for (const e of all) {
+      if (e.more) { T(`${e.more} more replies`, 62, y + 8, `600 13px ${FONT}`, blue); y += 28; continue; }
+      const c = e.c, ax = e.reply ? 40 : 14, as = 26, tx = ax + as + 8, max = w - tx - 14, y0 = y;
+      av(c, ax, y, as);
+      const nf = `600 12.5px ${FONT}`, nm = handleOf(c);
+      T(nm, tx, y + 13, nf, fg); let nx = tx + measure(nf, nm) + 6;
+      if (c.creator) { T('OP', nx, y + 13, `700 12px ${FONT}`, blue); nx += 22; }
+      T(`· ${c.time}`, nx, y + 13, `12.5px ${FONT}`, grey);
+      const L = lines(c.text, `14px ${FONT}`, max);
+      L.forEach((l, k) => T(l, tx, y + 38 + k * 19, `14px ${FONT}`, fg));
+      const ay = y + 38 + L.length * 19 + 10;
+      if (D) { IC.dots(ctx, tx + 6, ay, grey); IC.comment(ctx, w - 150, ay, grey); }
+      T('Reply', w - 134, ay, `600 12.5px ${FONT}`, grey);
+      arrow(w - 84, ay, true, c.liked ? up : grey); T(c.likes, w - 58, ay, `600 12.5px ${FONT}`, c.liked ? up : fg, 'center'); arrow(w - 30, ay, false, grey);
+      if (e.reply && D) { ctx.fillStyle = line; ctx.fillRect(26, y0 - 10, 2, ay + 10 - y0 + 10); }
+      y = ay + 22;
+    }
+    if (D) { ctx.fillStyle = line; ctx.fillRect(0, y, w, 1); ctx.fillStyle = d ? '#1A282D' : '#F6F7F8'; rr(ctx, 12, y + 10, w - 24, 38, 19); ctx.fill(); }
+    T('Join the conversation', 28, y + 29.5, `14px ${FONT}`, grey);
+    return Math.ceil(y + 60);
+  }
+
+  if (P === 'igcomments') {
+    if (D) { ctx.fillStyle = d ? '#555' : '#D4D4D4'; rr(ctx, w / 2 - 18, 8, 36, 4, 2); ctx.fill(); }
+    T('Comments', w / 2, 34, `700 16px ${FONT}`, fg, 'center');
+    if (D) { ctx.fillStyle = line; ctx.fillRect(0, 55, w, 1); }
+    y = 66;
+    for (const e of all) {
+      if (e.more) { if (D) { ctx.fillStyle = grey; ctx.fillRect(64, y + 8, 24, 1); } T(`View ${e.more} more replies`, 96, y + 8, `600 12px ${FONT}`, grey); y += 26; continue; }
+      const c = e.c, ax = e.reply ? 64 : 16, as = e.reply ? 26 : 34, tx = ax + as + 12, max = w - tx - 46;
+      if (c.pinned && !e.reply) { T('📌 Pinned', tx, y + 6, `12px ${FONT}`, grey); y += 18; }
+      av(c, ax, y + 2, as);
+      const nf = `600 13px ${FONT}`, nm = String(c.name).replace(/^@/, '');
+      T(nm, tx, y + 8, nf, fg); let nx = tx + measure(nf, nm) + 4;
+      if (c.verified) { if (D) IC.badge(ctx, nx + 6, y + 8, 6, '#0095F6'); nx += 15; }
+      T(`${c.time}${c.creator ? ' · Author' : ''}`, nx + 2, y + 8, `13px ${FONT}`, grey);
+      const L = lines(c.text, `14px ${FONT}`, max);
+      L.forEach((l, k) => T(l, tx, y + 27 + k * 18, `14px ${FONT}`, fg));
+      const ry = y + 27 + L.length * 18 + 4;
+      T('Reply', tx, ry, `600 12px ${FONT}`, grey);
+      if (D) IC.heart(ctx, w - 24, y + 4, 14, grey, c.liked ? '#FF3040' : null);
+      if (+String(c.likes).replace(/\D/g, '') > 0) T(c.likes, w - 24, y + 30, `11px ${FONT}`, grey, 'center');
+      y = Math.max(y + as + 8, ry + 14) + 8;
+    }
+    if (D) { ctx.fillStyle = line; ctx.fillRect(0, y, w, 1); }
+    ['❤️', '🙌', '🔥', '👏', '😢', '😍', '😮', '😂'].forEach((em, i) => T(em, 28 + i * 47, y + 26, `24px ${FONT}`, fg, 'center'));
+    y += 50;
+    av({ name: 'You', avatar: s.meAvatar }, 16, y + 6, 34);
+    if (D) { ctx.strokeStyle = line; ctx.lineWidth = 1; rr(ctx, 60, y + 4, w - 76, 38, 19); ctx.stroke(); }
+    T(fit(`14px ${FONT}`, `Add a comment for ${C.owner}…`, w - 110), 76, y + 23, `14px ${FONT}`, grey);
+    return Math.ceil(y + 58);
+  }
+  if (P === 'ttcomments') {
+    T(`${C.total} comments`, w / 2, 26, `600 14px ${FONT}`, fg, 'center');
+    if (D) { stroke(ctx, [[w - 26, 20], [w - 16, 30]], fg, 1.8); stroke(ctx, [[w - 16, 20], [w - 26, 30]], fg, 1.8); }
+    y = 52;
+    for (const e of all) {
+      if (e.more) { T(`View ${e.more} replies ⌄`, 64, y + 8, `600 13px ${FONT}`, grey); y += 28; continue; }
+      const c = e.c, ax = e.reply ? 64 : 12, as = e.reply ? 24 : 40, tx = ax + as + 10, max = w - tx - 50;
+      av(c, ax, y, as);
+      const nf = `600 13px ${FONT}`; const nc = d ? 'rgba(255,255,255,.6)' : '#8A8B91';
+      T(c.name, tx, y + 8, nf, nc); let nx = tx + measure(nf, c.name) + 4;
+      if (c.verified) { if (D) IC.badge(ctx, nx + 6, y + 8, 6, '#20D5EC'); nx += 15; }
+      if (c.creator) T('· Creator', nx, y + 8, `600 12px ${FONT}`, '#FE2C55');
+      const L = lines(c.text, `15px ${FONT}`, max);
+      L.forEach((l, k) => T(l, tx, y + 28 + k * 20, `15px ${FONT}`, fg));
+      const ry = y + 28 + L.length * 20 + 4;
+      T(c.time, tx, ry, `13px ${FONT}`, grey);
+      T('Reply', tx + measure(`13px ${FONT}`, c.time) + 18, ry, `600 13px ${FONT}`, grey);
+      if (c.pinned && !e.reply) T('Pinned', tx + measure(`13px ${FONT}`, c.time) + 70, ry, `13px ${FONT}`, grey);
+      if (D) IC.heart(ctx, w - 28, y + 14, 17, grey, c.liked ? '#FE2C55' : null);
+      T(c.likes, w - 28, y + 44, `12px ${FONT}`, grey, 'center');
+      let ey = ry;
+      if (c.hearted) { ey += 22; if (D) IC.heart(ctx, tx, ey - 6, 11, null, '#FE2C55'); T('Liked by creator', tx + 16, ey, `12px ${FONT}`, grey); }
+      y = Math.max(y + as + 10, ey + 16) + 6;
+    }
+    if (D) { ctx.fillStyle = line; ctx.fillRect(0, y, w, 1); }
+    if (D) { ctx.fillStyle = d ? '#2F2F2F' : '#F1F1F2'; rr(ctx, 12, y + 12, w - 24, 40, 20); ctx.fill(); }
+    T('Add comment…', 30, y + 32, `14px ${FONT}`, grey);
+    T('@', w - 62, y + 32, `600 18px ${FONT}`, fg, 'center');
+    if (D) IC.smile(ctx, w - 34, y + 32, fg);
+    return Math.ceil(y + 64);
+  }
+  if (P === 'ytcomments') {
+    const blue = d ? '#3EA6FF' : '#065FD4';
+    T('Comments', 16, 28, `700 18px ${FONT}`, fg);
+    T(C.total, 16 + measure(`700 18px ${FONT}`, 'Comments') + 8, 29, `15px ${FONT}`, grey);
+    if (D) { stroke(ctx, [[w - 26, 22], [w - 16, 32]], fg, 1.8); stroke(ctx, [[w - 16, 22], [w - 26, 32]], fg, 1.8); [0, 5, 10].forEach((dy, i) => stroke(ctx, [[w - 66, 21 + dy], [w - 66 + 16 - i * 5, 21 + dy]], fg, 1.8)); }
+    if (D) { ctx.fillStyle = line; ctx.fillRect(0, 54, w, 1); }
+    y = 66;
+    for (const e of all) {
+      if (e.more) { T(`⌄  ${e.more} replies`, 64, y + 8, `600 14px ${FONT}`, blue); y += 30; continue; }
+      const c = e.c, ax = e.reply ? 64 : 12, as = e.reply ? 24 : 40, tx = ax + as + 12, max = w - tx - 30;
+      if (c.pinned && !e.reply) { T(`📌 Pinned by @${C.owner}`, tx, y + 6, `12px ${FONT}`, grey); y += 20; }
+      av(c, ax, y, as);
+      const h = `@${handleOf(c)}`, hf = `${c.creator ? 500 : 400} 12px ${FONT}`;
+      let hx = tx;
+      if (c.creator && D) { ctx.fillStyle = d ? '#3F3F3F' : '#E5E5E5'; rr(ctx, tx - 2, y, measure(hf, h) + 12, 18, 9); ctx.fill(); hx = tx + 4; }
+      T(h, hx, y + 9, hf, c.creator ? fg : grey);
+      let mx = hx + measure(hf, h) + (c.creator ? 10 : 4);
+      if (c.verified) { T('✓', mx + 2, y + 9, `700 11px ${FONT}`, grey); mx += 12; }
+      T(`· ${c.time}`, mx + 2, y + 9, `12px ${FONT}`, grey);
+      const L = lines(c.text, `14px ${FONT}`, max);
+      L.forEach((l, k) => T(l, tx, y + 28 + k * 20, `14px ${FONT}`, fg));
+      const ay = y + 28 + L.length * 20 + 8;
+      if (D) { thumb(ctx, tx + 8, ay, c.liked ? fg : fg); thumb(ctx, tx + 82, ay + 1, fg, true); IC.comment(ctx, tx + 126, ay, fg); }
+      if (+String(c.likes).replace(/\D/g, '') > 0) T(c.likes, tx + 24, ay + 1, `12px ${FONT}`, grey);
+      if (c.hearted && D) { avatar(ctx, { name: C.owner, color: '#E5484D' }, tx + 156, ay - 9, 18); ctx.fillStyle = '#FF0033'; IC.heart(ctx, tx + 172, ay + 1, 9, null, '#FF0033'); }
+      y = Math.max(y + as + 10, ay + 18) + 8;
+    }
+    if (D) { ctx.fillStyle = line; ctx.fillRect(0, y, w, 1); }
+    av({ name: 'You', avatar: s.meAvatar }, 16, y + 14, 26);
+    T('Add a comment…', 54, y + 27, `14px ${FONT}`, grey);
+    if (D) { ctx.fillStyle = line; ctx.fillRect(54, y + 40, w - 70, 1); }
+    return Math.ceil(y + 56);
+  }
+  // xreplies / threadsreplies
+  const th = P === 'threadsreplies', xb = th ? (d ? '#F1F1F1' : '#000000') : '#1D9BF0', ty0 = th ? 30 : 52;
+  if (D) IC.back(ctx, 16, 26, fg);
+  T(th ? 'Thread' : 'Post', 52, 26, `700 18px ${FONT}`, fg);
+  if (D) { ctx.fillStyle = line; ctx.fillRect(0, 51, w, 1); }
+  y = 52;
+  let prevAv = null;
+  for (const e of all) {
+    if (e.more) { T(`Show ${e.more} more replies`, 68, y + 20, `15px ${FONT}`, xb); y += 40; if (D) { ctx.fillStyle = line; ctx.fillRect(0, y, w, 1); } prevAv = null; continue; }
+    const c = e.c, top = y + 12, tx = 66, max = w - tx - 16;
+    if (e.reply && prevAv != null && D) { ctx.fillStyle = d ? '#333639' : '#CFD9DE'; ctx.fillRect(35, prevAv, 2, top - prevAv); }
+    av(c, 16, top, 40);
+    const nf = `700 15px ${FONT}`; const nm = fit(nf, c.name, 150);
+    T(nm, tx, top + 9, nf, fg); let nx = tx + measure(nf, nm) + 4;
+    if (c.verified) { if (D) IC.badge(ctx, nx + 8, top + 9, 8, th ? '#0095F6' : '#1D9BF0'); nx += 20; }
+    T(fit(`15px ${FONT}`, th ? c.time : `@${handleOf(c)} · ${c.time}`, w - nx - 16), nx, top + 9, `15px ${FONT}`, grey);
+    if (!th) { T('Replying to ', tx, top + 30, `14px ${FONT}`, grey);
+    T(`@${e.reply ? handleOf(e.parent) : C.owner}`, tx + measure(`14px ${FONT}`, 'Replying to '), top + 30, `14px ${FONT}`, xb); }
+    const L = lines(c.text, `15px ${FONT}`, max);
+    L.forEach((l, k) => T(l, tx, top + ty0 + k * 20, `15px ${FONT}`, fg));
+    const ay = top + ty0 + L.length * 20 + 10, step = (w - tx - 10) / 5;
+    if (D && th) { IC.heart(ctx, tx + 8, ay - 9, 18, fg, c.liked ? '#FF3040' : null); IC.comment(ctx, tx + 58, ay, fg); IC.repost(ctx, tx + 108, ay, fg); IC.send(ctx, tx + 158, ay, fg); }
+    else if (D) {
+      IC.comment(ctx, tx + 8, ay, grey); IC.repost(ctx, tx + step + 8, ay, grey);
+      IC.heart(ctx, tx + step * 2 + 8, ay - 9, 18, grey, c.liked ? '#F91880' : null);
+      [6, 10, 14].forEach((hh, i) => { ctx.fillStyle = grey; ctx.fillRect(tx + step * 3 + 2 + i * 5, ay + 7 - hh, 2, hh); });
+      IC.share(ctx, tx + step * 4 + 8, ay, grey);
+    }
+    if (th) { if (nlikes(c)) T(c.likes, tx + 22, ay + 1, `13px ${FONT}`, grey); if (c.replies?.length) T(String(c.replies.length), tx + 72, ay + 1, `13px ${FONT}`, grey); }
+    else { T(c.replies?.length ? String(c.replies.length) : '', tx + 22, ay + 1, `13px ${FONT}`, grey);
+    T(c.likes, tx + step * 2 + 22, ay + 1, `13px ${FONT}`, c.liked ? '#F91880' : grey); }
+    y = ay + 20;
+    prevAv = top + 44;
+    const nextIsReply = all[all.indexOf(e) + 1]?.reply;
+    if (!nextIsReply && D) { ctx.fillStyle = line; ctx.fillRect(0, y, w, 1); }
+  }
+  if (D) { ctx.fillStyle = line; ctx.fillRect(0, y, w, 1); }
+  av({ name: 'You', avatar: s.meAvatar }, 16, y + 12, 32);
+  T(th ? `Reply to ${C.owner}…` : 'Post your reply', 60, y + 28, `16px ${FONT}`, grey);
+  if (D) { ctx.fillStyle = th ? (d ? '#3A3A3A' : '#D9D9D9') : d ? '#787A7A' : '#8ECDF8'; rr(ctx, w - 82, y + 12, 66, 32, 16); ctx.fill(); }
+  T(th ? 'Post' : 'Reply', w - 49, y + 28.5, `700 14px ${FONT}`, '#fff', 'center');
+  return Math.ceil(y + 58);
+}
+function drawPost(ctx, s) { if (XR[s.platform]) return XR[s.platform].draw(ctx, s); if (COMMENTS.includes(s.platform)) drawComments(ctx, s); else if (s.platform === 'igpost') drawIG(ctx, s); else drawX(ctx, s); }
+
+/* ───────────────────────── extra formats (AI chat, email, screens, story, inbox, activity, feed, profile, more posts) ───────────────────────── */
+const KINDS = [
+  ['chat', 'Chat', CHAT], ['aichat', 'AI Chat', ['aichat', 'aiclaude', 'aigemini', 'aigrok', 'aiperplexity']], ['email', 'Email', ['email', 'gmail', 'redactedmail', 'outlook']], ['screens', 'Screens', ['lockscreen', 'homescreen', 'callscreen']],
+  ['comments', 'Comments', COMMENTS], ['story', 'Story', ['igstory', 'wastatus', 'ttstory', 'snapstory']], ['post', 'Post', POST], ['inbox', 'Inbox', ['iginbox', 'wainbox', 'imsginbox', 'ttinbox', 'msgrinbox']],
+  ['activity', 'Activity', ['igactivity', 'ttactivity', 'xactivity', 'fbactivity', 'threadsactivity']], ['feed', 'Feed', ['ttfeed', 'igfeed', 'fbfeed']], ['profile', 'Profile', ['igprofile', 'waprofile', 'ttprofile', 'xprofile', 'fbprofile', 'snapprofile', 'discordprofile']],
+];
+const CHIP = { igpost: 'Instagram', ttpost: 'TikTok', ytpost: 'YouTube', xpost: 'X', fbpost: 'Facebook', threadspost: 'Threads', redditpost: 'Reddit', lipost: 'LinkedIn', iginbox: 'Instagram', wainbox: 'WhatsApp', igcomments: 'Instagram', ttcomments: 'TikTok', ytcomments: 'YouTube', xreplies: 'X' };
+Object.assign(CHIP, { aichat: 'ChatGPT', aiclaude: 'Claude', aigemini: 'Gemini', aigrok: 'Grok', aiperplexity: 'Perplexity', email: 'Apple Mail', gmail: 'Gmail', redactedmail: 'Redacted Email', outlook: 'Outlook', lockscreen: 'Lock screen', homescreen: 'Home screen', callscreen: 'Call screen', igstory: 'Instagram', wastatus: 'WhatsApp', ttstory: 'TikTok', snapstory: 'Snapchat', imsginbox: 'iMessage', ttinbox: 'TikTok', msgrinbox: 'Messenger', igactivity: 'Instagram', ttactivity: 'TikTok', xactivity: 'X', fbactivity: 'Facebook', threadsactivity: 'Threads', ttfeed: 'TikTok', igfeed: 'Instagram', fbfeed: 'Facebook', igprofile: 'Instagram', waprofile: 'WhatsApp', ttprofile: 'TikTok', xprofile: 'X', fbprofile: 'Facebook', snapprofile: 'Snapchat', discordprofile: 'Discord', fbcomments: 'Facebook', threadsreplies: 'Threads', redditcomments: 'Reddit', licomments: 'LinkedIn', ttreply: 'TikTok reply' });
+Object.assign(LABELS, { aiclaude: 'Claude-style AI chat', aigemini: 'Gemini-style AI chat', aigrok: 'Grok-style AI chat', aiperplexity: 'Perplexity-style AI chat', gmail: 'Gmail email', redactedmail: 'Redacted email', outlook: 'Outlook email', homescreen: 'Home screen', wastatus: 'WhatsApp status', ttstory: 'TikTok story', snapstory: 'Snapchat story', imsginbox: 'iMessage list', ttinbox: 'TikTok inbox', msgrinbox: 'Messenger chats', ttactivity: 'TikTok activity', xactivity: 'X notifications', fbactivity: 'Facebook notifications', threadsactivity: 'Threads activity', igfeed: 'Instagram Reels', fbfeed: 'Facebook Reels', waprofile: 'WhatsApp contact info', ttprofile: 'TikTok profile', xprofile: 'X profile', fbprofile: 'Facebook profile', snapprofile: 'Snapchat profile', discordprofile: 'Discord profile', fbcomments: 'Facebook comments', threadsreplies: 'Threads replies', redditcomments: 'Reddit comments', licomments: 'LinkedIn comments', ttreply: 'TikTok comment reply' });
+const PASTEL = [['#C4B5FD', '#F9A8D4'], ['#93C5FD', '#A7F3D0'], ['#FDE68A', '#FCA5A5'], ['#A5B4FC', '#67E8F9'], ['#FBCFE8', '#FDBA74'], ['#86EFAC', '#93C5FD']];
+const XDEF = {
+  aichat: () => ({ title: 'Assistant', model: 'Fast model', input: 'Ask anything', msgs: [
+    { role: 'user', text: 'Write a 3-line caption for a sunset beach photo', img: '' },
+    { role: 'ai', text: 'Here are three options:\n- Chasing the last light of the day 🌅\n- Salt in the air, gold on the water\n- Proof that endings can be beautiful', img: '' },
+    { role: 'user', text: 'Make the second one funnier', img: '' },
+    { role: 'ai', text: '"Salt in the air, sand in places I will never talk about." 😂\n\nWant a few more in this style?', img: '' }] }),
+  email: () => ({ box: 'Inbox', subject: 'Your interview is confirmed for Thursday', name: 'Priya Shah', addr: 'priya@northwind.example', avatar: '', to: 'me', time: '9:41 AM', starred: false,
+    body: 'Hi Alex,\n\nThanks for taking the time to chat last week. We would love to meet you in person on Thursday at 10:00.\n\nThe address and a short brief are attached. Let me know if the time works for you.\n\nBest,\nPriya', image: '', attach: 'Interview-brief.pdf', attachSize: '248 KB' }),
+  lockscreen: () => ({ wallpaper: '', date: 'Tuesday 9 December', time: '9:41', notifs: [
+    { app: 'Messages', icon: '', color: '#34C759', title: 'Alex', text: 'are you awake?? check the group chat 👀', time: 'now' },
+    { app: 'Instagram', icon: '', color: '#E1306C', title: 'novastudio', text: 'started following you.', time: '2m ago' },
+    { app: 'Calendar', icon: '', color: '#FF3B30', title: 'Team standup', text: 'Starts in 15 minutes · Room 4', time: '9:30 AM' }] }),
+  callscreen: () => ({ name: 'Mom ❤️', label: 'mobile', avatar: '', wallpaper: '', state: 'incoming', duration: '02:14' }),
+  homescreen: () => ({ wallpaper: '', widget: true, city: 'San Francisco', temp: '21°', cond: 'Mostly sunny', range: 'H:24°  L:15°', apps: 'FaceTime, Calendar, Photos, Camera, Mail, Clock, Maps, Weather, Notes, Reminders, Stocks, Books, App Store, Podcasts, TV, Health', dock: 'Phone, Safari, Messages, Music', badges: 'Messages:3, Mail:12, App Store:2' }),
+  igstory: () => ({ name: 'novastudio', avatar: '', time: '2h', image: '', text: 'new drop this friday 👀', textStyle: 'pill', segs: 4, seg: 2, music: '', link: '', reply: 'Send message', liked: false }),
+  iginbox: () => ({ handle: 'novastudio', rows: [
+    { name: 'Mia Torres', avatar: '', text: 'Sent a reel by jordan_k', time: '2m', unread: true, online: true },
+    { name: 'Jordan', avatar: '', text: 'haha that is so true', time: '1h', unread: true, online: false },
+    { name: 'Sam Lee', avatar: '', text: 'Seen', time: '3h', unread: false, online: false },
+    { name: 'Design Club', avatar: '', text: 'Alex: meeting moved to 5', time: '1d', unread: false, online: true },
+    { name: 'Taylor', avatar: '', text: 'Liked a message', time: '2d', unread: false, online: false },
+    { name: 'Chris', avatar: '', text: 'You: see you then!', time: '1w', unread: false, online: false }] }),
+  wainbox: () => ({ rows: [
+    { name: 'Alex', avatar: '', text: 'are you coming tonight?', time: '9:41', unread: '2', status: '' },
+    { name: 'Family 🏡', avatar: '', text: 'Mom: dinner at 7', time: '9:12', unread: '5', status: '' },
+    { name: 'Jordan', avatar: '', text: 'Ok see you there', time: 'Yesterday', unread: '', status: 'read' },
+    { name: 'Work team', avatar: '', text: 'Sam: the deck is ready', time: 'Yesterday', unread: '', status: '' },
+    { name: 'Taylor', avatar: '', text: 'Photo', time: 'Monday', unread: '', status: 'delivered' },
+    { name: 'Chris', avatar: '', text: 'Voice call', time: 'Sunday', unread: '', status: '' }] }),
+  igactivity: () => ({ rows: [
+    { sec: 'New', name: 'mia.designs', avatar: '', text: 'liked your photo.', time: '2m', right: 'post', thumb: '' },
+    { sec: 'Today', name: 'jordan_k', avatar: '', text: 'started following you.', time: '1h', right: 'follow', thumb: '' },
+    { sec: 'Today', name: 'sam.cooks', avatar: '', text: 'commented: need the tutorial 🔥', time: '3h', right: 'post', thumb: '' },
+    { sec: 'This week', name: 'taylor', avatar: '', text: 'mentioned you in a comment: @novastudio this is so good', time: '2d', right: 'post', thumb: '' },
+    { sec: 'This week', name: 'chris.r', avatar: '', text: 'started following you.', time: '3d', right: 'following', thumb: '' },
+    { sec: 'This week', name: 'design.club', avatar: '', text: 'and 214 others liked your reel.', time: '5d', right: 'post', thumb: '' }] }),
+  ttfeed: () => ({ image: '', name: 'novastudio', avatar: '', caption: 'POV: you finally ship the side project 🚀 #buildinpublic #fyp', music: 'original sound - novastudio', likes: '248.1K', comments: '1,920', saves: '31.4K', shares: '8,204', tab: 'foryou', liked: false }),
+  igprofile: () => ({ handle: 'novastudio', name: 'Nova Studio', avatar: '', verified: true, posts: '248', followers: '128K', following: '312', category: 'Design studio',
+    bio: 'We build free tools for creators ✨\nLisbon · Remote', link: 'chatsmith.app', own: false, followed: false, grid: [],
+    highlights: [{ title: 'Studio', img: '' }, { title: 'Team', img: '' }, { title: 'Launch', img: '' }, { title: 'Q&A', img: '' }] }),
+};
+const XNEW = {
+  'aichat.msgs': () => ({ role: 'user', text: 'New message', img: '' }),
+  'lockscreen.notifs': () => ({ app: 'Messages', icon: '', color: '#34C759', title: 'New notification', text: 'Tap to edit', time: 'now' }),
+  'iginbox.rows': () => ({ name: 'New chat', avatar: '', text: 'Sent a message', time: 'now', unread: true, online: false }),
+  'wainbox.rows': () => ({ name: 'New chat', avatar: '', text: 'Hello!', time: 'now', unread: '1', status: '' }),
+  'igactivity.rows': () => ({ sec: 'New', name: 'new.user', avatar: '', text: 'liked your photo.', time: 'now', right: 'post', thumb: '' }),
+  'igprofile.highlights': () => ({ title: 'New', img: '' }),
+};
+// Variant platforms share their source format's data and editor; only the look changes.
+const XALIAS = { aiclaude: 'aichat', aigemini: 'aichat', aigrok: 'aichat', aiperplexity: 'aichat', gmail: 'email', outlook: 'email', redactedmail: 'email',
+  wastatus: 'igstory', ttstory: 'igstory', snapstory: 'igstory', imsginbox: 'iginbox', ttinbox: 'iginbox', msgrinbox: 'iginbox',
+  ttactivity: 'igactivity', xactivity: 'igactivity', fbactivity: 'igactivity', threadsactivity: 'igactivity', igfeed: 'ttfeed', fbfeed: 'ttfeed',
+  waprofile: 'igprofile', ttprofile: 'igprofile', xprofile: 'igprofile', fbprofile: 'igprofile', snapprofile: 'igprofile', discordprofile: 'igprofile' };
+const XPLAT = [...Object.keys(XDEF), ...Object.keys(XALIAS)];
+function X(s, p = s.platform) {
+  p = XALIAS[p] || p;
+  s.x ||= {};
+  if (!s.x[p] && XDEF[p]) s.x[p] = XDEF[p]();
+  return s.x[p] || {};
+}
+function deepSrcs(o, out = []) {
+  if (typeof o === 'string') { if (/^(data:image|https?:|blob:|\/)/.test(o) && o.length > 4) out.push(o); }
+  else if (o && typeof o === 'object') Object.values(o).forEach((v) => deepSrcs(v, out));
+  return out;
+}
+
+/* drawing helpers */
+function lns(font, text, maxW, max = 99) {
+  mctx.font = font; const l = wrap(String(text ?? ''), maxW);
+  if (l.length > max) { l.length = max; l[max - 1] = fit(font, l[max - 1].replace(/\s*$/, '') + '…', maxW); }
+  return l;
+}
+function para(ctx, ls, x, y, lh, font, color, align = 'left') { ls.forEach((l, i) => txt(ctx, l, x, y + i * lh, font, color, align)); return y + ls.length * lh; }
+function pic(ctx, src, x, y, w, h, r = 0, ph = PASTEL[0]) {
+  const im = getImg(src);
+  ctx.save(); rr(ctx, x, y, w, h, r); ctx.clip();
+  if (im) cover(ctx, im, x, y, w, h);
+  else { const g = ctx.createLinearGradient(x, y, x + w, y + h); ph.forEach((c, i) => g.addColorStop(i / Math.max(1, ph.length - 1), c)); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); }
+  ctx.restore(); return im;
+}
+function imgH(src, w, lo, hi, def) { const im = getImg(src); return im ? clamp((w * im.naturalHeight) / im.naturalWidth, lo, hi) : def; }
+function homeInd(ctx, s, c, y = H) {
+  ctx.fillStyle = c; ctx.globalAlpha = s.os === 'android' ? 0.6 : 0.9;
+  if (s.os === 'android') rr(ctx, W / 2 - 54, y - 11, 108, 4, 2); else rr(ctx, W / 2 - 67, y - 13, 134, 5, 3);
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+function phoneIc(ctx, cx, cy, c, size = 26, rot = 0) {
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(size / 24, size / 24); ctx.translate(-12, -12); ctx.fillStyle = c; ctx.fill(PHONE_PATH); ctx.restore();
+}
+// Mixed-font word wrap: segs = [{t, font, color}] → lines of [{t, font, color, x}]
+function richWrap(segs, maxW) {
+  const out = [[]]; let x = 0;
+  segs.forEach((sg) => String(sg.t).split(/(\s+)/).forEach((w) => {
+    if (!w) return;
+    const ww = measure(sg.font, w);
+    if (x + ww > maxW && x > 0 && w.trim()) { out.push([]); x = 0; }
+    if (x === 0 && !w.trim()) return;
+    out[out.length - 1].push({ t: w, font: sg.font, color: sg.color, x }); x += ww;
+  }));
+  return out;
+}
+function drawRich(ctx, ls, x, y, lh) { ls.forEach((l, i) => l.forEach((p) => txt(ctx, p.t, x + p.x, y + i * lh, p.font, p.color))); }
+const IX = {
+  search(ctx, x, y, c, k = 1) { ctx.strokeStyle = c; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(x - 2 * k, y - 2 * k, 6.5 * k, 0, 7); ctx.stroke(); stroke(ctx, [[x + 3 * k, y + 3 * k], [x + 8 * k, y + 8 * k]], c, 2 * k); },
+  chevD(ctx, x, y, c, k = 1) { stroke(ctx, [[x - 5 * k, y - 2.5 * k], [x, y + 2.5 * k], [x + 5 * k, y - 2.5 * k]], c, 2); },
+  chevU(ctx, x, y, c) { stroke(ctx, [[x - 7, y + 3.5], [x, y - 3.5], [x + 7, y + 3.5]], c, 2.2); },
+  menu(ctx, x, y, c) { stroke(ctx, [[x - 9, y - 4], [x + 9, y - 4]], c, 2.2); stroke(ctx, [[x - 9, y + 4], [x + 3, y + 4]], c, 2.2); },
+  compose(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x + 1, y - 9); ctx.lineTo(x - 8, y - 9); ctx.lineTo(x - 8, y + 9); ctx.lineTo(x + 9, y + 9); ctx.lineTo(x + 9, y); ctx.stroke(); stroke(ctx, [[x - 2, y + 3], [x + 8, y - 8]], c, 2); },
+  home(ctx, x, y, c, fill) { ctx.beginPath(); ctx.moveTo(x - 10, y - 1); ctx.lineTo(x, y - 10); ctx.lineTo(x + 10, y - 1); ctx.lineTo(x + 10, y + 10); ctx.lineTo(x - 10, y + 10); ctx.closePath(); if (fill) { ctx.fillStyle = c; ctx.fill(); } else { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke(); } },
+  plusSq(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; rr(ctx, x - 10, y - 10, 20, 20, 5); ctx.stroke(); IC.plus(ctx, x, y, c, 5); },
+  reels(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; rr(ctx, x - 10, y - 10, 20, 20, 5); ctx.stroke(); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - 3, y - 4); ctx.lineTo(x + 5, y + 1); ctx.lineTo(x - 3, y + 6); ctx.closePath(); ctx.fill(); stroke(ctx, [[x - 10, y - 4], [x + 10, y - 4]], c, 1.6); },
+  grid(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; rr(ctx, x - 10, y - 10, 20, 20, 3); ctx.stroke(); [-3.4, 3.4].forEach((d) => { stroke(ctx, [[x + d, y - 10], [x + d, y + 10]], c, 1.6); stroke(ctx, [[x - 10, y + d], [x + 10, y + d]], c, 1.6); }); },
+  tag(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; rr(ctx, x - 10, y - 10, 20, 20, 4); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - 2, 3.5, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y + 9, 6, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); },
+  user(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 4, 4.5, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y + 11, 9, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); },
+  people(ctx, x, y, c) { IX.user(ctx, x - 4, y, c); ctx.beginPath(); ctx.arc(x + 6, y - 5, 3.5, -1.2, 1.9); ctx.stroke(); },
+  music(ctx, x, y, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x - 3, y + 4, 3.2, 2.6, -0.4, 0, 7); ctx.fill(); ctx.fillRect(x - 0.2, y - 7, 1.8, 11); ctx.beginPath(); ctx.moveTo(x + 1.6, y - 7); ctx.quadraticCurveTo(x + 6, y - 5, x + 5, y - 1); ctx.quadraticCurveTo(x + 4, y - 4, x + 1.6, y - 4); ctx.fill(); },
+  lock(ctx, x, y, c) { ctx.fillStyle = c; rr(ctx, x - 8, y - 2, 16, 12, 3); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(x, y - 4, 5, Math.PI, 0); ctx.lineTo(x + 5, y - 1); ctx.moveTo(x - 5, y - 4); ctx.lineTo(x - 5, y - 1); ctx.stroke(); },
+  globe(ctx, x, y, c, r = 6) { ctx.strokeStyle = c; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x, y, r * 0.45, r, 0, 0, 7); ctx.stroke(); stroke(ctx, [[x - r, y], [x + r, y]], c, 1.2); },
+  star(ctx, x, y, r, c, fill) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rad = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } else { ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.stroke(); } },
+  sparkle(ctx, x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x + r * 0.15, y - r * 0.15, x + r, y); ctx.quadraticCurveTo(x + r * 0.15, y + r * 0.15, x, y + r); ctx.quadraticCurveTo(x - r * 0.15, y + r * 0.15, x - r, y); ctx.quadraticCurveTo(x - r * 0.15, y - r * 0.15, x, y - r); ctx.fill(); },
+  copy(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.6; rr(ctx, x - 4, y - 4, 11, 12, 2.5); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 7, y + 4); ctx.lineTo(x - 7, y - 7); ctx.quadraticCurveTo(x - 7, y - 8, x - 6, y - 8); ctx.lineTo(x + 3, y - 8); ctx.stroke(); },
+  refresh(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, 6.5, -0.3, Math.PI * 1.55); ctx.stroke(); stroke(ctx, [[x + 7, y - 7], [x + 6.5, y - 2], [x + 2, y - 3]], c, 1.6); },
+  arrowUp(ctx, x, y, c, lw = 2.2) { stroke(ctx, [[x, y + 7], [x, y - 7]], c, lw); stroke(ctx, [[x - 6, y - 1], [x, y - 7], [x + 6, y - 1]], c, lw); },
+  vote(ctx, x, y, c, down) { ctx.save(); ctx.translate(x, y); if (down) ctx.rotate(Math.PI); ctx.strokeStyle = c; ctx.lineWidth = 1.7; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(8, 1); ctx.lineTo(3.5, 1); ctx.lineTo(3.5, 8); ctx.lineTo(-3.5, 8); ctx.lineTo(-3.5, 1); ctx.lineTo(-8, 1); ctx.closePath(); ctx.stroke(); ctx.restore(); },
+  trash(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - 7, y - 5); ctx.lineTo(x - 6, y + 9); ctx.lineTo(x + 6, y + 9); ctx.lineTo(x + 7, y - 5); ctx.stroke(); stroke(ctx, [[x - 9, y - 6], [x + 9, y - 6]], c, 1.8); stroke(ctx, [[x - 3, y - 6], [x - 3, y - 9], [x + 3, y - 9], [x + 3, y - 6]], c, 1.8); },
+  folder(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - 10, y + 8); ctx.lineTo(x - 10, y - 7); ctx.lineTo(x - 3, y - 7); ctx.lineTo(x - 1, y - 4); ctx.lineTo(x + 10, y - 4); ctx.lineTo(x + 10, y + 8); ctx.closePath(); ctx.stroke(); },
+  reply(ctx, x, y, c) { stroke(ctx, [[x - 4, y - 7], [x - 10, y - 1], [x - 4, y + 5]], c, 1.8); ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(x - 10, y - 1); ctx.lineTo(x + 2, y - 1); ctx.quadraticCurveTo(x + 10, y - 1, x + 10, y + 8); ctx.stroke(); },
+  award(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y - 2, 6, 0, 7); ctx.stroke(); stroke(ctx, [[x - 4, y + 3], [x - 5, y + 9], [x, y + 6.5], [x + 5, y + 9], [x + 4, y + 3]], c, 1.6); },
+  shareArrow(ctx, x, y, c, fill) { ctx.beginPath(); ctx.moveTo(x + 11, y - 1); ctx.lineTo(x + 1, y - 10); ctx.lineTo(x + 1, y - 5); ctx.quadraticCurveTo(x - 11, y - 4, x - 11, y + 10); ctx.quadraticCurveTo(x - 6, y + 2, x + 1, y + 3); ctx.lineTo(x + 1, y + 8); ctx.closePath(); if (fill) { ctx.fillStyle = c; ctx.fill(); } else { ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.stroke(); } },
+  bubbleFill(ctx, x, y, c, dot) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y - 1, 14, 12.5, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 5, y + 9); ctx.lineTo(x + 12, y + 14); ctx.lineTo(x + 10, y + 5); ctx.fill(); ctx.fillStyle = dot; [-6, 0, 6].forEach((d) => { ctx.beginPath(); ctx.arc(x + d, y - 1, 1.8, 0, 7); ctx.fill(); }); },
+  gear(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.stroke(); ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, r = i % 2 ? 8 : 10; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); ctx.stroke(); },
+  ring(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.setLineDash([3, 2.5]); ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.stroke(); },
+  bell(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.9; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - 8, y + 6); ctx.quadraticCurveTo(x - 6, y + 3, x - 6, y - 2); ctx.arc(x, y - 2, 6, Math.PI, 0); ctx.quadraticCurveTo(x + 6, y + 3, x + 8, y + 6); ctx.closePath(); ctx.stroke(); stroke(ctx, [[x - 2, y + 9], [x + 2, y + 9]], c, 1.9); },
+};
+// thumbs-up badge used in reaction pills
+function reactDot(ctx, x, y, r, kind, ring) {
+  const col = { like: '#0866FF', love: '#F33E58', clap: '#44712E', li: '#378FE9', heart: '#DF704D' }[kind];
+  ctx.fillStyle = ring; ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  if (kind === 'love' || kind === 'heart') IC.heart(ctx, x, y - r * 0.5, r * 1.1, '#fff', '#fff');
+  else if (kind === 'clap') IX.sparkle(ctx, x, y, r * 0.6, '#fff');
+  else { ctx.save(); ctx.translate(x, y); ctx.scale(r / 13, r / 13); ctx.fillStyle = '#fff'; ctx.fillRect(-7, -1, 3.5, 9); ctx.beginPath(); ctx.moveTo(-2.5, 8); ctx.lineTo(-2.5, -1); ctx.lineTo(1, -8); ctx.quadraticCurveTo(4, -8, 3.5, -4); ctx.lineTo(2.5, -1); ctx.lineTo(7, -1); ctx.quadraticCurveTo(9, -1, 8.4, 1.4); ctx.lineTo(7, 7); ctx.quadraticCurveTo(6.5, 8, 5, 8); ctx.closePath(); ctx.fill(); ctx.restore(); }
+}
+
+/* AI chat */
+function aiLines(text, maxW) {
+  const out = [];
+  String(text || '').replace(/\*\*/g, '').split('\n').forEach((p) => {
+    const b = /^\s*[-•*]\s+/.test(p);
+    const ls = lns(`16px ${FONT}`, b ? p.replace(/^\s*[-•*]\s+/, '') : p, maxW - (b ? 20 : 0));
+    if (!p.trim()) { out.push({ t: '', x: 0, gap: true }); return; }
+    ls.forEach((l, i) => out.push({ t: l, x: b ? 20 : 0, bullet: b && i === 0 }));
+  });
+  return out;
+}
+const AISTY = {
+  aiclaude: [['#FAF9F5', '#F0EEE6', '#141413', '#87867F', '#D97757', '#FFFFFF'], ['#262624', '#141413', '#F5F4EE', '#9C9A92', '#D97757', '#30302E']],
+  aigemini: [['#FFFFFF', '#E9EEF6', '#1F1F1F', '#5F6368', '#0B57D0', '#F0F4F9'], ['#131314', '#333537', '#E3E3E3', '#9AA0A6', '#A8C7FA', '#1E1F20', '#062E6F']],
+  aigrok: [['#FFFFFF', '#F0F0F0', '#0A0A0A', '#7A7A7A', '#0A0A0A', '#F5F5F5'], ['#000000', '#1F1F1F', '#FAFAFA', '#8A8A8A', '#FAFAFA', '#141414', '#000000']],
+  aiperplexity: [['#FCFCF9', '#F3F3EE', '#13343B', '#64645F', '#20808D', '#FFFFFF'], ['#191A1A', '#202222', '#E8E8E6', '#8D9191', '#20808D', '#202222']],
+};
+function drawAIChat(ctx, s) {
+  let A = X(s), d = s.dark, fg = d ? '#ECECEC' : '#0D0D0D', grey = d ? '#A3A3A3' : '#8F8F8F', bg = d ? '#212121' : '#FFFFFF', bub = d ? '#303030' : '#F1F1F1', line = d ? '#3A3A3A' : '#E5E5E5';
+  const AV = AISTY[s.platform]?.[d ? 1 : 0]; let send = fg, sendIc = bg, inBg = d ? '#303030' : '#FFFFFF';
+  if (AV) { [bg, bub, fg, grey, send, inBg] = AV; sendIc = AV[6] || '#FFFFFF'; }
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const top = SB, f = `16px ${FONT}`, lh = 23;
+  // messages
+  const blocks = (A.msgs || []).map((m) => {
+    if (m.role === 'user') {
+      const ls = lns(f, m.text, W * 0.72 - 32), bw = Math.max(...ls.map((l) => measure(f, l)), 10) + 32;
+      const ih = m.img ? 170 : 0;
+      return { m, ls, bw, ih, h: (ih ? ih + 8 : 0) + (m.text ? ls.length * lh + 20 : 0) };
+    }
+    const ls = aiLines(m.text, W - 40);
+    const ih = m.img ? imgH(m.img, W - 40, 140, 320, 220) : 0;
+    return { m, ls, ih, h: ls.length * lh + (ih ? ih + 10 : 0) + 34 };
+  });
+  const areaT = top + 56, inputY = H - HOME - 66, areaB = inputY - 8;
+  const total = blocks.reduce((a, b) => a + b.h + 18, 0);
+  let y = total > areaB - areaT - 12 ? areaB - total : areaT + 12;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, areaT, W, areaB - areaT); ctx.clip();
+  blocks.forEach((b) => {
+    if (b.m.role === 'user') {
+      let yy = y;
+      if (b.ih) { pic(ctx, b.m.img, W - 16 - 170, yy, 170, 170, 18); yy += b.ih + 8; }
+      if (b.m.text) {
+        ctx.fillStyle = bub; rr(ctx, W - 16 - b.bw, yy, b.bw, b.ls.length * lh + 20, 20); ctx.fill();
+        para(ctx, b.ls, W - 16 - b.bw + 16, yy + 10 + lh / 2, lh, f, fg);
+      }
+    } else {
+      let yy = y + lh / 2;
+      b.ls.forEach((l) => {
+        if (l.bullet) { ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(26, yy, 2.4, 0, 7); ctx.fill(); }
+        if (l.t) txt(ctx, l.t, 20 + l.x, yy, f, fg);
+        yy += lh;
+      });
+      if (b.ih) { pic(ctx, b.m.img, 20, yy - lh / 2 + 4, W - 40, b.ih, 16); yy += b.ih + 10; }
+      const ay = yy + 4;
+      IX.copy(ctx, 26, ay, grey); thumb(ctx, 56, ay, grey); thumb(ctx, 86, ay + 1, grey, true); IX.refresh(ctx, 116, ay, grey);
+    }
+    y += b.h + 18;
+  });
+  ctx.restore();
+  // header
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, areaT);
+  statusBar(ctx, s, fg);
+  IX.menu(ctx, 28, top + 26, fg);
+  const tf = `600 18px ${FONT}`, title = fit(tf, A.title || 'Assistant', 200), tw = measure(tf, title);
+  txt(ctx, title, W / 2 - 7, top + (A.model ? 19 : 26), tf, fg, 'center');
+  IX.chevD(ctx, W / 2 + tw / 2 + 2, top + (A.model ? 20 : 27), grey, 0.8);
+  if (A.model) txt(ctx, fit(`13px ${FONT}`, A.model, 200), W / 2, top + 38, `13px ${FONT}`, grey, 'center');
+  IX.compose(ctx, W - 30, top + 26, fg);
+  // input
+  ctx.fillStyle = inBg; rr(ctx, 12, inputY, W - 24, 54, 27); ctx.fill();
+  if (!d) { ctx.strokeStyle = line; ctx.lineWidth = 1; rr(ctx, 12.5, inputY + 0.5, W - 25, 53, 27); ctx.stroke(); ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.06)'; ctx.shadowBlur = 14; ctx.restore(); }
+  IC.plus(ctx, 38, inputY + 27, fg, 8);
+  txt(ctx, fit(`16px ${FONT}`, A.input || 'Ask anything', W - 170), 60, inputY + 27, `16px ${FONT}`, grey);
+  IC.mic(ctx, W - 86, inputY + 28, fg);
+  ctx.fillStyle = send; ctx.beginPath(); ctx.arc(W - 42, inputY + 27, 18, 0, 7); ctx.fill();
+  [-6, -2, 2, 6].forEach((dx, i) => stroke(ctx, [[W - 42 + dx, inputY + 27 - [3, 7, 5, 2][i]], [W - 42 + dx, inputY + 27 + [3, 7, 5, 2][i]]], sendIc, 2));
+  homeInd(ctx, s, fg);
+}
+
+/* Email */
+function drawEmail(ctx, s) {
+  let E = X(s), d = s.dark, fg = d ? '#FFFFFF' : '#000000', grey = d ? '#8E8E93' : '#8A8A8E', bg = d ? '#000000' : '#FFFFFF', blue = s.platform === 'gmail' ? (d ? '#A8C7FA' : '#0B57D0') : s.platform === 'outlook' ? (d ? '#479EF5' : '#0F6CBD') : d ? '#0A84FF' : '#007AFF', line = d ? '#38383A' : '#E5E5EA', card = d ? '#1C1C1E' : '#F2F2F7';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const barY = H - HOME - 48;
+  let y = SB + 70;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, SB + 44, W, barY - SB - 44); ctx.clip();
+  const sl = lns(`700 22px ${FONT}`, E.subject, W - 40, 4);
+  y = para(ctx, sl, 20, y, 28, `700 22px ${FONT}`, fg);
+  if (E.box) { const bf = `500 12px ${FONT}`, bw = measure(bf, E.box) + 16; ctx.fillStyle = card; rr(ctx, 20, y, bw, 22, 6); ctx.fill(); txt(ctx, E.box, 28, y + 11.5, bf, grey); y += 36; } else y += 10;
+  ctx.fillStyle = line; ctx.fillRect(20, y, W - 40, 0.8); y += 14;
+  avatar(ctx, { name: E.name, avatar: E.avatar, color: '#8E4EC6' }, 20, y, 42);
+  const nf = `600 16px ${FONT}`;
+  const red = s.platform === 'redactedmail';
+  if (red) { ctx.fillStyle = fg; rr(ctx, 74, y + 3, Math.min(W - 190, measure(nf, E.name)), 18, 3); ctx.fill(); } else txt(ctx, fit(nf, E.name, W - 190), 74, y + 12, nf, fg);
+  txt(ctx, E.time, W - 20, y + 12, `14px ${FONT}`, grey, 'right');
+  const tl = `To: ${E.to || 'me'}`; txt(ctx, tl, 74, y + 32, `14px ${FONT}`, grey);
+  IX.chevD(ctx, 74 + measure(`14px ${FONT}`, tl) + 9, y + 32, grey, 0.6);
+  if (E.starred) IX.star(ctx, W - 28, y + 33, 8, '#FFCC00', '#FFCC00'); else IX.star(ctx, W - 28, y + 33, 8, grey);
+  y += 62;
+  const bf = `16px ${FONT}`; const bl = lns(bf, E.body, W - 40);
+  y = red ? redactLines(ctx, bl, 20, y + 10, 23, bf, fg) : para(ctx, bl, 20, y + 10, 23, bf, fg);
+  if (E.image) { const ih = imgH(E.image, W - 40, 120, 300, 200); pic(ctx, E.image, 20, y + 6, W - 40, ih, 12); y += ih + 18; }
+  if (E.attach) {
+    y += 8; ctx.fillStyle = card; rr(ctx, 20, y, W - 40, 62, 12); ctx.fill();
+    ctx.fillStyle = '#E5484D'; rr(ctx, 32, y + 12, 32, 38, 6); ctx.fill();
+    const ext = (String(E.attach).split('.').pop() || 'FILE').slice(0, 4).toUpperCase();
+    txt(ctx, ext, 48, y + 31, `700 10px ${FONT}`, '#fff', 'center');
+    txt(ctx, fit(`600 15px ${FONT}`, E.attach, W - 140), 76, y + 23, `600 15px ${FONT}`, fg);
+    txt(ctx, E.attachSize || '', 76, y + 42, `13px ${FONT}`, grey);
+  }
+  ctx.restore();
+  // nav
+  const ol = s.platform === 'outlook', nc = ol ? '#FFFFFF' : blue;
+  if (ol) { ctx.fillStyle = blue; ctx.fillRect(0, 0, W, SB + 44); }
+  statusBar(ctx, s, ol ? '#FFFFFF' : fg);
+  IC.back(ctx, 14, SB + 22, nc, 1);
+  txt(ctx, fit(`17px ${FONT}`, E.box || 'Inbox', 160), 30, SB + 22, `${ol ? 600 : 400} 17px ${FONT}`, nc);
+  IX.chevU(ctx, W - 66, SB + 22, nc); IX.chevD(ctx, W - 26, SB + 22, nc, 1.4);
+  // toolbar
+  ctx.fillStyle = d ? 'rgba(28,28,30,.94)' : 'rgba(249,249,249,.94)'; ctx.fillRect(0, barY, W, H - barY);
+  ctx.fillStyle = line; ctx.fillRect(0, barY, W, 0.8);
+  const ty = barY + 24;
+  if (s.platform === 'gmail') [['Reply', 16], ['Forward', W / 2 + 6]].forEach(([t, x]) => { ctx.strokeStyle = d ? '#5F6368' : '#C4C7C5'; ctx.lineWidth = 1; rr(ctx, x, ty - 17, W / 2 - 22, 34, 17); ctx.stroke(); txt(ctx, t, x + (W / 2 - 22) / 2, ty, `600 14px ${FONT}`, fg, 'center'); });
+  else { IX.trash(ctx, 34, ty, blue); IX.folder(ctx, 126, ty, blue); IX.reply(ctx, W - 126, ty, blue); IX.compose(ctx, W - 34, ty, blue); }
+  homeInd(ctx, s, fg);
+}
+
+/* Lock screen & call screen */
+function scrBg(ctx, src, grad, dim = 0) {
+  pic(ctx, src, 0, 0, W, H, 0, grad);
+  if (dim) { ctx.fillStyle = `rgba(0,0,0,${dim})`; ctx.fillRect(0, 0, W, H); }
+}
+function drawLock(ctx, s) {
+  const L = X(s), d = s.dark;
+  scrBg(ctx, L.wallpaper, ['#1E1B4B', '#6D28D9', '#DB2777'], L.wallpaper ? 0.08 : 0);
+  statusBar(ctx, s, '#fff');
+  IX.lock(ctx, W / 2, SB + 14, '#fff');
+  txt(ctx, L.date || '', W / 2, SB + 66, `600 20px ${FONT}`, 'rgba(255,255,255,.92)', 'center');
+  txt(ctx, L.time || '9:41', W / 2, SB + 140, `700 96px ${FONT}`, 'rgba(255,255,255,.95)', 'center');
+  const cw = W - 24, tf = `15px ${FONT}`;
+  const cards = (L.notifs || []).map((n) => { const ls = lns(tf, n.text, cw - 80, 3); return { n, ls, h: 40 + ls.length * 19 }; });
+  const tot = cards.reduce((a, c) => a + c.h + 8, 0);
+  let y = Math.max(SB + 220, H - 132 - tot);
+  cards.forEach(({ n, ls, h }) => {
+    if (y + h > H - 110) return;
+    ctx.fillStyle = d ? 'rgba(38,38,40,.78)' : 'rgba(246,246,248,.82)'; rr(ctx, 12, y, cw, h, 22); ctx.fill();
+    const ink = d ? '#FFFFFF' : '#000000', sub = d ? 'rgba(235,235,245,.6)' : 'rgba(60,60,67,.65)';
+    const iy = y + h / 2 - 19;
+    if (n.icon) pic(ctx, n.icon, 26, iy, 38, 38, 9); else { ctx.fillStyle = n.color || '#34C759'; rr(ctx, 26, iy, 38, 38, 9); ctx.fill(); txt(ctx, [...String(n.app || '?')][0].toUpperCase(), 45, iy + 19.5, `700 18px ${FONT}`, '#fff', 'center'); }
+    txt(ctx, fit(`600 15px ${FONT}`, n.title, cw - 150), 76, y + 22, `600 15px ${FONT}`, ink);
+    txt(ctx, n.time || '', W - 28, y + 22, `13px ${FONT}`, sub, 'right');
+    para(ctx, ls, 76, y + 41, 19, tf, ink);
+    y += h + 8;
+  });
+  [[52, 'flash'], [W - 52, 'cam']].forEach(([x, k]) => {
+    ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.arc(x, H - 84, 25, 0, 7); ctx.fill();
+    if (k === 'cam') IC.camera(ctx, x, H - 85, '#fff');
+    else { ctx.fillStyle = '#fff'; rr(ctx, x - 4.5, H - 92, 9, 17, 2.5); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 7, H - 98); ctx.lineTo(x + 7, H - 98); ctx.lineTo(x + 4.5, H - 92); ctx.lineTo(x - 4.5, H - 92); ctx.closePath(); ctx.fill(); }
+  });
+  homeInd(ctx, s, '#fff');
+}
+function drawCall(ctx, s) {
+  const C = X(s), inc = C.state !== 'ongoing';
+  scrBg(ctx, C.wallpaper, ['#3B3F52', '#1C1D26'], C.wallpaper ? 0.45 : 0);
+  statusBar(ctx, s, '#fff');
+  avatar(ctx, { name: C.name, avatar: C.avatar, color: '#8E8E93' }, W / 2 - 48, SB + 70, 96);
+  txt(ctx, fit(`500 32px ${FONT}`, C.name, W - 40), W / 2, SB + 212, `500 32px ${FONT}`, '#fff', 'center');
+  txt(ctx, inc ? (C.label || 'mobile') : (C.duration || '00:00'), W / 2, SB + 248, `17px ${FONT}`, 'rgba(255,255,255,.72)', 'center');
+  const lab = (t, x, y) => txt(ctx, t, x, y, `14px ${FONT}`, '#fff', 'center');
+  if (inc) {
+    const by = H - 150;
+    [[86, 'Remind Me'], [W - 86, 'Message']].forEach(([x, t], i) => {
+      if (i === 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, by - 118, 10, 0, 7); ctx.stroke(); stroke(ctx, [[x, by - 124], [x, by - 118], [x + 5, by - 115]], '#fff', 1.8); }
+      else IC.comment(ctx, x, by - 118, '#fff');
+      lab(t, x, by - 92);
+    });
+    ctx.fillStyle = '#EB4E3D'; ctx.beginPath(); ctx.arc(86, by, 38, 0, 7); ctx.fill(); phoneIc(ctx, 86, by, '#fff', 34, Math.PI * 0.75);
+    ctx.fillStyle = '#65C466'; ctx.beginPath(); ctx.arc(W - 86, by, 38, 0, 7); ctx.fill(); phoneIc(ctx, W - 86, by, '#fff', 34, 0);
+    lab('Decline', 86, by + 56); lab('Accept', W - 86, by + 56);
+  } else {
+    const keys = [['speaker', 'speaker'], ['FaceTime', 'video'], ['mute', 'mute'], ['add', 'add'], ['End', 'end'], ['keypad', 'keypad']];
+    keys.forEach(([t, k], i) => {
+      const x = W / 2 + ((i % 3) - 1) * 112, y = H - 330 + Math.floor(i / 3) * 128;
+      ctx.fillStyle = k === 'end' ? '#EB4E3D' : 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(x, y, 38, 0, 7); ctx.fill();
+      if (k === 'end') phoneIc(ctx, x, y, '#fff', 34, Math.PI * 0.75);
+      else if (k === 'video') IC.video(ctx, x - 12, y, '#fff');
+      else if (k === 'mute') { IC.mic(ctx, x, y, '#fff'); stroke(ctx, [[x - 10, y - 10], [x + 10, y + 10]], '#fff', 2); }
+      else if (k === 'add') IX.user(ctx, x, y, '#fff');
+      else if (k === 'keypad') { ctx.fillStyle = '#fff'; for (let a = 0; a < 9; a++) { ctx.beginPath(); ctx.arc(x + ((a % 3) - 1) * 8, y + (Math.floor(a / 3) - 1) * 8, 2.4, 0, 7); ctx.fill(); } }
+      else { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - 10, y - 4); ctx.lineTo(x - 5, y - 4); ctx.lineTo(x + 2, y - 10); ctx.lineTo(x + 2, y + 10); ctx.lineTo(x - 5, y + 4); ctx.lineTo(x - 10, y + 4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x + 4, y, 7, -0.8, 0.8); ctx.stroke(); }
+      lab(t, x, y + 56);
+    });
+  }
+  homeInd(ctx, s, '#fff');
+}
+
+/* Story */
+function drawStory(ctx, s) {
+  const S = X(s);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const top = SB, bot = H - 92;
+  const sv = s.platform;
+  pic(ctx, S.image, 0, top, W, bot - top, 10, { wastatus: ['#075E54', '#128C7E', '#25D366'], ttstory: ['#25F4EE', '#111111', '#FE2C55'], snapstory: ['#FFFC00', '#FF8A00', '#FF2D55'] }[sv] || ['#F58529', '#DD2A7B', '#8134AF', '#515BD4']);
+  ctx.save(); rr(ctx, 0, top, W, bot - top, 10); ctx.clip();
+  const g = ctx.createLinearGradient(0, top, 0, top + 110); g.addColorStop(0, 'rgba(0,0,0,.4)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, top, W, 110);
+  ctx.restore();
+  statusBar(ctx, s, '#fff');
+  const n = clamp(+S.segs || 1, 1, 12), cur = clamp((+S.seg || 1) - 1, 0, n - 1), sw = (W - 16 - (n - 1) * 4) / n;
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(ctx, 8 + i * (sw + 4), top + 8, sw, 2.5, 1.25); ctx.fill();
+    const k = i < cur ? 1 : i === cur ? 0.55 : 0;
+    if (k) { ctx.fillStyle = '#fff'; rr(ctx, 8 + i * (sw + 4), top + 8, sw * k, 2.5, 1.25); ctx.fill(); }
+  }
+  avatar(ctx, { name: S.name, avatar: S.avatar, color: '#8E4EC6' }, 12, top + 20, 32);
+  const nf = `600 14px ${FONT}`, nm = fit(nf, S.name, 200);
+  txt(ctx, nm, 52, top + (S.music ? 29 : 36), nf, '#fff');
+  txt(ctx, S.time || '', 52 + measure(nf, nm) + 8, top + (S.music ? 29 : 36), `14px ${FONT}`, 'rgba(255,255,255,.75)');
+  if (S.music) { IX.music(ctx, 56, top + 45, '#fff'); txt(ctx, fit(`12px ${FONT}`, S.music, 220), 66, top + 45, `12px ${FONT}`, '#fff'); }
+  IC.dots(ctx, W - 58, top + 36, '#fff');
+  stroke(ctx, [[W - 30, top + 29], [W - 16, top + 43]], '#fff', 2.2); stroke(ctx, [[W - 16, top + 29], [W - 30, top + 43]], '#fff', 2.2);
+  if (S.text && S.textStyle !== 'none') {
+    const tf = `700 24px ${FONT}`, ls = lns(tf, S.text, W - 80, 6), lh = 38;
+    let y = (top + bot) / 2 - ((ls.length - 1) * lh) / 2;
+    ls.forEach((l) => {
+      if (S.textStyle === 'pill') { const w = measure(tf, l) + 22; ctx.fillStyle = '#fff'; rr(ctx, W / 2 - w / 2, y - 17, w, 34, 8); ctx.fill(); txt(ctx, l, W / 2, y + 1, tf, '#000', 'center'); }
+      else { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 8; txt(ctx, l, W / 2, y, tf, '#fff', 'center'); ctx.restore(); }
+      y += lh;
+    });
+  }
+  if (S.link) {
+    const lf = `600 15px ${FONT}`, lt = fit(lf, S.link.replace(/^https?:\/\//, '').toUpperCase(), W - 140), w = measure(lf, lt) + 52, ly = bot - 140;
+    ctx.fillStyle = '#fff'; rr(ctx, W / 2 - w / 2, ly, w, 40, 10); ctx.fill();
+    ctx.save(); ctx.translate(W / 2 - w / 2 + 22, ly + 20); ctx.rotate(-0.8); ctx.strokeStyle = '#3897F0'; ctx.lineWidth = 2; rr(ctx, -7, -3.5, 9, 7, 3.5); ctx.stroke(); rr(ctx, -2, -3.5, 9, 7, 3.5); ctx.stroke(); ctx.restore();
+    txt(ctx, lt, W / 2 - w / 2 + 38, ly + 20.5, lf, '#3897F0');
+  }
+  const rp = S.reply && S.reply !== 'Send message' ? S.reply : { wastatus: 'Reply', snapstory: 'Send a chat', ttstory: 'Send message…' }[sv] || 'Send message';
+  if (sv === 'wastatus') { IX.chevU(ctx, W / 2, H - 82, '#fff'); txt(ctx, rp, W / 2, H - 58, `600 15px ${FONT}`, '#fff', 'center'); }
+  else if (sv === 'snapstory') { ctx.fillStyle = 'rgba(255,255,255,.22)'; rr(ctx, 56, H - 80, W - 112, 44, 22); ctx.fill(); IC.camera(ctx, 32, H - 58, '#fff'); txt(ctx, fit(`600 15px ${FONT}`, rp, W - 150), 74, H - 58, `600 15px ${FONT}`, '#fff'); IC.heart(ctx, W - 32, H - 69, 22, '#fff', S.liked ? '#FF3040' : null); }
+  else {
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1; rr(ctx, 12.5, H - 80.5, W - 113, 44, 22); ctx.stroke();
+    txt(ctx, fit(`15px ${FONT}`, rp, W - 150), 30, H - 58, `15px ${FONT}`, '#fff');
+    IC.heart(ctx, W - 76, H - 69, 23, '#fff', S.liked ? (sv === 'ttstory' ? '#FE2C55' : '#FF3040') : null);
+    IC.send(ctx, W - 32, H - 58, '#fff');
+  }
+  homeInd(ctx, s, '#fff');
+}
+
+/* Inbox */
+function drawIGInbox(ctx, s) {
+  const I = X(s), d = s.dark, fg = d ? '#F5F5F5' : '#000', grey = d ? '#A8A8A8' : '#737373', bg = d ? '#000' : '#fff', field = d ? '#262626' : '#EFEFEF';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  statusBar(ctx, s, fg);
+  const top = SB;
+  const iv = { imsginbox: ['Messages', d ? '#0A84FF' : '#007AFF'], ttinbox: ['Inbox', '#FE2C55'], msgrinbox: ['Chats', '#0866FF'] }[s.platform], acc = iv ? iv[1] : '#0095F6';
+  if (iv) txt(ctx, iv[0], 16, top + 26, `800 28px ${FONT}`, fg);
+  else { IC.back(ctx, 16, top + 24, fg, 1);
+  const hf = `700 22px ${FONT}`, hn = fit(hf, I.handle, 220);
+  txt(ctx, hn, 40, top + 24, hf, fg); IX.chevD(ctx, 40 + measure(hf, hn) + 12, top + 25, fg, 0.9); }
+  IX.compose(ctx, W - 24, top + 24, fg);
+  ctx.fillStyle = field; rr(ctx, 16, top + 50, W - 32, 38, 12); ctx.fill();
+  IX.search(ctx, 36, top + 69, grey, 0.85); txt(ctx, 'Search', 52, top + 69, `16px ${FONT}`, grey);
+  txt(ctx, iv ? (s.platform === 'imsginbox' ? 'All messages' : 'Recent') : 'Messages', 16, top + 114, `700 16px ${FONT}`, fg);
+  txt(ctx, s.platform === 'imsginbox' ? 'Filters' : 'Requests', W - 16, top + 114, `600 15px ${FONT}`, acc, 'right');
+  let y = top + 134;
+  (I.rows || []).forEach((r) => {
+    if (y > H - 40) return;
+    avatar(ctx, { name: r.name, avatar: r.avatar, color: COLORS[(r.name || '').length % COLORS.length] }, 16, y + 4, 56);
+    if (r.online) { ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(64, y + 52, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#1CD14F'; ctx.beginPath(); ctx.arc(64, y + 52, 6.5, 0, 7); ctx.fill(); }
+    const u = !!r.unread;
+    txt(ctx, fit(`${u ? 600 : 400} 15px ${FONT}`, r.name, W - 160), 84, y + 22, `${u ? 600 : 400} 15px ${FONT}`, fg);
+    const tf = `${u ? 600 : 400} 14px ${FONT}`, tt = fit(tf, r.text, W - 200), tw = measure(tf, tt);
+    txt(ctx, tt, 84, y + 42, tf, u ? fg : grey);
+    if (iv) txt(ctx, r.time || '', W - 16, y + 22, `14px ${FONT}`, grey, 'right'); else txt(ctx, ` · ${r.time || ''}`, 84 + tw, y + 42, `14px ${FONT}`, grey);
+    if (u) { ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(iv ? W - 24 : W - 56, iv ? y + 44 : y + 32, 4.5, 0, 7); ctx.fill(); }
+    if (!iv) IC.camera(ctx, W - 28, y + 32, grey);
+    y += 72;
+  });
+  homeInd(ctx, s, fg);
+}
+function drawWAInbox(ctx, s) {
+  const I = X(s), d = s.dark, fg = d ? '#E9EDEF' : '#111B21', grey = d ? '#8696A0' : '#667781', bg = d ? '#0B141A' : '#FFFFFF', green = d ? '#21C063' : '#1DAA61', field = d ? '#1F2C34' : '#F0F2F5', line = d ? '#222D34' : '#E9EDEF';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  statusBar(ctx, s, fg);
+  const top = SB;
+  ctx.fillStyle = field; ctx.beginPath(); ctx.arc(30, top + 22, 15, 0, 7); ctx.fill(); IC.dots(ctx, 30, top + 22, fg);
+  IC.camera(ctx, W - 74, top + 22, fg);
+  ctx.fillStyle = green; ctx.beginPath(); ctx.arc(W - 30, top + 22, 15, 0, 7); ctx.fill(); IC.plus(ctx, W - 30, top + 22, '#fff', 6);
+  txt(ctx, 'Chats', 16, top + 70, `700 32px ${FONT}`, fg);
+  ctx.fillStyle = field; rr(ctx, 16, top + 96, W - 32, 38, 12); ctx.fill();
+  IX.search(ctx, 36, top + 115, grey, 0.85); txt(ctx, 'Search', 52, top + 115, `16px ${FONT}`, grey);
+  let x = 16;
+  ['All', 'Unread', 'Favourites', 'Groups'].forEach((t, i) => {
+    const f = `${i ? 500 : 600} 14px ${FONT}`, w = measure(f, t) + 26;
+    ctx.fillStyle = i ? field : (d ? '#103529' : '#D9FDD3'); rr(ctx, x, top + 146, w, 32, 16); ctx.fill();
+    txt(ctx, t, x + 13, top + 162, f, i ? grey : (d ? '#D9FDD3' : '#005C4B')); x += w + 8;
+  });
+  let y = top + 190;
+  const tabY = H - 84;
+  (I.rows || []).forEach((r) => {
+    if (y > tabY - 20) return;
+    avatar(ctx, { name: r.name, avatar: r.avatar, color: COLORS[(r.name || '').length % COLORS.length] }, 16, y + 12, 52);
+    const u = String(r.unread || '').trim();
+    txt(ctx, fit(`600 17px ${FONT}`, r.name, W - 190), 82, y + 28, `600 17px ${FONT}`, fg);
+    txt(ctx, r.time || '', W - 16, y + 28, `${u ? 600 : 400} 14px ${FONT}`, u ? green : grey, 'right');
+    let tx = 82;
+    if (r.status) { ticks(ctx, tx + 17, y + 52, r.status, '#53BDEB', grey); tx += 22; }
+    txt(ctx, fit(`15px ${FONT}`, r.text, W - tx - 60), tx, y + 52, `15px ${FONT}`, grey);
+    if (u) { const bw = Math.max(22, measure(`600 12px ${FONT}`, u) + 12); ctx.fillStyle = green; rr(ctx, W - 16 - bw, y + 41, bw, 22, 11); ctx.fill(); txt(ctx, u, W - 16 - bw / 2, y + 52.5, `600 12px ${FONT}`, d ? '#0B141A' : '#fff', 'center'); }
+    ctx.fillStyle = line; ctx.fillRect(82, y + 76, W - 82, 0.8);
+    y += 76;
+  });
+  ctx.fillStyle = d ? '#0B141A' : '#FFFFFF'; ctx.fillRect(0, tabY, W, H - tabY); ctx.fillStyle = line; ctx.fillRect(0, tabY, W, 0.8);
+  [['Updates', 'ring'], ['Calls', 'phone'], ['Communities', 'people'], ['Chats', 'chat'], ['Settings', 'gear']].forEach(([t, k], i) => {
+    const cx = W / 10 + (i * W) / 5, cy = tabY + 20, on = k === 'chat', c = on ? fg : grey;
+    if (on) { ctx.fillStyle = d ? '#103529' : '#D9FDD3'; rr(ctx, cx - 26, cy - 14, 52, 28, 14); ctx.fill(); IC.comment(ctx, cx, cy, fg); }
+    else if (k === 'phone') phoneIc(ctx, cx, cy, c, 20); else if (k === 'ring') IX.ring(ctx, cx, cy, c); else if (k === 'gear') IX.gear(ctx, cx, cy, c); else IX.people(ctx, cx, cy, c);
+    txt(ctx, t, cx, tabY + 46, `${on ? 600 : 500} 10.5px ${FONT}`, c, 'center');
+  });
+  homeInd(ctx, s, fg);
+}
+
+/* Activity */
+function drawActivity(ctx, s) {
+  const A = X(s), d = s.dark, fg = d ? '#F5F5F5' : '#000', grey = d ? '#A8A8A8' : '#737373', bg = d ? '#000' : '#fff';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  statusBar(ctx, s, fg);
+  IC.back(ctx, 16, SB + 24, fg, 1);
+  const avv = { ttactivity: ['All activity', '#FE2C55'], xactivity: ['Notifications', '#1D9BF0'], fbactivity: ['Notifications', '#0866FF'], threadsactivity: ['Activity', d ? '#F5F5F5' : '#000'] }[s.platform], acc = avv ? avv[1] : '#0095F6';
+  txt(ctx, avv ? avv[0] : 'Notifications', 40, SB + 24, `700 21px ${FONT}`, fg);
+  let y = SB + 52, sec = null;
+  (A.rows || []).forEach((r, i) => {
+    if (y > H - 60) return;
+    if (r.sec && r.sec !== sec) { sec = r.sec; y += i ? 10 : 4; txt(ctx, sec, 16, y + 12, `700 16px ${FONT}`, fg); y += 30; }
+    const right = r.right || 'none', rw = right === 'none' ? 0 : right === 'post' ? 54 : 108;
+    const segs = [{ t: r.name + ' ', font: `600 14px ${FONT}`, color: fg }, { t: (r.text || '') + ' ', font: `14px ${FONT}`, color: fg }, { t: r.time || '', font: `14px ${FONT}`, color: grey }];
+    const ls = richWrap(segs, W - 72 - 16 - rw).slice(0, 4), h = Math.max(60, ls.length * 18 + 22);
+    avatar(ctx, { name: r.name, avatar: r.avatar, color: COLORS[(r.name || '').length % COLORS.length] }, 16, y + h / 2 - 22, 44);
+    drawRich(ctx, ls, 72, y + h / 2 - ((ls.length - 1) * 18) / 2, 18);
+    if (right === 'post') pic(ctx, r.thumb, W - 60, y + h / 2 - 22, 44, 44, 4, PASTEL[i % PASTEL.length]);
+    else if (right === 'follow' || right === 'following') {
+      const on = right === 'follow';
+      ctx.fillStyle = on ? acc : (d ? '#363636' : '#EFEFEF'); rr(ctx, W - 116, y + h / 2 - 16, 100, 32, s.platform === 'xactivity' || s.platform === 'threadsactivity' ? 16 : 8); ctx.fill();
+      txt(ctx, on ? (s.platform === 'ttactivity' ? 'Follow back' : 'Follow') : 'Following', W - 66, y + h / 2 + 0.5, `600 14px ${FONT}`, on ? (s.platform === 'threadsactivity' ? (d ? '#000' : '#fff') : '#fff') : fg, 'center');
+    }
+    y += h;
+  });
+  homeInd(ctx, s, fg);
+}
+
+/* Feed (TikTok style) — also used for the TikTok post */
+function drawTT(ctx, s, F) {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const navY = H - 84;
+  pic(ctx, F.image, 0, 0, W, navY, 0, ['#0F172A', '#4C1D95', '#BE185D']);
+  let g = ctx.createLinearGradient(0, 0, 0, 150); g.addColorStop(0, 'rgba(0,0,0,.4)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 150);
+  g = ctx.createLinearGradient(0, navY - 300, 0, navY); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = g; ctx.fillRect(0, navY - 300, W, 300);
+  statusBar(ctx, s, '#fff');
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 6;
+  const ty = SB + 24, fy = F.tab === 'following', fv = s.platform === 'igfeed' ? 'ig' : s.platform === 'fbfeed' ? 'fb' : 'tt';
+  if (fv !== 'tt') { txt(ctx, 'Reels', 16, ty, `700 22px ${FONT}`, '#fff'); IC.camera(ctx, W - 26, ty, '#fff'); if (fv === 'fb') IX.search(ctx, W - 66, ty, '#fff'); ctx.restore(); drawReels(ctx, s, F, fv, navY); return; }
+  txt(ctx, 'Following', W / 2 - 46, ty, `${fy ? 700 : 600} 17px ${FONT}`, fy ? '#fff' : 'rgba(255,255,255,.7)', 'center');
+  txt(ctx, 'For You', W / 2 + 46, ty, `${fy ? 600 : 700} 17px ${FONT}`, fy ? 'rgba(255,255,255,.7)' : '#fff', 'center');
+  ctx.fillStyle = '#fff'; rr(ctx, (fy ? W / 2 - 46 : W / 2 + 46) - 14, ty + 15, 28, 3, 1.5); ctx.fill();
+  txt(ctx, 'LIVE', 22, ty, `800 13px ${FONT}`, '#fff');
+  IX.search(ctx, W - 26, ty, '#fff');
+  // right rail
+  const rx = W - 34; let ry = navY - 360;
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(rx, ry, 25, 0, 7); ctx.fill();
+  avatar(ctx, { name: F.name, avatar: F.avatar, color: '#8E4EC6' }, rx - 23, ry - 23, 46);
+  ctx.fillStyle = '#FE2C55'; ctx.beginPath(); ctx.arc(rx, ry + 24, 10, 0, 7); ctx.fill(); IC.plus(ctx, rx, ry + 24, '#fff', 4.5);
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 5;
+  const cnt = (t, y) => txt(ctx, t || '', rx, y, `600 13px ${FONT}`, '#fff', 'center');
+  ry += 76; IC.heart(ctx, rx, ry - 15, 34, '#fff', F.liked ? '#FE2C55' : '#fff'); cnt(F.likes, ry + 30);
+  ry += 72; IX.bubbleFill(ctx, rx, ry, '#fff', '#555'); cnt(F.comments, ry + 30);
+  ry += 72; ctx.save(); ctx.translate(rx, ry); ctx.scale(1.35, 1.35); IC.bookmark(ctx, 0, 0, '#fff', true); ctx.restore(); cnt(F.saves, ry + 30);
+  ry += 72; ctx.save(); ctx.translate(rx, ry); ctx.scale(1.3, 1.3); IX.shareArrow(ctx, 0, 0, '#fff', true); ctx.restore(); cnt(F.shares, ry + 30);
+  ctx.restore();
+  ry += 66; ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(rx, ry, 22, 0, 7); ctx.fill(); avatar(ctx, { name: F.name, avatar: F.avatar, color: '#8E4EC6' }, rx - 12, ry - 12, 24);
+  // caption
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 5;
+  const cl = lns(`15px ${FONT}`, F.caption, W - 100, 3);
+  let cy = navY - 28 - cl.length * 20 - 26;
+  txt(ctx, fit(`700 16px ${FONT}`, F.name, W - 120), 14, cy, `700 16px ${FONT}`, '#fff'); cy += 26;
+  para(ctx, cl, 14, cy, 20, `15px ${FONT}`, '#fff');
+  IX.music(ctx, 20, navY - 20, '#fff'); txt(ctx, fit(`14px ${FONT}`, F.music, W - 130), 32, navY - 20, `14px ${FONT}`, '#fff');
+  ctx.restore();
+  // bottom nav
+  ctx.fillStyle = '#000'; ctx.fillRect(0, navY, W, H - navY);
+  const ny = navY + 22;
+  [['Home', 'home'], ['Friends', 'people'], ['', 'plus'], ['Inbox', 'inbox'], ['Profile', 'user']].forEach(([t, k], i) => {
+    const cx = W / 10 + (i * W) / 5;
+    if (k === 'plus') {
+      ctx.fillStyle = '#25F4EE'; rr(ctx, cx - 23, ny - 14, 40, 28, 8); ctx.fill(); ctx.fillStyle = '#FE2C55'; rr(ctx, cx - 17, ny - 14, 40, 28, 8); ctx.fill();
+      ctx.fillStyle = '#fff'; rr(ctx, cx - 20, ny - 14, 40, 28, 8); ctx.fill(); IC.plus(ctx, cx, ny, '#000', 7); return;
+    }
+    const c = i === 0 ? '#fff' : 'rgba(255,255,255,.75)';
+    if (k === 'home') IX.home(ctx, cx, ny - 2, c, true); else if (k === 'people') IX.people(ctx, cx, ny - 2, c); else if (k === 'inbox') IC.comment(ctx, cx, ny - 2, c); else IX.user(ctx, cx, ny - 2, c);
+    txt(ctx, t, cx, ny + 22, `${i === 0 ? 600 : 500} 10.5px ${FONT}`, c, 'center');
+  });
+  homeInd(ctx, s, '#fff');
+}
+const drawFeed = (ctx, s) => drawTT(ctx, s, X(s));
+function drawReels(ctx, s, F, fv, navY) {
+  const rx = W - 30; let ry = navY - 290;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 5;
+  const cnt = (t, y) => txt(ctx, t || '', rx, y, `600 13px ${FONT}`, '#fff', 'center');
+  IC.heart(ctx, rx, ry - 14, 28, '#fff', F.liked ? '#FF3040' : null); cnt(F.likes, ry + 26);
+  ry += 64; IC.comment(ctx, rx, ry, '#fff'); cnt(F.comments, ry + 26);
+  ry += 64; if (fv === 'ig') IC.repost(ctx, rx, ry, '#fff'); else IX.shareArrow(ctx, rx, ry, '#fff');
+  cnt(F.shares, ry + 26);
+  ry += 64; if (fv === 'ig') { IC.send(ctx, rx, ry, '#fff'); ry += 50; } IC.dots(ctx, rx, ry, '#fff');
+  ctx.restore();
+  if (fv === 'ig') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; rr(ctx, rx - 13, ry + 30, 26, 26, 6); ctx.stroke(); pic(ctx, F.avatar, rx - 11, ry + 32, 22, 22, 5, PASTEL[2]); }
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 5;
+  const cl = lns(`14px ${FONT}`, F.caption, W - 90, 2);
+  let cy = navY - 24 - cl.length * 19 - 44;
+  avatar(ctx, { name: F.name, avatar: F.avatar, color: '#8E4EC6' }, 14, cy - 16, 32);
+  const nf = `600 14px ${FONT}`, nm = fit(nf, F.name, W - 200); txt(ctx, nm, 54, cy, nf, '#fff');
+  const fx = 54 + measure(nf, nm) + 10; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1; rr(ctx, fx, cy - 13, 62, 26, 8); ctx.stroke(); txt(ctx, 'Follow', fx + 31, cy + 0.5, `600 13px ${FONT}`, '#fff', 'center');
+  cy += 28; para(ctx, cl, 14, cy, 19, `14px ${FONT}`, '#fff');
+  IX.music(ctx, 20, navY - 20, '#fff'); txt(ctx, fit(`13px ${FONT}`, F.music, W - 130), 32, navY - 20, `13px ${FONT}`, '#fff');
+  ctx.restore();
+  ctx.fillStyle = '#000'; ctx.fillRect(0, navY, W, H - navY);
+  const ny = navY + 24, c0 = '#fff', c1 = 'rgba(255,255,255,.75)';
+  const items = fv === 'ig' ? ['home', 'search', 'plus', 'reels', 'user'] : ['home', 'reels', 'people', 'bell', 'menu'];
+  items.forEach((k, i) => {
+    const cx = W / 10 + (i * W) / 5, c = (fv === 'ig' ? i === 3 : i === 1) ? c0 : c1;
+    if (k === 'home') IX.home(ctx, cx, ny, c); else if (k === 'search') IX.search(ctx, cx, ny, c); else if (k === 'plus') IX.plusSq(ctx, cx, ny, c); else if (k === 'reels') IX.reels(ctx, cx, ny, c); else if (k === 'people') IX.people(ctx, cx, ny, c); else if (k === 'bell') IX.bell(ctx, cx, ny, c); else if (k === 'menu') IX.menu(ctx, cx, ny, c); else if (k === 'user') avatar(ctx, { name: F.name, avatar: F.avatar, color: '#8E4EC6' }, cx - 12, ny - 12, 24);
+  });
+  homeInd(ctx, s, '#fff');
+}
+const drawTTPost = (ctx, s) => { const P = s.post; drawTT(ctx, s, { image: P.images?.[clamp(P.slide | 0, 0, Math.max(0, (P.images?.length || 1) - 1))], name: P.handle, avatar: P.avatar, caption: P.caption, music: P.music, likes: P.likes, comments: P.comments, saves: P.saves, shares: P.shares, liked: P.liked, tab: 'foryou' }); };
+
+/* Profile */
+function drawProfile(ctx, s) {
+  const P = X(s), d = s.dark, fg = d ? '#F5F5F5' : '#000', grey = d ? '#A8A8A8' : '#737373', bg = d ? '#000' : '#fff', btn = d ? '#363636' : '#EFEFEF', line = d ? '#262626' : '#DBDBDB';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const top = SB, navY = H - HOME - 50;
+  let x = 16;
+  if (!P.own) { IC.back(ctx, 16, top + 24, fg, 1); x = 42; } else { IX.lock(ctx, 22, top + 24, fg); x = 38; }
+  const hf = `700 21px ${FONT}`, hn = fit(hf, P.handle, 220);
+  txt(ctx, hn, x, top + 24, hf, fg);
+  if (P.verified) IC.badge(ctx, x + measure(hf, hn) + 12, top + 24, 8, '#0095F6');
+  if (P.own) { IX.plusSq(ctx, W - 64, top + 24, fg); IX.menu(ctx, W - 24, top + 24, fg); } else { IX.bell(ctx, W - 64, top + 24, fg); IC.dots(ctx, W - 24, top + 24, fg); }
+  let y = top + 52;
+  avatar(ctx, { name: P.name || P.handle, avatar: P.avatar, color: '#8E4EC6' }, 16, y, 86);
+  [[P.posts, 'posts'], [P.followers, 'followers'], [P.following, 'following']].forEach(([n, l], i) => {
+    const cx = 128 + 40 + i * ((W - 144) / 3);
+    txt(ctx, n || '0', cx, y + 34, `700 17px ${FONT}`, fg, 'center'); txt(ctx, l, cx, y + 55, `14px ${FONT}`, fg, 'center');
+  });
+  y += 100;
+  txt(ctx, fit(`600 14px ${FONT}`, P.name, W - 32), 16, y, `600 14px ${FONT}`, fg); y += 19;
+  if (P.category) { txt(ctx, fit(`14px ${FONT}`, P.category, W - 32), 16, y, `14px ${FONT}`, grey); y += 19; }
+  y = para(ctx, lns(`14px ${FONT}`, P.bio, W - 32, 4), 16, y, 19, `14px ${FONT}`, fg);
+  if (P.link) {
+    const lc = d ? '#E0F1FF' : '#00376B';
+    ctx.save(); ctx.translate(22, y); ctx.rotate(-0.8); ctx.strokeStyle = lc; ctx.lineWidth = 1.6; rr(ctx, -6, -3, 7.5, 6, 3); ctx.stroke(); rr(ctx, -1.5, -3, 7.5, 6, 3); ctx.stroke(); ctx.restore();
+    txt(ctx, fit(`600 14px ${FONT}`, P.link, W - 60), 34, y, `600 14px ${FONT}`, lc); y += 19;
+  }
+  y += 10;
+  const bw = (W - 32 - 40 - 12) / 2;
+  const b1 = P.own ? ['Edit profile', btn, fg] : P.followed ? ['Following', btn, fg] : ['Follow', '#0095F6', '#fff'];
+  const b2 = P.own ? 'Share profile' : 'Message';
+  ctx.fillStyle = b1[1]; rr(ctx, 16, y, bw, 34, 8); ctx.fill(); txt(ctx, b1[0], 16 + bw / 2, y + 17.5, `600 14px ${FONT}`, b1[2], 'center');
+  ctx.fillStyle = btn; rr(ctx, 22 + bw, y, bw, 34, 8); ctx.fill(); txt(ctx, b2, 22 + bw * 1.5, y + 17.5, `600 14px ${FONT}`, fg, 'center');
+  ctx.fillStyle = btn; rr(ctx, W - 56, y, 40, 34, 8); ctx.fill(); IX.user(ctx, W - 38, y + 17, fg); IC.plus(ctx, W - 27, y + 12, fg, 3);
+  y += 50;
+  const hl = P.highlights || [];
+  [...hl, ...(P.own ? [{ title: 'New', add: true }] : [])].slice(0, 5).forEach((h, i) => {
+    const cx = 16 + 32 + i * 80;
+    ctx.strokeStyle = line; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, y + 32, 32, 0, 7); ctx.stroke();
+    if (h.add) IC.plus(ctx, cx, y + 32, fg, 9);
+    else { ctx.save(); ctx.beginPath(); ctx.arc(cx, y + 32, 28, 0, 7); ctx.clip(); pic(ctx, h.img, cx - 28, y + 4, 56, 56, 0, PASTEL[(i + 2) % PASTEL.length]); ctx.restore(); }
+    txt(ctx, fit(`12px ${FONT}`, h.title, 72), cx, y + 78, `12px ${FONT}`, fg, 'center');
+  });
+  if (hl.length || P.own) y += 96;
+  [[IX.grid, 0], [IX.reels, 1], [IX.tag, 2]].forEach(([fn, i]) => fn(ctx, W / 6 + (i * W) / 3, y + 22, i ? grey : fg));
+  ctx.fillStyle = fg; ctx.fillRect(0, y + 43, W / 3, 1.2); ctx.fillStyle = line; ctx.fillRect(W / 3, y + 43.5, (W * 2) / 3, 0.6);
+  y += 45;
+  const cw = (W - 2) / 3, ch = cw * 4 / 3, grid = P.grid || [];
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y, W, navY - y); ctx.clip();
+  for (let i = 0; y + Math.floor(i / 3) * (ch + 1) < navY; i++) {
+    pic(ctx, grid.length ? grid[i % grid.length] : '', (i % 3) * (cw + 1), y + Math.floor(i / 3) * (ch + 1), cw, ch, 0, PASTEL[i % PASTEL.length]);
+    if (i > 60) break;
+  }
+  ctx.restore();
+  ctx.fillStyle = bg; ctx.fillRect(0, navY, W, H - navY); ctx.fillStyle = line; ctx.fillRect(0, navY, W, 0.6);
+  const ny = navY + 25;
+  IX.home(ctx, W / 10, ny, fg); IX.search(ctx, W * 3 / 10 + 2, ny, fg, 1.1); IX.plusSq(ctx, W / 2, ny, fg); IX.reels(ctx, W * 7 / 10, ny, fg);
+  ctx.strokeStyle = fg; ctx.lineWidth = P.own ? 2 : 0; avatar(ctx, { name: P.name, avatar: P.own ? P.avatar : '', color: '#A1A1AA' }, W * 9 / 10 - 13, ny - 13, 26);
+  if (P.own) { ctx.beginPath(); ctx.arc(W * 9 / 10, ny, 14.5, 0, 7); ctx.stroke(); }
+  homeInd(ctx, s, fg);
+}
+
+/* Posts: YouTube, Facebook, Threads, Reddit, LinkedIn. Each returns its height; draw with ctx = mctx to measure. */
+const postImg = (P) => (P.images || [])[clamp(P.slide | 0, 0, Math.max(0, (P.images || []).length - 1))];
+function drawYT(ctx, s, H2) {
+  const P = s.post, d = s.dark, w = 390, fg = d ? '#F1F1F1' : '#0F0F0F', grey = d ? '#AAAAAA' : '#606060', bg = d ? '#0F0F0F' : '#FFFFFF', field = d ? '#272727' : '#F2F2F2';
+  if (H2) { ctx.fillStyle = bg; ctx.fillRect(0, 0, w, H2); }
+  const th = 219;
+  pic(ctx, postImg(P), 0, 0, w, th, 0, ['#1F2937', '#991B1B']);
+  if (!getImg(postImg(P))) { ctx.fillStyle = '#FF0033'; rr(ctx, w / 2 - 34, th / 2 - 24, 68, 48, 14); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(w / 2 - 9, th / 2 - 12); ctx.lineTo(w / 2 + 13, th / 2); ctx.lineTo(w / 2 - 9, th / 2 + 12); ctx.closePath(); ctx.fill(); }
+  if (P.duration) { const df = `600 12px ${FONT}`, dw = measure(df, P.duration) + 10; ctx.fillStyle = 'rgba(0,0,0,.8)'; rr(ctx, w - 8 - dw, th - 26, dw, 19, 4); ctx.fill(); txt(ctx, P.duration, w - 8 - dw / 2, th - 16, df, '#fff', 'center'); }
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(0, th - 3, w, 3); ctx.fillStyle = '#FF0033'; ctx.fillRect(0, th - 3, w * 0.36, 3);
+  let y = th + 14;
+  const tl = lns(`600 18px ${FONT}`, P.title, w - 32, 3);
+  y = para(ctx, tl, 16, y + 12, 24, `600 18px ${FONT}`, fg) - 4;
+  const meta = `${P.views || '0'} views  ${P.time || ''}`, mf = `12.5px ${FONT}`;
+  txt(ctx, meta, 16, y + 10, mf, grey); txt(ctx, '...more', 16 + measure(mf, meta) + 8, y + 10, `600 12.5px ${FONT}`, fg);
+  y += 30;
+  avatar(ctx, { name: P.name, avatar: P.avatar, color: '#8E4EC6' }, 16, y, 36);
+  const nf = `600 15px ${FONT}`, nm = fit(nf, P.name, 150); txt(ctx, nm, 60, y + 18, nf, fg);
+  let nx = 60 + measure(nf, nm) + 6;
+  if (P.verified) { ctx.fillStyle = grey; ctx.beginPath(); ctx.arc(nx + 6, y + 18, 6, 0, 7); ctx.fill(); stroke(ctx, [[nx + 3.3, y + 18], [nx + 5.3, y + 20], [nx + 8.8, y + 16]], bg, 1.4); nx += 16; }
+  txt(ctx, fit(`13px ${FONT}`, P.subs || '', w - nx - 120), nx + 2, y + 18.5, `13px ${FONT}`, grey);
+  ctx.fillStyle = P.saved ? field : fg; rr(ctx, w - 112, y, 96, 36, 18); ctx.fill(); txt(ctx, P.saved ? 'Subscribed' : 'Subscribe', w - 64, y + 18.5, `600 14px ${FONT}`, P.saved ? fg : bg, 'center');
+  y += 52;
+  let x = 16; const pf = `600 14px ${FONT}`;
+  const pill = (wd, fn) => { ctx.fillStyle = field; rr(ctx, x, y, wd, 36, 18); ctx.fill(); fn(x); x += wd + 8; };
+  const lw = measure(pf, P.likes || '0') + 82;
+  pill(lw, (px) => { thumb(ctx, px + 22, y + 18, fg); txt(ctx, P.likes || '0', px + 38, y + 18.5, pf, fg); ctx.fillStyle = d ? '#4D4D4D' : '#D9D9D9'; ctx.fillRect(px + lw - 44, y + 9, 1, 18); thumb(ctx, px + lw - 22, y + 19, fg, true); });
+  [['Share', (px) => IX.shareArrow(ctx, px + 22, y + 18, fg)], ['Remix', (px) => { ctx.strokeStyle = fg; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(px + 22, y + 18, 7, 0, 7); ctx.stroke(); }], ['Download', (px) => { stroke(ctx, [[px + 22, y + 10], [px + 22, y + 22]], fg, 1.8); stroke(ctx, [[px + 17, y + 18], [px + 22, y + 23], [px + 27, y + 18]], fg, 1.8); stroke(ctx, [[px + 15, y + 27], [px + 29, y + 27]], fg, 1.8); }]].forEach(([t, ic]) => {
+    if (x > w) return; const pw = measure(pf, t) + 52; pill(pw, (px) => { ic(px); txt(ctx, t, px + 38, y + 18.5, pf, fg); });
+  });
+  y += 50;
+  ctx.fillStyle = field; rr(ctx, 16, y, w - 32, 84, 12); ctx.fill();
+  txt(ctx, 'Comments', 28, y + 22, `600 15px ${FONT}`, fg); txt(ctx, P.comments || '', 28 + measure(`600 15px ${FONT}`, 'Comments') + 8, y + 22, `13px ${FONT}`, grey);
+  avatar(ctx, { name: 'Viewer', avatar: '', color: '#12A594' }, 28, y + 42, 26);
+  para(ctx, lns(`13.5px ${FONT}`, P.topComment, w - 110, 2), 64, y + 55 - (lns(`13.5px ${FONT}`, P.topComment, w - 110, 2).length - 1) * 9, 18, `13.5px ${FONT}`, fg);
+  y += 84 + 16;
+  return y;
+}
+function drawFB(ctx, s, H2) {
+  const P = s.post, d = s.dark, w = 500, fg = d ? '#E4E6EB' : '#050505', grey = d ? '#B0B3B8' : '#65676B', bg = d ? '#242526' : '#FFFFFF', line = d ? '#3E4042' : '#CED0D4';
+  if (H2) { ctx.fillStyle = bg; ctx.fillRect(0, 0, w, H2); }
+  avatar(ctx, { name: P.name, avatar: P.avatar, color: '#0866FF' }, 12, 12, 40);
+  const nf = `600 15px ${FONT}`, nm = fit(nf, P.name, w - 180); txt(ctx, nm, 62, 24, nf, fg);
+  if (P.verified) IC.badge(ctx, 62 + measure(nf, nm) + 10, 24, 7, '#0866FF');
+  const tm = `${P.time || ''} · `; txt(ctx, tm, 62, 43, `13px ${FONT}`, grey); IX.globe(ctx, 62 + measure(`13px ${FONT}`, tm) + 6, 43, grey, 5.5);
+  IC.dots(ctx, w - 56, 26, grey); stroke(ctx, [[w - 28, 20], [w - 16, 32]], grey, 2); stroke(ctx, [[w - 16, 20], [w - 28, 32]], grey, 2);
+  let y = 62;
+  const tl = lns(`15px ${FONT}`, P.text, w - 24);
+  y = para(ctx, tl, 12, y + 10, 20, `15px ${FONT}`, fg) + 2;
+  const src = postImg(P);
+  if ((P.images || []).length) { const ih = imgH(src, w, 240, 600, 360); y += 4; pic(ctx, src, 0, y, w, ih, 0); y += ih; }
+  y += 6;
+  reactDot(ctx, 22, y + 16, 9, 'like', bg); reactDot(ctx, 39, y + 16, 9, 'love', bg);
+  txt(ctx, P.reactions || '', 56, y + 16, `15px ${FONT}`, grey);
+  txt(ctx, [P.comments && `${P.comments} comments`, P.shares && `${P.shares} shares`].filter(Boolean).join('   '), w - 12, y + 16, `15px ${FONT}`, grey, 'right');
+  y += 34; ctx.fillStyle = line; ctx.fillRect(12, y, w - 24, 1); y += 1;
+  const ay = y + 22, cols = [w / 6, w / 2, (w * 5) / 6], lc = P.liked ? '#0866FF' : grey;
+  thumb(ctx, cols[0] - 30, ay, lc); txt(ctx, 'Like', cols[0] - 14, ay, `600 15px ${FONT}`, lc);
+  IC.comment(ctx, cols[1] - 40, ay, grey); txt(ctx, 'Comment', cols[1] - 22, ay, `600 15px ${FONT}`, grey);
+  IX.shareArrow(ctx, cols[2] - 32, ay, grey); txt(ctx, 'Share', cols[2] - 14, ay, `600 15px ${FONT}`, grey);
+  return y + 44;
+}
+function drawThreads(ctx, s, H2) {
+  const P = s.post, d = s.dark, w = 500, fg = d ? '#F3F5F7' : '#000000', grey = d ? '#777777' : '#999999', bg = d ? '#101010' : '#FFFFFF', line = d ? '#333638' : '#E5E5E5';
+  if (H2) { ctx.fillStyle = bg; ctx.fillRect(0, 0, w, H2); }
+  avatar(ctx, { name: P.name, avatar: P.avatar, color: '#8E4EC6' }, 16, 16, 36);
+  const nf = `600 15px ${FONT}`, hn = fit(nf, P.handle, w - 200); txt(ctx, hn, 64, 26, nf, fg);
+  let nx = 64 + measure(nf, hn) + 6;
+  if (P.verified) { IC.badge(ctx, nx + 7, 26, 7, '#0095F6'); nx += 18; }
+  txt(ctx, P.ttime || '2h', nx + 2, 26, `15px ${FONT}`, grey);
+  IC.dots(ctx, w - 24, 26, fg);
+  let y = 38;
+  y = para(ctx, lns(`15px ${FONT}`, P.text, w - 80), 64, y + 10, 21, `15px ${FONT}`, fg);
+  if ((P.images || []).length) { const src = postImg(P), ih = imgH(src, w - 80, 200, 520, 320); y += 6; pic(ctx, src, 64, y, w - 80, ih, 8); ctx.strokeStyle = line; ctx.lineWidth = 1; rr(ctx, 64.5, y + 0.5, w - 81, ih - 1, 8); ctx.stroke(); y += ih; }
+  y += 22;
+  let x = 64; const cf = `14px ${FONT}`;
+  [[(xx) => IC.heart(ctx, xx + 9, y - 9, 19, fg, P.liked ? '#FF3040' : null), P.likes], [(xx) => IC.comment(ctx, xx + 10, y, fg), P.comments], [(xx) => IC.repost(ctx, xx + 10, y, fg), P.reposts], [(xx) => IC.send(ctx, xx + 10, y, fg), P.shares]].forEach(([ic, n]) => {
+    ic(x);
+    const t = String(n || '').trim(); if (t) txt(ctx, t, x + 24, y + 1, cf, fg);
+    x += 24 + (t ? measure(cf, t) + 18 : 14);
+  });
+  return y + 26;
+}
+function drawReddit(ctx, s, H2) {
+  const P = s.post, d = s.dark, w = 500, fg = d ? '#F2F4F5' : '#0F1A1C', grey = d ? '#B7CACD' : '#576F76', bg = d ? '#0B1416' : '#FFFFFF', field = d ? '#2A3236' : '#E5EBEE';
+  if (H2) { ctx.fillStyle = bg; ctx.fillRect(0, 0, w, H2); }
+  if (P.avatar) avatar(ctx, { name: P.subreddit, avatar: P.avatar }, 16, 14, 26); else { ctx.fillStyle = '#FF4500'; ctx.beginPath(); ctx.arc(29, 27, 13, 0, 7); ctx.fill(); txt(ctx, 'r/', 29, 27.5, `700 11px ${FONT}`, '#fff', 'center'); }
+  const sf = `600 13px ${FONT}`, sub = fit(sf, `r/${String(P.subreddit || 'subreddit').replace(/^r\//, '')}`, w - 220);
+  txt(ctx, sub, 50, 21, sf, fg); txt(ctx, ` • ${P.rtime || '5h'}`, 50 + measure(sf, sub), 21, `13px ${FONT}`, grey);
+  txt(ctx, fit(`12px ${FONT}`, `u/${String(P.handle || '').replace(/^u\//, '')}`, w - 220), 50, 37, `12px ${FONT}`, grey);
+  ctx.fillStyle = d ? '#115BCA' : '#0A449B'; rr(ctx, w - 82, 14, 52, 28, 14); ctx.fill(); txt(ctx, 'Join', w - 56, 28.5, `600 13px ${FONT}`, '#fff', 'center');
+  IC.dots(ctx, w - 14, 28, grey);
+  let y = 50;
+  y = para(ctx, lns(`700 18px ${FONT}`, P.title, w - 32, 4), 16, y + 12, 24, `700 18px ${FONT}`, fg) - 4;
+  if (P.text && !(P.images || []).length) y = para(ctx, lns(`14px ${FONT}`, P.text, w - 32, 6), 16, y + 12, 20, `14px ${FONT}`, grey) - 2;
+  if ((P.images || []).length) { const src = postImg(P), ih = imgH(src, w - 32, 200, 560, 320); y += 8; pic(ctx, src, 16, y, w - 32, ih, 16); y += ih; }
+  y += 12;
+  let x = 16; const pf = `600 13px ${FONT}`;
+  const pill = (wd, fn, fill = field) => { ctx.fillStyle = fill; rr(ctx, x, y, wd, 32, 16); ctx.fill(); fn(x); x += wd + 8; };
+  const up = P.upvotes || 'Vote', uw = measure(pf, up) + 66, on = P.liked;
+  pill(uw, (px) => { IX.vote(ctx, px + 17, y + 16, on ? '#fff' : fg); txt(ctx, up, px + uw / 2, y + 16.5, pf, on ? '#fff' : fg, 'center'); IX.vote(ctx, px + uw - 17, y + 16, on ? '#fff' : fg, true); }, on ? '#D93900' : field);
+  const cw = measure(pf, P.comments || '0') + 44; pill(cw, (px) => { IC.comment(ctx, px + 17, y + 16, fg); txt(ctx, P.comments || '0', px + 31, y + 16.5, pf, fg); });
+  pill(36, (px) => IX.award(ctx, px + 18, y + 16, fg));
+  pill(measure(pf, 'Share') + 46, (px) => { IX.shareArrow(ctx, px + 17, y + 16, fg); txt(ctx, 'Share', px + 31, y + 16.5, pf, fg); });
+  return y + 48;
+}
+function drawLI(ctx, s, H2) {
+  const P = s.post, d = s.dark, w = 500, fg = d ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.9)', grey = d ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.6)', bg = d ? '#1B1F23' : '#FFFFFF', line = d ? '#38434F' : '#E8E8E8', blue = d ? '#71B7FB' : '#0A66C2';
+  if (H2) { ctx.fillStyle = bg; ctx.fillRect(0, 0, w, H2); }
+  avatar(ctx, { name: P.name, avatar: P.avatar, color: '#0A66C2' }, 12, 12, 48);
+  const nf = `600 14px ${FONT}`, nm = fit(nf, P.name, w - 220); txt(ctx, nm, 70, 21, nf, fg);
+  txt(ctx, ` • ${P.degree || '1st'}`, 70 + measure(nf, nm), 21, `14px ${FONT}`, grey);
+  txt(ctx, fit(`12px ${FONT}`, P.headline, w - 200), 70, 38, `12px ${FONT}`, grey);
+  const tm = `${P.time || ''} • `; txt(ctx, tm, 70, 54, `12px ${FONT}`, grey); IX.globe(ctx, 70 + measure(`12px ${FONT}`, tm) + 6, 54, grey, 5.5);
+  IC.plus(ctx, w - 88, 22, blue, 6); txt(ctx, 'Follow', w - 76, 22, `600 15px ${FONT}`, blue);
+  let y = 70;
+  y = para(ctx, lns(`14px ${FONT}`, P.text, w - 24), 12, y + 10, 20, `14px ${FONT}`, fg);
+  if ((P.images || []).length) { const src = postImg(P), ih = imgH(src, w, 240, 600, 360); y += 6; pic(ctx, src, 0, y, w, ih, 0); y += ih; }
+  y += 6;
+  reactDot(ctx, 20, y + 14, 8, 'li', bg); reactDot(ctx, 34, y + 14, 8, 'clap', bg); reactDot(ctx, 48, y + 14, 8, 'heart', bg);
+  txt(ctx, P.reactions || '', 62, y + 14, `12px ${FONT}`, grey);
+  txt(ctx, [P.comments && `${P.comments} comments`, P.reposts && `${P.reposts} reposts`].filter(Boolean).join(' • '), w - 12, y + 14, `12px ${FONT}`, grey, 'right');
+  y += 28; ctx.fillStyle = line; ctx.fillRect(12, y, w - 24, 1); y += 1;
+  const ay = y + 24, q = w / 4, lc = P.liked ? blue : grey;
+  [['Like', (x) => thumb(ctx, x, ay, lc), lc], ['Comment', (x) => IC.comment(ctx, x, ay, grey), grey], ['Repost', (x) => IC.repost(ctx, x, ay, grey), grey], ['Send', (x) => IC.send(ctx, x, ay, grey), grey]].forEach(([t, ic, c], i) => {
+    const tw = measure(`600 13px ${FONT}`, t) + 28, x0 = q * i + q / 2 - tw / 2;
+    ic(x0 + 9); txt(ctx, t, x0 + 26, ay, `600 13px ${FONT}`, c);
+  });
+  return y + 48;
+}
+const fixedScreen = (fn) => ({ fixed: true, size: () => ({ w: W, h: H }), draw: fn });
+const flowPost = (w, fn) => ({ size: (s) => ({ w, h: Math.ceil(fn(mctx, s, 0)) }), draw: (ctx, s) => fn(ctx, s, Math.ceil(fn(mctx, s, 0))) });
+/* ───────── extra platform variants for the non-chat formats ───────── */
+function redactLines(ctx, ls, x, y, lh, font, fg) {
+  ls.forEach((l, k) => {
+    let xx = x;
+    l.split(/(\s+)/).forEach((w, j) => {
+      const ww = measure(font, w);
+      if (w.trim() && w.length > 2 && hash(w + k + j) % 3 === 0) { ctx.fillStyle = fg; rr(ctx, xx, y + k * lh - 9, ww, 18, 3); ctx.fill(); }
+      else if (w.trim()) txt(ctx, w, xx, y + k * lh, font, fg);
+      xx += ww;
+    });
+  });
+  return y + ls.length * lh;
+}
+/* Home screen */
+function drawHome(ctx, s) {
+  const Hs = X(s), list = (t) => String(t || '').split(',').map((x) => x.trim()).filter(Boolean);
+  scrBg(ctx, Hs.wallpaper, ['#0EA5E9', '#6366F1', '#A855F7'], Hs.wallpaper ? 0.05 : 0);
+  statusBar(ctx, s, '#fff');
+  const badges = Object.fromEntries(list(Hs.badges).map((b) => { const [n, v] = b.split(':'); return [n.trim().toLowerCase(), (v || '').trim()]; }));
+  const icon = (name, cx, y, label = true) => {
+    const c = COLORS[hash(name) % COLORS.length], sz = 62;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+    const g = ctx.createLinearGradient(0, y, 0, y + sz); g.addColorStop(0, c); g.addColorStop(1, c + 'CC'); ctx.fillStyle = g; rr(ctx, cx - sz / 2, y, sz, sz, 15); ctx.fill(); ctx.restore();
+    txt(ctx, [...name][0]?.toUpperCase() || '?', cx, y + sz / 2 + 1, `600 26px ${FONT}`, '#fff', 'center');
+    const b = badges[name.toLowerCase()];
+    if (b) { const bf = `600 13px ${FONT}`, bw = Math.max(22, measure(bf, b) + 12); ctx.fillStyle = '#FF3B30'; rr(ctx, cx + sz / 2 - bw + 8, y - 6, bw, 22, 11); ctx.fill(); txt(ctx, b, cx + sz / 2 - bw / 2 + 8, y + 5, bf, '#fff', 'center'); }
+    if (label) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 3; txt(ctx, fit(`12px ${FONT}`, name, 80), cx, y + sz + 13, `12px ${FONT}`, '#fff', 'center'); ctx.restore(); }
+  };
+  const col = (i) => 24 + 31 + (i % 4) * ((W - 48 - 62) / 3);
+  let y = SB + 18;
+  if (Hs.widget) {
+    const wh = 154, ww = W - 48;
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; rr(ctx, 24, y, ww, wh, 22); ctx.fill();
+    txt(ctx, fit(`600 15px ${FONT}`, Hs.city || 'My location', ww - 40), 42, y + 26, `600 15px ${FONT}`, '#fff');
+    txt(ctx, Hs.temp || '21°', 42, y + 72, `300 46px ${FONT}`, '#fff');
+    txt(ctx, fit(`600 13px ${FONT}`, Hs.cond || 'Mostly sunny', ww - 40), 42, y + 116, `600 13px ${FONT}`, '#fff');
+    txt(ctx, Hs.range || 'H:24°  L:15°', 42, y + 135, `13px ${FONT}`, 'rgba(255,255,255,.85)');
+    ctx.fillStyle = '#FFD60A'; ctx.beginPath(); ctx.arc(24 + ww - 46, y + 40, 16, 0, 7); ctx.fill();
+    y += wh + 22;
+  }
+  const apps = list(Hs.apps), dockApps = list(Hs.dock).slice(0, 4), dockY = H - HOME - 96;
+  apps.forEach((a, i) => { const yy = y + Math.floor(i / 4) * 96; if (yy + 80 < dockY - 40) icon(a, col(i), yy); });
+  ctx.fillStyle = 'rgba(255,255,255,.28)'; const sw = 86; rr(ctx, W / 2 - sw / 2, dockY - 40, sw, 28, 14); ctx.fill();
+  IX.search(ctx, W / 2 - 24, dockY - 26, '#fff', 0.7); txt(ctx, 'Search', W / 2 - 12, dockY - 26, `600 13px ${FONT}`, '#fff');
+  ctx.fillStyle = 'rgba(255,255,255,.3)'; rr(ctx, 12, dockY, W - 24, 92, 32); ctx.fill();
+  dockApps.forEach((a, i) => icon(a, 12 + 20 + 31 + i * ((W - 24 - 40 - 62) / 3), dockY + 15, false));
+  homeInd(ctx, s, '#fff');
+}
+/* Profiles for WhatsApp, TikTok, X, Facebook, Snapchat and Discord (share the Instagram profile's fields) */
+function drawProfile2(ctx, s) {
+  const P = X(s), v = s.platform, d = s.dark;
+  const fg = d ? '#F5F5F5' : '#0F1419', grey = d ? '#A0A0A0' : '#6B6F76', bg = v === 'discordprofile' ? (d ? '#111214' : '#FFFFFF') : d ? '#000' : '#fff', soft = d ? '#1F1F1F' : '#F2F3F5', line = d ? '#2A2A2A' : '#E6E6E6';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const av = (x, y, sz, ring) => { if (ring) { ctx.fillStyle = ring; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2 + 4, 0, 7); ctx.fill(); } avatar(ctx, { name: P.name || P.handle, avatar: P.avatar, color: '#8E4EC6' }, x, y, sz); };
+  const btn = (t, x, y, w, h, fill, col, r = h / 2, outline) => { ctx.fillStyle = fill; rr(ctx, x, y, w, h, r); ctx.fill(); if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = 1; rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.stroke(); } txt(ctx, t, x + w / 2, y + h / 2 + 0.5, `600 14px ${FONT}`, col, 'center'); };
+  const grid = (y, cols, ratio, gap, r = 0, x0 = 0, w0 = W) => {
+    const g = P.grid || [], cw = (w0 - gap * (cols - 1)) / cols, ch = cw * ratio;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, y, W, H - y); ctx.clip();
+    for (let i = 0; y + Math.floor(i / cols) * (ch + gap) < H; i++) pic(ctx, g.length ? g[i % g.length] : '', x0 + (i % cols) * (cw + gap), y + Math.floor(i / cols) * (ch + gap), cw, ch, r, PASTEL[i % PASTEL.length]);
+    ctx.restore();
+  };
+  const handle = '@' + String(P.handle || '').replace(/^@/, '');
+  const name = P.name || P.handle, cover = (P.grid || [])[0] || '';
+  if (v === 'waprofile') {
+    const g = d ? '#0B141A' : '#F7F8FA', card = d ? '#1F2C34' : '#FFFFFF', green = d ? '#21C063' : '#1DAA61';
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); statusBar(ctx, s, fg);
+    IC.back(ctx, 14, SB + 22, fg, 1); txt(ctx, 'Contact info', W / 2, SB + 22, `600 17px ${FONT}`, fg, 'center'); txt(ctx, 'Edit', W - 16, SB + 22, `17px ${FONT}`, green, 'right');
+    let y = SB + 50; av(W / 2 - 60, y, 120); y += 140;
+    txt(ctx, fit(`600 24px ${FONT}`, name, W - 40), W / 2, y, `600 24px ${FONT}`, fg, 'center');
+    if (P.verified) IC.badge(ctx, W / 2 + measure(`600 24px ${FONT}`, fit(`600 24px ${FONT}`, name, W - 40)) / 2 + 14, y, 8, '#25D366');
+    txt(ctx, P.link || '+1 555 0142', W / 2, y + 26, `16px ${FONT}`, grey, 'center'); y += 52;
+    const tw = (W - 32 - 24) / 3;
+    [['Audio', 'phone'], ['Video', 'video'], ['Search', 'search']].forEach(([t, k], i) => {
+      const x = 16 + i * (tw + 12); ctx.fillStyle = card; rr(ctx, x, y, tw, 66, 12); ctx.fill();
+      if (k === 'phone') phoneIc(ctx, x + tw / 2, y + 24, green, 20); else if (k === 'video') IC.video(ctx, x + tw / 2, y + 24, green); else IX.search(ctx, x + tw / 2, y + 24, green);
+      txt(ctx, t, x + tw / 2, y + 50, `14px ${FONT}`, fg, 'center');
+    });
+    y += 82;
+    const bl = lns(`16px ${FONT}`, P.bio, W - 64, 3); ctx.fillStyle = card; rr(ctx, 16, y, W - 32, bl.length * 22 + 38, 12); ctx.fill();
+    txt(ctx, 'About', 32, y + 18, `13px ${FONT}`, grey); para(ctx, bl, 32, y + 42, 22, `16px ${FONT}`, fg); y += bl.length * 22 + 52;
+    ctx.fillStyle = card; rr(ctx, 16, y, W - 32, 122, 12); ctx.fill();
+    txt(ctx, 'Media, links and docs', 32, y + 22, `16px ${FONT}`, fg); txt(ctx, `${P.posts || 0} ›`, W - 32, y + 22, `16px ${FONT}`, grey, 'right');
+    for (let i = 0; i < 4; i++) pic(ctx, (P.grid || [])[i] || '', 32 + i * ((W - 64 - 24) / 4 + 8), y + 42, (W - 64 - 24) / 4, 66, 8, PASTEL[i % PASTEL.length]);
+    y += 136;
+    ctx.fillStyle = card; rr(ctx, 16, y, W - 32, 100, 12); ctx.fill();
+    [['Mute', 'Off'], ['Disappearing messages', 'Off']].forEach(([t, r], i) => { txt(ctx, t, 32, y + 25 + i * 50, `16px ${FONT}`, fg); txt(ctx, r + ' ›', W - 32, y + 25 + i * 50, `16px ${FONT}`, grey, 'right'); if (!i) { ctx.fillStyle = line; ctx.fillRect(32, y + 50, W - 64, 0.8); } });
+    homeInd(ctx, s, fg); return;
+  }
+  if (v === 'ttprofile') {
+    statusBar(ctx, s, fg);
+    IC.back(ctx, 16, SB + 22, fg, 1); txt(ctx, fit(`600 17px ${FONT}`, name, 240), W / 2, SB + 22, `600 17px ${FONT}`, fg, 'center'); IX.bell(ctx, W - 58, SB + 22, fg); IX.shareArrow(ctx, W - 22, SB + 22, fg);
+    let y = SB + 52; av(W / 2 - 48, y, 96); y += 114;
+    const hn = fit(`600 16px ${FONT}`, handle, W - 80); txt(ctx, hn, W / 2, y, `600 16px ${FONT}`, fg, 'center'); if (P.verified) IC.badge(ctx, W / 2 + measure(`600 16px ${FONT}`, hn) / 2 + 12, y, 7, '#20D5EC'); y += 34;
+    [[P.following, 'Following'], [P.followers, 'Followers'], [P.posts, 'Likes']].forEach(([n, l], i) => { const cx = W / 2 + (i - 1) * 110; txt(ctx, n || '0', cx, y, `700 17px ${FONT}`, fg, 'center'); txt(ctx, l, cx, y + 22, `13px ${FONT}`, grey, 'center'); });
+    y += 46;
+    const f1 = P.own ? ['Edit profile', soft, fg] : P.followed ? ['Message', soft, fg] : ['Follow', '#FE2C55', '#fff'];
+    btn(f1[0], W / 2 - 128, y, 150, 42, f1[1], f1[2], 6); btn(P.own ? 'Share' : 'Message', W / 2 + 28, y, P.own ? 100 : 100, 42, soft, fg, 6); y += 58;
+    y = para(ctx, lns(`14px ${FONT}`, P.bio, W - 60, 3), W / 2, y, 19, `14px ${FONT}`, fg, 'center') + 8;
+    IX.grid(ctx, W / 4, y + 16, fg); IX.lock(ctx, W / 2, y + 16, grey); IX.reels(ctx, (W * 3) / 4, y + 16, grey);
+    ctx.fillStyle = fg; ctx.fillRect(W / 8, y + 36, W / 4, 2); ctx.fillStyle = line; ctx.fillRect(0, y + 37, W, 0.8);
+    grid(y + 40, 3, 4 / 3, 1.5); homeInd(ctx, s, fg); return;
+  }
+  if (v === 'xprofile') {
+    pic(ctx, cover, 0, 0, W, SB + 90, 0, ['#1D9BF0', '#7C3AED']); statusBar(ctx, s, '#fff');
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.arc(26, SB + 22, 16, 0, 7); ctx.fill(); IC.back(ctx, 20, SB + 22, '#fff', 0.8);
+    let y = SB + 90; av(16, y - 38, 78, bg);
+    if (P.own) btn('Edit profile', W - 128, y + 10, 112, 36, bg, fg, 18, d ? '#536471' : '#CFD9DE'); else if (P.followed) btn('Following', W - 120, y + 10, 104, 36, bg, fg, 18, d ? '#536471' : '#CFD9DE'); else btn('Follow', W - 96, y + 10, 80, 36, fg, bg, 18);
+    y += 64;
+    const nf = `800 21px ${FONT}`, nn = fit(nf, name, W - 70); txt(ctx, nn, 16, y, nf, fg); if (P.verified) IC.badge(ctx, 16 + measure(nf, nn) + 13, y, 9, '#1D9BF0');
+    txt(ctx, handle, 16, y + 24, `15px ${FONT}`, grey); y += 52;
+    y = para(ctx, lns(`15px ${FONT}`, P.bio, W - 32, 3), 16, y, 20, `15px ${FONT}`, fg) + 6;
+    if (P.link) { txt(ctx, fit(`15px ${FONT}`, P.link, W - 60), 16, y, `15px ${FONT}`, '#1D9BF0'); y += 24; }
+    let x = 16; [[P.following, ' Following  '], [P.followers, ' Followers']].forEach(([n, l]) => { txt(ctx, n || '0', x, y, `700 15px ${FONT}`, fg); x += measure(`700 15px ${FONT}`, n || '0'); txt(ctx, l, x, y, `15px ${FONT}`, grey); x += measure(`15px ${FONT}`, l); });
+    y += 30;
+    ['Posts', 'Replies', 'Media', 'Likes'].forEach((t, i) => { const cx = W / 8 + (i * W) / 4; txt(ctx, t, cx, y + 14, `${i ? 500 : 700} 15px ${FONT}`, i ? grey : fg, 'center'); if (!i) { ctx.fillStyle = '#1D9BF0'; rr(ctx, cx - 26, y + 34, 52, 4, 2); ctx.fill(); } });
+    ctx.fillStyle = line; ctx.fillRect(0, y + 38, W, 1); y += 50;
+    avatar(ctx, { name, avatar: P.avatar, color: '#8E4EC6' }, 16, y, 40);
+    txt(ctx, fit(`700 15px ${FONT}`, name, 160), 66, y + 10, `700 15px ${FONT}`, fg); txt(ctx, `${handle} · 2h`, 66 + Math.min(160, measure(`700 15px ${FONT}`, name)) + 6, y + 10, `15px ${FONT}`, grey);
+    const pl = lns(`15px ${FONT}`, P.bio.split('\n')[0], W - 82, 2); para(ctx, pl, 66, y + 32, 20, `15px ${FONT}`, fg);
+    pic(ctx, cover, 66, y + 32 + pl.length * 20, W - 82, H - (y + 32 + pl.length * 20) + 20, 16, PASTEL[1]);
+    homeInd(ctx, s, fg); return;
+  }
+  if (v === 'fbprofile') {
+    const blue = '#0866FF';
+    statusBar(ctx, s, fg);
+    IC.back(ctx, 14, SB + 22, fg, 1); txt(ctx, fit(`600 17px ${FONT}`, name, 220), 40, SB + 22, `600 17px ${FONT}`, fg); IX.search(ctx, W - 24, SB + 22, fg);
+    let y = SB + 46; pic(ctx, cover, 12, y, W - 24, 160, 10, ['#93C5FD', '#C4B5FD']); y += 108;
+    av(24, y, 140, bg); y += 160;
+    const nf = `700 24px ${FONT}`, nn = fit(nf, name, W - 70); txt(ctx, nn, 16, y, nf, fg); if (P.verified) IC.badge(ctx, 16 + measure(nf, nn) + 14, y, 9, blue); y += 28;
+    let x = 16; [[P.followers, ' followers · '], [P.following, ' following']].forEach(([n, l]) => { txt(ctx, n || '0', x, y, `700 15px ${FONT}`, fg); x += measure(`700 15px ${FONT}`, n || '0'); txt(ctx, l, x, y, `15px ${FONT}`, grey); x += measure(`15px ${FONT}`, l); });
+    y += 24; y = para(ctx, lns(`15px ${FONT}`, P.bio, W - 32, 2), 16, y, 20, `15px ${FONT}`, fg) + 6;
+    const bw = (W - 32 - 8 - 48) / 2;
+    btn(P.own ? '+ Add to story' : P.followed ? 'Following' : 'Follow', 16, y, bw, 38, P.followed ? soft : blue, P.followed ? fg : '#fff', 8);
+    btn(P.own ? 'Edit profile' : 'Message', 20 + bw, y, bw, 38, soft, fg, 8); btn('···', W - 60, y, 44, 38, soft, fg, 8); y += 52;
+    ['Posts', 'About', 'Photos', 'Reels'].forEach((t, i) => { const tw = measure(`600 15px ${FONT}`, t) + 28, xx = 16 + i * 84; if (!i) { ctx.fillStyle = d ? '#263951' : '#EBF5FF'; rr(ctx, xx, y, tw, 34, 17); ctx.fill(); } txt(ctx, t, xx + tw / 2, y + 17.5, `600 15px ${FONT}`, i ? grey : blue, 'center'); });
+    y += 46; ctx.fillStyle = line; ctx.fillRect(0, y, W, 6); grid(y + 12, 3, 1, 4, 6, 12, W - 24); homeInd(ctx, s, fg); return;
+  }
+  if (v === 'snapprofile') {
+    const g = ctx.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, '#FFFC00'); g.addColorStop(1, d ? '#000' : '#fff'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 300);
+    statusBar(ctx, s, '#000');
+    ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.arc(30, SB + 22, 17, 0, 7); ctx.fill(); IX.chevD(ctx, 30, SB + 22, '#000', 1);
+    ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.arc(W - 30, SB + 22, 17, 0, 7); ctx.fill(); IC.dots(ctx, W - 30, SB + 22, '#000');
+    let y = SB + 54; av(W / 2 - 56, y, 112, '#fff'); y += 136;
+    txt(ctx, fit(`800 24px ${FONT}`, name, W - 40), W / 2, y, `800 24px ${FONT}`, fg, 'center'); y += 26;
+    txt(ctx, `${String(P.handle || '').replace(/^@/, '')} · ${P.posts || 0} 🔥`, W / 2, y, `14px ${FONT}`, grey, 'center'); y += 34;
+    const bw = (W - 32 - 10) / 2;
+    btn(P.own ? 'Edit' : P.followed ? 'Chat' : '+ Add Friend', 16, y, bw, 44, P.followed || P.own ? soft : '#FFFC00', P.followed || P.own ? fg : '#000', 22);
+    btn(P.own ? 'Share' : 'Send Snap', 26 + bw, y, bw, 44, soft, fg, 22); y += 66;
+    y = para(ctx, lns(`15px ${FONT}`, P.bio, W - 40, 2), W / 2, y, 20, `15px ${FONT}`, fg, 'center') + 14;
+    txt(ctx, 'Public Stories', 16, y, `700 18px ${FONT}`, fg); y += 18;
+    grid(y, 3, 1.6, 8, 12, 16, W - 32); homeInd(ctx, s, fg); return;
+  }
+  // discordprofile
+  const blurple = '#5865F2';
+  pic(ctx, cover, 0, 0, W, SB + 96, 0, [blurple, '#EB459E']); statusBar(ctx, s, '#fff');
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(W - 30, SB + 22, 16, 0, 7); ctx.fill(); IC.dots(ctx, W - 30, SB + 22, '#fff');
+  let y = SB + 96; av(16, y - 46, 92, bg);
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(16 + 80, y + 34, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#23A55A'; ctx.beginPath(); ctx.arc(16 + 80, y + 34, 9, 0, 7); ctx.fill();
+  y += 64;
+  const nf = `800 22px ${FONT}`, nn = fit(nf, name, W - 60); txt(ctx, nn, 16, y, nf, fg); if (P.verified) IC.badge(ctx, 16 + measure(nf, nn) + 13, y, 8, blurple);
+  txt(ctx, String(P.handle || '').replace(/^@/, '').toLowerCase(), 16, y + 24, `15px ${FONT}`, grey); y += 50;
+  const bw = (W - 32 - 10) / 2;
+  btn(P.own ? 'Edit Profile' : 'Message', 16, y, bw, 40, blurple, '#fff', 20); btn(P.own ? 'Share' : P.followed ? 'Friends' : 'Add Friend', 26 + bw, y, bw, 40, soft, fg, 20); y += 56;
+  const bl = lns(`15px ${FONT}`, P.bio, W - 64, 4); ctx.fillStyle = soft; rr(ctx, 16, y, W - 32, bl.length * 20 + 108, 12); ctx.fill();
+  txt(ctx, 'About Me', 32, y + 22, `700 13px ${FONT}`, grey); para(ctx, bl, 32, y + 46, 20, `15px ${FONT}`, fg);
+  const my = y + 46 + bl.length * 20 + 8; txt(ctx, 'Member Since', 32, my, `700 13px ${FONT}`, grey); txt(ctx, P.category || 'Mar 12, 2021', 32, my + 22, `15px ${FONT}`, fg);
+  y += bl.length * 20 + 124;
+  ctx.fillStyle = soft; rr(ctx, 16, y, W - 32, 58, 12); ctx.fill(); txt(ctx, 'Mutual Friends', 32, y + 29, `600 15px ${FONT}`, fg); txt(ctx, `${P.following || 0} ›`, W - 32, y + 29, `15px ${FONT}`, grey, 'right');
+  homeInd(ctx, s, fg);
+}
+
+const XR = {
+  aichat: fixedScreen(drawAIChat), email: fixedScreen(drawEmail), lockscreen: fixedScreen(drawLock), callscreen: fixedScreen(drawCall), igstory: fixedScreen(drawStory),
+  iginbox: fixedScreen(drawIGInbox), wainbox: fixedScreen(drawWAInbox), igactivity: fixedScreen(drawActivity), ttfeed: fixedScreen(drawFeed), igprofile: fixedScreen(drawProfile),
+  homescreen: fixedScreen(drawHome), waprofile: fixedScreen(drawProfile2), ttprofile: fixedScreen(drawProfile2), xprofile: fixedScreen(drawProfile2), fbprofile: fixedScreen(drawProfile2), snapprofile: fixedScreen(drawProfile2), discordprofile: fixedScreen(drawProfile2),
+  ttpost: fixedScreen(drawTTPost), ytpost: flowPost(390, drawYT), fbpost: flowPost(500, drawFB), threadspost: flowPost(500, drawThreads), redditpost: flowPost(500, drawReddit), lipost: flowPost(500, drawLI),
+};
+
+for (const [k, v] of Object.entries(XALIAS)) XR[k] ||= XR[v];
+
+/* ───────────────────────── render to canvas / blob ───────────────────────── */
+const isPost = (s) => !CHAT.includes(s.platform);
+const isComments = (s) => COMMENTS.includes(s.platform);
+const modeOf = (s) => (KINDS.find((k) => k[2].includes(s.platform)) || KINDS[0])[0];
+const SOCIAL = { '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1], '16:9': [16, 9] };
+function contentDims(s, f) { if (isPost(s)) return postSize(s); if (f.bare) return { w: W, h: bareH(s) }; return { w: W, h: screenH(s, f.long) }; }
+function drawContent(ctx, s, f) { if (isPost(s)) drawPost(ctx, s); else drawChat(ctx, s, f); }
+function socialDims(s) {
+  const [a, b] = SOCIAL[s.out?.size] || SOCIAL['9:16'], short = 540;
+  return a <= b ? { w: short, h: Math.round((short * b) / a) } : { w: Math.round((short * a) / b), h: short };
+}
+// Social output: the mockup centred on a coloured canvas in a social-media aspect ratio, scaled by zoom.
+function socialFrame(ctx, cw, ch, s, f) {
+  ctx.fillStyle = s.out.bg || '#E9E4F5'; ctx.fillRect(0, 0, cw, ch);
+  const { w, h } = contentDims(s, f);
+  const z = clamp(+s.out.zoom || 100, 40, 200) / 100;
+  const k = Math.min((cw * 0.86) / w, (ch * 0.86) / h) * z;
+  const ox = (cw - w * k) / 2, oy = (ch - h * k) / 2, r = isPost(s) || f.bare ? 16 : 44;
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
+  ctx.save(); ctx.shadowColor = 'rgba(20,18,40,.28)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
+  ctx.fillStyle = '#000'; rr(ctx, 0, 0, w, h, r); ctx.fill(); ctx.restore();
+  rr(ctx, 0, 0, w, h, r); ctx.clip();
+  drawContent(ctx, s, f);
+  ctx.restore();
+}
+function renderTo(canvas, s, scale, f = {}) {
+  useScreen(s);
+  f = { ...f, bare: !isPost(s) && !!s.show?.messagesOnly };
+  const social = s.out?.mode === 'social' && !f.device;
+  if (social) f.long = false;
+  const { w, h } = social ? socialDims(s) : contentDims(s, f);
+  canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  if (social) socialFrame(ctx, w, h, s, f); else drawContent(ctx, s, f);
+  return { w, h, social };
+}
+async function toBlob(s, scale, extra = {}) {
+  await preload(s);
+  const cv = document.createElement('canvas');
+  renderTo(cv, s, scale, { long: s.longShot, ...extra });
+  return new Promise((res) => cv.toBlob(res, 'image/png'));
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+const fileBase = (s) => `chatsmith-${s.platform}-${stamp()}`;
+
+/* ZIP (store) */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(lh.buffer), name, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, name.length, true); ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    off += 30 + name.length + size;
+  }
+  const cd = central.reduce((a, b) => a + b.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cd, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+const blobBytes = async (b) => new Uint8Array(await b.arrayBuffer());
+
+/* ───────────────────────── video ───────────────────────── */
+function timeline(s) {
+  const sp = +s.video.speed || 1, seg = []; let t = 700 / sp;
+  const gap = { instant: 0, quick: 300, natural: 800, deliberate: 1600 }[s.video.pause] ?? (s.video.pause === 'custom' ? Math.max(0, +s.video.pauseMs || 0) : 0);
+  s.messages.forEach((m, i) => {
+    const clean = cleanText(m.text);
+    const len = [...clean].length;
+    const custom = parseFloat(m.delay);
+    const wait = isNaN(custom) ? 0 : Math.max(0, custom * 1000);
+    if (m.type === 'date') { t += wait; seg.push({ i, start: t, show: t }); t += 500 / sp; return; }
+    let pre, kind = null, script = null;
+    if (seg.length) t += gap / sp;
+    if (m.from === 'me' && s.video.typeMine && m.type === 'text' && !isJumbo(clean)) {
+      script = typingScript(m.text, sp); pre = Math.max(400 / sp, script.dur + 250 / sp); kind = 'input';
+      if (!isNaN(custom)) t += wait;
+    } else if (m.from !== 'me' && s.video.typing) {
+      pre = clamp(350 + len * 35, 700, 2600) / sp + pauseTotal(m.text); kind = 'typing';
+      if (!isNaN(custom)) pre = wait;
+    } else pre = isNaN(custom) ? 300 / sp : wait;
+    seg.push({ i, start: t, show: t + pre, kind, script });
+    t += pre + clamp(500 + len * 22, 600, 2200) / sp;
+  });
+  return { seg, total: t + 1500 };
+}
+function frameAt(s, tl, t) {
+  const f = { n: 0, typing: false, input: '', appear: 1, t };
+  for (const sg of tl.seg) {
+    if (t >= sg.show) { f.n = sg.i + 1; f.appear = Math.min(1, (t - sg.show) / 240); f.shownAt = sg.show; continue; }
+    if (t >= sg.start) {
+      if (sg.kind === 'typing') f.typing = true;
+      if (sg.kind === 'input') { const el = t - sg.start; let txt = ''; for (const fr of sg.script.frames) { if (fr.t <= el) txt = fr.text; else break; } f.input = txt; }
+    }
+    break;
+  }
+  return f;
+}
+const FORMATS = { '9:16': [9, 16], '1:1': [1, 1], '4:5': [4, 5], '16:9': [16, 9], phone: [W, H] };
+function videoDims(s) {
+  useScreen(s);
+  const [a, b] = s.video.format === 'phone' ? [W, H] : FORMATS[s.video.format] || FORMATS['9:16'];
+  const short = +s.video.res || 1080;
+  let w, h;
+  if (a <= b) { w = short; h = Math.round((short * b) / a); } else { h = short; w = Math.round((short * a) / b); }
+  return [w + (w % 2), h + (h % 2)];
+}
+function videoFrame(ctx, cw, ch, s, f) {
+  useScreen(s);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = s.video.bg; ctx.fillRect(0, 0, cw, ch);
+  if (s.video.format === 'phone') { const k = cw / W; ctx.setTransform(k, 0, 0, k, 0, 0); drawChat(ctx, s, f); return; }
+  const k = Math.min((cw * 0.9) / W, (ch * 0.92) / H);
+  const ox = (cw - W * k) / 2, oy = (ch - H * k) / 2;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40 * k; ctx.shadowOffsetY = 12 * k;
+  ctx.fillStyle = '#000'; rr(ctx, ox, oy, W * k, H * k, 46 * k); ctx.fill(); ctx.restore();
+  ctx.save(); rr(ctx, ox, oy, W * k, H * k, 46 * k); ctx.clip();
+  ctx.setTransform(k, 0, 0, k, ox, oy); drawChat(ctx, s, f); ctx.restore();
+}
+function pickMime() {
+  if (!window.MediaRecorder) return null;
+  return ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || null;
+}
+
+/* ───────────────────────── script assistant ───────────────────────── */
+const SCRIPTS = {
+  funny: [
+    [['A', 'Why is there a goat in your backyard'], ['B', 'Define "goat"'], ['A', '4 legs. Beard. Currently eating your hammock'], ['B', 'Oh that\'s Gerald'], ['A', 'WHO IS GERALD'], ['B', 'He came with the house 🤷'], ['A', 'You never mentioned a goat'], ['B', 'You never asked'], ['A', 'He just looked at me through the window'], ['B', 'Don\'t make eye contact. He sees it as a challenge'], ['A', 'TOO LATE'], ['B', 'Run. 🏃']],
+    [['A', 'Did you just text my mom "love you too babe"'], ['B', 'I thought it was you'], ['A', 'She replied'], ['B', 'Oh no'], ['A', '"Who is this??"'], ['B', 'Tell her it was autocorrect'], ['A', 'Autocorrect to BABE?'], ['B', 'Say my phone is possessed'], ['A', 'She wants to meet you now'], ['B', 'I\'m moving to another country 😭']],
+  ],
+  drama: [
+    [['A', 'We need to talk.'], ['B', 'That\'s never good. What happened?'], ['A', 'I know what you did.'], ['B', '…what are you talking about'], ['A', 'Don\'t play dumb. I saw the fridge.'], ['B', 'Okay listen'], ['A', 'That was MY birthday cake'], ['B', 'It said "Happy Birthday" I thought it was for everyone'], ['A', 'It had MY NAME on it'], ['B', 'I ate around your name 🥲']],
+    [['A', 'Are you awake?'], ['B', 'Yeah, why?'], ['A', 'I wasn\'t going to say anything but I can\'t keep it in'], ['B', 'You\'re scaring me'], ['A', 'I got the job. In Tokyo.'], ['B', 'WAIT WHAT'], ['B', 'That\'s amazing!!'], ['A', 'I leave in 3 weeks'], ['B', '…3 weeks?'], ['A', 'Come with me.']],
+  ],
+  romance: [
+    [['A', 'So… I had a really good time tonight'], ['B', 'Me too 😊'], ['A', 'Sorry I spilled the soup on you'], ['B', 'Honestly it was the highlight'], ['A', 'Can I make it up to you?'], ['B', 'Depends. Is there soup involved'], ['A', 'Zero soup. I promise.'], ['B', 'Then yes ❤️']],
+    [['A', 'I miss you'], ['B', 'Miss you more. 5,000 miles is too far'], ['A', 'What are you doing right now?'], ['B', 'Lying in bed, why?'], ['A', 'Look out your window'], ['B', '…'], ['B', 'NO WAY'], ['B', 'ARE YOU HERE?!'], ['A', 'Open the door 🌹']],
+  ],
+  horror: [
+    [['A', 'Why did you text me from your room? I can hear you downstairs'], ['B', 'I\'m not home. I\'m at work'], ['A', 'Stop joking'], ['A', 'Someone is walking around the kitchen'], ['B', 'I\'m serious. I\'m at work. Call me'], ['A', 'The steps stopped'], ['A', 'Someone is at my door'], ['B', 'Lock it. Calling the police now'], ['A', 'They just whispered my name'], ['A', 'In your voice.']],
+    [['A', 'Hey who\'s that standing behind you in your profile pic?'], ['B', 'What? There\'s nobody behind me'], ['A', 'Look again. Near the door'], ['B', 'I took that photo alone. In my apartment.'], ['A', 'Then who is that'], ['B', 'I just checked the photo'], ['B', 'There\'s nobody there'], ['A', 'Not anymore.']],
+  ],
+  mystery: [
+    [['A', 'Did you order a package? There\'s a box with your name on the porch'], ['B', 'No…'], ['A', 'It\'s ticking'], ['B', 'DON\'T TOUCH IT'], ['A', 'Too late I opened it'], ['B', 'AND???'], ['A', 'It\'s a clock. And a note'], ['B', 'What does it say'], ['A', '"You have 24 hours to remember what you did."']],
+  ],
+  prank: [
+    [['A', 'I think I just accidentally sent our meme chat to my boss'], ['B', 'Which one'], ['A', 'The one with his face photoshopped on a potato'], ['B', '💀💀💀'], ['A', 'He\'s typing'], ['B', 'Pack your desk'], ['A', 'He replied'], ['B', 'WHAT DID HE SAY'], ['A', '"Make my potato more handsome. Promotion pending."'], ['B', 'Legend 😂']],
+  ],
+};
+
+/* ───────────────────────── UI ───────────────────────── */
+const APP = root.dataset.layout === 'app';
+const QS = new URLSearchParams(location.search);
+const ALLP = [...CHAT, ...POST, ...COMMENTS, ...XPLAT];
+const PLATFORM = APP && ALLP.includes(QS.get('platform')) ? QS.get('platform') : (root.dataset.platform || 'whatsapp');
+let st, docs = [], active = 0;
+const docName = (s) => `${LABELS[s.platform]} ${isPost(s) || s.platform === 'aichat' ? '' : 'Chat'}`.trim();
+if (APP) {
+  docs = LS.get('cs_docs', []) || [];
+  if (!docs.length) docs = [{ id: uid(), name: '', state: LS.get('cs_state_v1') || defaultState(PLATFORM) }];
+  active = clamp(LS.get('cs_docs_active', 0) | 0, 0, docs.length - 1);
+  st = merge(docs[active].state, docs[active].state?.platform || PLATFORM);
+  if (ALLP.includes(QS.get('platform'))) st.platform = QS.get('platform');
+  { const qm = QS.get('mode'); const qk = KINDS.find((k) => k[0] === qm); if (qk && modeOf(st) !== qm) st.platform = qk[2][0]; }
+} else {
+  st = merge(LS.get('cs_state_v1'), PLATFORM);
+  st.platform = PLATFORM;
+  if (root.dataset.group === '1' && !st.group) { st.group = true; st.title = 'Roommates 🏠'; st.subtitle = ''; st.messages = groupSample(); }
+}
+st.colors = st.colors || { out: '', outText: '', in: '', inText: '' };
+const ui = { tab: root.dataset.startTab || (isPost(st) ? 'Post' : 'Chat'), playing: false, exporting: false, scale: 3,
+  view: 'editor', open: { format: true, contact: false, messages: true, display: false, settings: false, post: true }, compose: 'write', ctype: 'text', sendAs: 'me', openMsg: null, pop: null };
+if (root.dataset.startTab === 'Video') st.video.format = st.video.format || '9:16';
+if (isPost(st) && !['Post', 'Library'].includes(ui.tab)) ui.tab = 'Post';
+
+/* ───────── app language (UI labels) ───────── */
+const LANGS = [['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['ar', 'العربية'], ['pt-BR', 'Português (BR)'], ['de', 'Deutsch'], ['ja', '日本語'], ['id', 'Bahasa Indonesia'], ['tr', 'Türkçe'], ['zh-CN', '简体中文'], ['vi', 'Tiếng Việt']];
+const I18N_KEYS = ['Editor', 'Projects', 'Gallery', 'Library', 'Export', 'Theme', 'Site', 'Format', 'Type', 'Platform', 'Chat', 'AI Chat', 'Email', 'Screens', 'Comments', 'Story', 'Post', 'Inbox', 'Activity', 'Feed', 'Profile', 'Contact info', 'Messages', 'Display', 'Settings', 'Private', 'Group', 'Text', 'Photo', 'Sticker', 'More', 'Play', 'Show end result', 'Restart from beginning', 'Full screen', 'Timing', 'Audio settings', 'Preview', 'Video', 'More platforms', 'Show less', 'Language', 'Start fresh', 'Verified badge', 'Save as character', 'Your photo', 'Unread messages', 'Typing speed', 'Pause before typing', 'Sound', 'Typing clicks', 'Sent sound', 'Received sound', 'Screen shape', 'Output size', 'Appearance', 'Edit', 'Done'];
+const I18N = {
+  es: ['Editor', 'Proyectos', 'Galería', 'Biblioteca', 'Exportar', 'Tema', 'Sitio', 'Formato', 'Tipo', 'Plataforma', 'Chat', 'Chat IA', 'Correo', 'Pantallas', 'Comentarios', 'Historia', 'Publicación', 'Bandeja', 'Actividad', 'Feed', 'Perfil', 'Contacto', 'Mensajes', 'Pantalla', 'Ajustes', 'Privado', 'Grupo', 'Texto', 'Foto', 'Sticker', 'Más', 'Reproducir', 'Ver resultado final', 'Reiniciar desde el principio', 'Pantalla completa', 'Tiempos', 'Audio', 'Vista previa', 'Vídeo', 'Más plataformas', 'Mostrar menos', 'Idioma', 'Empezar de cero', 'Insignia verificada', 'Guardar como personaje', 'Tu foto', 'Mensajes sin leer', 'Velocidad de escritura', 'Pausa antes de escribir', 'Sonido', 'Clics de teclado', 'Sonido de envío', 'Sonido de recepción', 'Forma de pantalla', 'Tamaño de salida', 'Apariencia', 'Editar', 'Listo'],
+  fr: ['Éditeur', 'Projets', 'Galerie', 'Bibliothèque', 'Exporter', 'Thème', 'Site', 'Format', 'Type', 'Plateforme', 'Chat', 'Chat IA', 'E-mail', 'Écrans', 'Commentaires', 'Story', 'Publication', 'Boîte', 'Activité', 'Fil', 'Profil', 'Contact', 'Messages', 'Affichage', 'Réglages', 'Privé', 'Groupe', 'Texte', 'Photo', 'Sticker', 'Plus', 'Lire', 'Voir le résultat final', 'Recommencer depuis le début', 'Plein écran', 'Rythme', 'Audio', 'Aperçu', 'Vidéo', 'Plus de plateformes', 'Afficher moins', 'Langue', 'Repartir de zéro', 'Badge vérifié', 'Enregistrer comme personnage', 'Votre photo', 'Messages non lus', 'Vitesse de frappe', 'Pause avant de taper', 'Son', 'Clics de frappe', "Son d'envoi", 'Son de réception', "Forme d'écran", 'Taille de sortie', 'Apparence', 'Modifier', 'Terminé'],
+  ar: ['المحرر', 'المشاريع', 'المعرض', 'المكتبة', 'تصدير', 'المظهر', 'الموقع', 'التنسيق', 'النوع', 'المنصة', 'دردشة', 'دردشة ذكاء', 'بريد', 'شاشات', 'تعليقات', 'قصة', 'منشور', 'الوارد', 'النشاط', 'الموجز', 'الملف', 'جهة الاتصال', 'الرسائل', 'العرض', 'الإعدادات', 'خاص', 'مجموعة', 'نص', 'صورة', 'ملصق', 'المزيد', 'تشغيل', 'عرض النتيجة', 'إعادة من البداية', 'ملء الشاشة', 'التوقيت', 'الصوت', 'معاينة', 'فيديو', 'منصات أكثر', 'عرض أقل', 'اللغة', 'ابدأ من جديد', 'شارة التوثيق', 'حفظ كشخصية', 'صورتك', 'رسائل غير مقروءة', 'سرعة الكتابة', 'توقف قبل الكتابة', 'الصوت', 'نقرات الكتابة', 'صوت الإرسال', 'صوت الاستلام', 'شكل الشاشة', 'حجم الإخراج', 'المظهر', 'تعديل', 'تم'],
+  'pt-BR': ['Editor', 'Projetos', 'Galeria', 'Biblioteca', 'Exportar', 'Tema', 'Site', 'Formato', 'Tipo', 'Plataforma', 'Chat', 'Chat IA', 'E-mail', 'Telas', 'Comentários', 'Story', 'Post', 'Caixa', 'Atividade', 'Feed', 'Perfil', 'Contato', 'Mensagens', 'Exibição', 'Configurações', 'Privado', 'Grupo', 'Texto', 'Foto', 'Figurinha', 'Mais', 'Reproduzir', 'Ver resultado final', 'Reiniciar do começo', 'Tela cheia', 'Tempo', 'Áudio', 'Prévia', 'Vídeo', 'Mais plataformas', 'Mostrar menos', 'Idioma', 'Começar do zero', 'Selo verificado', 'Salvar como personagem', 'Sua foto', 'Mensagens não lidas', 'Velocidade de digitação', 'Pausa antes de digitar', 'Som', 'Cliques de digitação', 'Som de envio', 'Som de recebimento', 'Formato da tela', 'Tamanho de saída', 'Aparência', 'Editar', 'Pronto'],
+  de: ['Editor', 'Projekte', 'Galerie', 'Bibliothek', 'Export', 'Design', 'Website', 'Format', 'Typ', 'Plattform', 'Chat', 'KI-Chat', 'E-Mail', 'Bildschirme', 'Kommentare', 'Story', 'Beitrag', 'Posteingang', 'Aktivität', 'Feed', 'Profil', 'Kontakt', 'Nachrichten', 'Anzeige', 'Einstellungen', 'Privat', 'Gruppe', 'Text', 'Foto', 'Sticker', 'Mehr', 'Abspielen', 'Endergebnis zeigen', 'Von vorn starten', 'Vollbild', 'Timing', 'Audio', 'Vorschau', 'Video', 'Weitere Plattformen', 'Weniger anzeigen', 'Sprache', 'Neu beginnen', 'Verifiziert-Abzeichen', 'Als Figur speichern', 'Dein Foto', 'Ungelesene Nachrichten', 'Tippgeschwindigkeit', 'Pause vor dem Tippen', 'Ton', 'Tippgeräusche', 'Sendeton', 'Empfangston', 'Bildschirmform', 'Ausgabegröße', 'Darstellung', 'Bearbeiten', 'Fertig'],
+  ja: ['エディター', 'プロジェクト', 'ギャラリー', 'ライブラリ', '書き出し', 'テーマ', 'サイト', '形式', 'タイプ', 'プラットフォーム', 'チャット', 'AIチャット', 'メール', '画面', 'コメント', 'ストーリー', '投稿', '受信箱', 'アクティビティ', 'フィード', 'プロフィール', '連絡先', 'メッセージ', '表示', '設定', '個人', 'グループ', 'テキスト', '写真', 'スタンプ', 'その他', '再生', '完成形を表示', '最初から再生', '全画面', 'タイミング', 'オーディオ', 'プレビュー', '動画', 'さらに表示', '表示を減らす', '言語', '新しく始める', '認証バッジ', 'キャラクターとして保存', 'あなたの写真', '未読メッセージ', '入力速度', '入力前の間', 'サウンド', 'タイピング音', '送信音', '受信音', '画面の形', '出力サイズ', '外観', '編集', '完了'],
+  id: ['Editor', 'Proyek', 'Galeri', 'Pustaka', 'Ekspor', 'Tema', 'Situs', 'Format', 'Jenis', 'Platform', 'Chat', 'Chat AI', 'Email', 'Layar', 'Komentar', 'Story', 'Postingan', 'Kotak masuk', 'Aktivitas', 'Feed', 'Profil', 'Kontak', 'Pesan', 'Tampilan', 'Pengaturan', 'Pribadi', 'Grup', 'Teks', 'Foto', 'Stiker', 'Lainnya', 'Putar', 'Lihat hasil akhir', 'Mulai ulang dari awal', 'Layar penuh', 'Waktu', 'Audio', 'Pratinjau', 'Video', 'Platform lain', 'Tampilkan lebih sedikit', 'Bahasa', 'Mulai baru', 'Lencana terverifikasi', 'Simpan sebagai karakter', 'Foto kamu', 'Pesan belum dibaca', 'Kecepatan mengetik', 'Jeda sebelum mengetik', 'Suara', 'Klik ketikan', 'Suara kirim', 'Suara terima', 'Bentuk layar', 'Ukuran keluaran', 'Tampilan', 'Ubah', 'Selesai'],
+  tr: ['Düzenleyici', 'Projeler', 'Galeri', 'Kitaplık', 'Dışa aktar', 'Tema', 'Site', 'Biçim', 'Tür', 'Platform', 'Sohbet', 'YZ sohbet', 'E-posta', 'Ekranlar', 'Yorumlar', 'Hikâye', 'Gönderi', 'Gelen kutusu', 'Etkinlik', 'Akış', 'Profil', 'Kişi', 'Mesajlar', 'Görünüm', 'Ayarlar', 'Özel', 'Grup', 'Metin', 'Fotoğraf', 'Çıkartma', 'Daha fazla', 'Oynat', 'Sonucu göster', 'Baştan başlat', 'Tam ekran', 'Zamanlama', 'Ses', 'Önizleme', 'Video', 'Diğer platformlar', 'Daha az göster', 'Dil', 'Sıfırdan başla', 'Doğrulanmış rozet', 'Karakter olarak kaydet', 'Fotoğrafın', 'Okunmamış mesajlar', 'Yazma hızı', 'Yazmadan önce bekleme', 'Ses', 'Tuş sesleri', 'Gönderme sesi', 'Alma sesi', 'Ekran şekli', 'Çıktı boyutu', 'Görünüm', 'Düzenle', 'Bitti'],
+  'zh-CN': ['编辑器', '项目', '图库', '素材库', '导出', '主题', '网站', '格式', '类型', '平台', '聊天', 'AI 聊天', '邮件', '屏幕', '评论', '快拍', '帖子', '收件箱', '动态', '信息流', '个人主页', '联系人', '消息', '显示', '设置', '私聊', '群聊', '文字', '照片', '贴纸', '更多', '播放', '显示最终效果', '从头开始', '全屏', '节奏', '音频', '预览', '视频', '更多平台', '收起', '语言', '重新开始', '认证徽章', '保存为角色', '你的头像', '未读消息', '打字速度', '打字前停顿', '声音', '打字声', '发送音效', '接收音效', '屏幕形状', '输出尺寸', '外观', '编辑', '完成'],
+  vi: ['Trình sửa', 'Dự án', 'Thư viện ảnh', 'Thư viện', 'Xuất', 'Giao diện', 'Trang', 'Định dạng', 'Loại', 'Nền tảng', 'Trò chuyện', 'Chat AI', 'Email', 'Màn hình', 'Bình luận', 'Tin', 'Bài đăng', 'Hộp thư', 'Hoạt động', 'Bảng tin', 'Hồ sơ', 'Liên hệ', 'Tin nhắn', 'Hiển thị', 'Cài đặt', 'Riêng tư', 'Nhóm', 'Văn bản', 'Ảnh', 'Nhãn dán', 'Thêm', 'Phát', 'Xem kết quả', 'Phát lại từ đầu', 'Toàn màn hình', 'Thời gian', 'Âm thanh', 'Xem trước', 'Video', 'Thêm nền tảng', 'Thu gọn', 'Ngôn ngữ', 'Bắt đầu lại', 'Huy hiệu xác minh', 'Lưu thành nhân vật', 'Ảnh của bạn', 'Tin chưa đọc', 'Tốc độ gõ', 'Dừng trước khi gõ', 'Âm thanh', 'Tiếng gõ phím', 'Âm gửi', 'Âm nhận', 'Hình dạng màn hình', 'Kích thước xuất', 'Giao diện', 'Sửa', 'Xong'],
+};
+let uiLang = (() => { try { return localStorage.getItem('cs_lang') || 'en'; } catch { return 'en'; } })();
+const i18nOrig = new WeakMap();
+function i18n(el) {
+  if (!el) return;
+  const map = I18N[uiLang];
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (n.parentElement?.closest('canvas,textarea,script,style,.ap-docs')) continue;
+    const en = i18nOrig.has(n) ? i18nOrig.get(n) : n.nodeValue;
+    const k = en.trim(); if (!k) continue;
+    const idx = I18N_KEYS.indexOf(k);
+    if (idx < 0) continue;
+    i18nOrig.set(n, en);
+    const out = map ? en.replace(k, map[idx]) : en;
+    if (n.nodeValue !== out) n.nodeValue = out;
+  }
+}
+function setLang(l) {
+  uiLang = l; try { localStorage.setItem('cs_lang', l); } catch {}
+  document.documentElement.lang = l === 'en' ? 'en' : l;
+  i18n(root);
+}
+
+const DPR = Math.min(2, window.devicePixelRatio || 1) * 1.25;
+root.innerHTML = APP ? appShell() : `
+<div class="st">
+  <div class="st-side">
+    <div class="st-plat" role="group" aria-label="App style">${[...CORE_CHAT, ...POST, ...COMMENTS].map((p) => `<button type="button" data-plat="${p}">${LABELS[p]}</button>`).join('')}</div>
+    <div class="st-tabs" role="tablist"></div>
+    <div class="st-body"></div>
+  </div>
+  <div class="st-main">
+    <div class="st-stage"><canvas class="st-canvas" role="img" aria-label="Live mockup preview"></canvas></div>
+    <div class="st-bar">
+      <label class="st-scale">Size <select data-ui="scale"><option value="2">2× HD</option><option value="3" selected>3× Full HD</option><option value="4">4× Ultra</option><option value="1">1×</option></select></label>
+      <button type="button" class="btn btn-primary" data-act="png">⬇ Download PNG</button>
+      <button type="button" class="btn" data-act="copy">Copy</button>
+      <button type="button" class="btn st-chat-only" data-act="play">▶ Play</button>
+    </div>
+    <p class="st-note">Rendered on your device — nothing is uploaded. Not affiliated with any app shown.</p>
+  </div>
+</div><div class="st-toast" role="status" aria-live="polite"></div>`;
+const $ = (q) => root.querySelector(q);
+const canvas = $('.st-canvas'), body = $('.st-body'), tabsEl = $('.st-tabs');
+let toastT;
+function toast(msg) { const t = root.querySelector('.st-toast'); if (!t) return; t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+
+let pending = false, saveT;
+function schedule() {
+  if (pending) return; pending = true;
+  requestAnimationFrame(() => { pending = false; if (!ui.playing) { preview(); if (APP) appAfterRender(); } });
+  clearTimeout(saveT); saveT = setTimeout(persist, 450);
+  if (APP && !restoring && hist.length) { const u = root.querySelector('[data-act="undo"]'); if (u) u.disabled = false; }
+}
+function persist() {
+  if (!APP) { LS.set('cs_state_v1', st); return; }
+  docs[active].state = st;
+  commitHistory(); updateUndo();
+  LS.set('cs_docs', docs); LS.set('cs_docs_active', active);
+}
+function preview(f = {}) {
+  const { w, h, social } = renderTo(canvas, st, DPR, { long: st.longShot && !isPost(st), ...f });
+  canvas.classList.toggle('is-post', isPost(st) || !!st.show?.messagesOnly);
+  canvas.classList.toggle('is-social', !!social);
+  if (APP) {
+    const stage = root.querySelector('.ap-stage');
+    const cs = getComputedStyle(stage);
+    const availH = Math.max(320, stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
+    const availW = Math.max(240, stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+    const k = Math.min(1.6, availW / w, (f.long || st.longShot) && !social ? 10 : availH / h);
+    canvas.style.width = `${Math.round(w * k)}px`; canvas.style.maxWidth = '';
+  } else { canvas.style.width = `${w}px`; canvas.style.maxWidth = '100%'; }
+}
+/* undo / redo history (app) */
+let hist = [], hidx = -1, restoring = false;
+function commitHistory() {
+  if (restoring) { restoring = false; return; }
+  const json = JSON.stringify(st);
+  if (hist[hidx]?.json === json) return;
+  hist = hist.slice(0, hidx + 1); hist.push({ json, at: Date.now() });
+  if (hist.length > 60) hist.shift();
+  hidx = hist.length - 1;
+}
+function restoreHistory(i) {
+  if (i < 0 || i >= hist.length) return;
+  hidx = i; restoring = true; st = JSON.parse(hist[i].json); docs[active].state = st; renderAll();
+}
+
+/* field helpers */
+const fT = (k, label, v, ph = '', cls = '') => `<label class="f ${cls}"><span>${label}</span><input type="text" data-k="${k}" value="${esc(v)}" placeholder="${esc(ph)}"></label>`;
+const fA = (k, label, v, ph = '') => `<label class="f"><span>${label}</span><textarea data-k="${k}" rows="3" placeholder="${esc(ph)}">${esc(v)}</textarea></label>`;
+const fC = (k, label, v, rebuild = false) => `<label class="f f-check"><input type="checkbox" data-k="${k}" ${v ? 'checked' : ''} ${rebuild ? 'data-rebuild' : ''}><span>${label}</span></label>`;
+const fS = (k, label, v, opts, rebuild = false) => `<label class="f"><span>${label}</span><select data-k="${k}" ${rebuild ? 'data-rebuild' : ''}>${opts.map(([o, l]) => `<option value="${o}" ${String(v) === String(o) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+const fF = (attr, label, src, clearKey) => fImg(clearKey, label, src, { attr, round: /avatar/i.test(attr), clear: clearKey ? clearKey : false });
+const getP = (o, k) => k.split('.').reduce((a, b) => a?.[b], o);
+function setP(o, k, v) { const ks = k.split('.'); const last = ks.pop(); ks.reduce((a, b) => a[b], o)[last] = v; }
+
+function tabsFor() { return isPost(st) ? ['Post', 'Library'] : ['Chat', 'Style', 'Video', 'Library', 'Script']; }
+function renderAll() {
+  if (APP) { appRenderAll(); schedule(); return; }
+  root.querySelectorAll('[data-plat]').forEach((b) => b.classList.toggle('on', b.dataset.plat === st.platform));
+  if (!tabsFor().includes(ui.tab)) ui.tab = tabsFor()[0];
+  tabsEl.innerHTML = tabsFor().map((t) => `<button type="button" role="tab" aria-selected="${t === ui.tab}" data-tab="${t}" class="${t === ui.tab ? 'on' : ''}">${t}</button>`).join('');
+  root.querySelectorAll('.st-chat-only').forEach((e) => (e.hidden = isPost(st)));
+  renderBody(); schedule();
+}
+function renderBody() {
+  const scroll = body.scrollTop;
+  if (APP) { body.innerHTML = appPanel(); body.scrollTop = scroll; return; }
+  body.innerHTML = ({ Chat: panelChat, Style: panelStyle, Video: panelVideo, Library: panelLibrary, Script: panelScript, Post: panelPost }[ui.tab])() + (ui.tab === 'Post' ? `<div class="sec pv-ctl"><h4>Output size</h4>${previewControls(false)}</div>` : '');
+  body.scrollTop = scroll;
+}
+
+function msgRow(m, i) {
+  const isDate = m.type === 'date';
+  const ppl = st.group && m.from !== 'me' && !isDate ? `<select data-mk="pid" aria-label="Sender">${st.people.map((p) => `<option value="${p.id}" ${p.id === m.pid ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : '';
+  let b = '';
+  if (m.type === 'text') b = `<textarea data-mk="text" rows="2" placeholder="Message" aria-label="Message text">${esc(m.text)}</textarea>`;
+  else if (m.type === 'image') b = `${fImg(`messages.${i}.img`, 'Photo', m.img, { attr: `data-mfile="${i}"` })}<textarea data-mk="text" rows="1" placeholder="Caption (optional)">${esc(m.text)}</textarea>`;
+  else if (m.type === 'sticker') {
+    const lib = LS.get('cs_stickers', []);
+    b = `${fImg(`messages.${i}.img`, 'Sticker image', m.img, { attr: `data-mfile="${i}" data-sticker="1"`, hint: 'Transparent PNGs look best · drop or paste here' })}<input type="text" data-mk="text" value="${esc(m.text)}" placeholder="…or type an emoji, e.g. 🥹">${lib.length ? `<div class="chips">${lib.map((src, k) => `<button type="button" class="chip-img" data-act="use-sticker" data-k="${k}" title="Use saved sticker"><img src="${src}" alt=""></button>`).join('')}</div>` : ''}`;
+  } else if (m.type === 'voice') b = `<label class="f f-inline"><span>Duration</span><input type="text" data-mk="dur" value="${esc(m.dur)}" placeholder="0:12"></label>`;
+  else if (m.type === 'call') b = `<div class="row2"><select data-mk="call" aria-label="Call type">${Object.entries(CALLS).map(([k, l]) => `<option value="${k}" ${m.call === k ? 'selected' : ''}>${l}</option>`).join('')}</select><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Subtitle, e.g. 12 min"></div>`;
+  else b = `<input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Today" aria-label="Date text">`;
+  const extra = isDate ? '' : `<div class="mr-extra">
+    <input type="text" data-mk="time" value="${esc(m.time)}" placeholder="Time" title="Time" aria-label="Time">
+    ${m.from === 'me' ? `<select data-mk="status" title="Receipt" aria-label="Receipt">${[['sent', 'Sent'], ['delivered', 'Delivered'], ['read', 'Read / Seen']].map(([k, l]) => `<option value="${k}" ${m.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}
+    <input type="text" data-mk="reaction" value="${esc(m.reaction)}" placeholder="React 😂" title="Reaction emoji" aria-label="Reaction">
+    <input type="text" data-mk="delay" value="${esc(m.delay)}" placeholder="Delay s" title="Video: seconds before this message appears" aria-label="Video delay">
+  </div>
+  <div class="mr-extra mr-extra2">
+    <label class="mr-chk"><input type="checkbox" data-mk="edited" ${m.edited ? 'checked' : ''}> Edited</label>
+    <label class="mr-chk"><input type="checkbox" data-mk="hideTime" ${m.hideTime ? 'checked' : ''}> Hide time</label>
+    ${m.type === 'image' ? `<label class="mr-chk"><input type="checkbox" data-mk="viewOnce" ${m.viewOnce ? 'checked' : ''}> View once</label>` : ''}
+    <select data-mk="replyTo" aria-label="Reply to"><option value="">Not a reply</option>${st.messages.filter((x) => x.id !== m.id && x.type !== 'date').map((x) => { const q = quoteOf(st, x.id); return `<option value="${x.id}" ${m.replyTo === x.id ? 'selected' : ''}>↩ ${esc(q.name)}: ${esc(q.snip.slice(0, 28))}</option>`; }).join('')}</select>
+  </div>`;
+  return `<div class="mr ${m.from === 'me' && !isDate ? 'mr-me' : ''} ${isDate ? 'mr-date' : ''}" data-mi="${i}">
+    <div class="mr-top">
+      ${isDate ? '<span class="mr-tag">Date line</span>' : `<select data-mk="from" data-rebuild aria-label="Side"><option value="them" ${m.from !== 'me' ? 'selected' : ''}>Them</option><option value="me" ${m.from === 'me' ? 'selected' : ''}>Me</option></select>`}
+      ${ppl}
+      <select data-mk="type" data-rebuild aria-label="Message type">${TYPES.map(([k, l]) => `<option value="${k}" ${m.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <span class="mr-act"><button type="button" data-act="up" title="Move up" aria-label="Move up">↑</button><button type="button" data-act="down" title="Move down" aria-label="Move down">↓</button><button type="button" data-act="dup" title="Duplicate" aria-label="Duplicate">⧉</button><button type="button" data-act="del" title="Delete" aria-label="Delete">✕</button></span>
+    </div>${b}${extra}</div>`;
+}
+function panelChat() {
+  const people = st.group ? `<div class="sec"><h4>Members</h4>${st.people.map((p, i) => `<div class="person" data-pi="${i}">
+      <input type="color" data-pk="color" value="${esc(p.color)}" aria-label="Colour">
+      <input type="text" data-pk="name" value="${esc(p.name)}" aria-label="Member name">
+      <label class="mini-file ${p.avatar ? 'has' : ''}" title="Upload avatar (or drop an image)" data-updrop data-upwrap>${p.avatar ? `<img src="${p.avatar}" alt="">` : ICONS.camera}<i class="up-badge">${p.avatar ? ICONS.pencil : ICONS.plus}</i><input type="file" accept="image/*" data-pfile="${i}" hidden></label>
+      ${st.people.length > 1 ? `<button type="button" class="link" data-act="del-person">✕</button>` : ''}</div>`).join('')}
+      <button type="button" class="btn btn-sm" data-act="add-person">+ Add member</button></div>` : '';
+  return `<div class="sec">
+    <h4>${st.group ? 'Group' : 'Contact'}</h4>
+    <div class="row2">${fT('title', st.group ? 'Group name' : 'Name', st.title)}${fT('subtitle', 'Status line', st.subtitle, st.group ? 'Auto: member names' : 'online / Active now / last seen…')}</div>
+    ${fF('data-file="avatar"', 'Profile photo', st.avatar, 'avatar')}
+    <div class="row2">${fC('group', 'Group chat', st.group, true)}${fT('meName', 'Your name', st.meName, 'You')}</div>
+  </div>${people}
+  <div class="sec"><h4>Messages <small>(${st.messages.length})</small></h4>
+    <div class="msgs">${st.messages.map(msgRow).join('')}</div>
+    <div class="add-row"><button type="button" class="btn btn-sm" data-act="add" data-from="them">+ Them</button><button type="button" class="btn btn-sm btn-me" data-act="add" data-from="me">+ Me</button><button type="button" class="btn btn-sm" data-act="add-date">+ Date line</button><button type="button" class="link danger" data-act="clear-msgs">Clear all</button></div>
+  </div>`;
+}
+function panelStyle() {
+  return `<div class="sec"><h4>Look</h4>
+    ${fC('dark', 'Dark mode', st.dark)}
+    ${fC('longShot', 'Long screenshot (whole conversation in one image)', st.longShot)}
+    ${fF('data-file="wallpaper"', 'Chat wallpaper', st.wallpaper, 'wallpaper')}
+    ${fF('data-file="meAvatar"', 'Your avatar (Discord & groups)', st.meAvatar, 'meAvatar')}
+  </div>
+  <div class="sec pv-ctl"><h4>Preview & output</h4>${previewControls(false)}</div>
+  <div class="sec"><h4>Date, clock & phone status</h4>${phoneSettings()}</div>
+  <div class="sec"><h4>Tips</h4><ul class="tips"><li>Messages made only of 1–3 emoji render large, without a bubble.</li><li>Arabic, Hebrew and Persian text renders right-to-left automatically.</li><li>Switch app style at the top — your conversation is kept.</li></ul></div>`;
+}
+function panelVideo() {
+  const mime = pickMime();
+  const [vw, vh] = videoDims(st);
+  return `<div class="sec"><h4>Chat video</h4>
+    <div class="row2">${fS('video.format', 'Format', st.video.format, [['9:16', '9:16 TikTok / Reels / Shorts'], ['4:5', '4:5 Feed'], ['1:1', '1:1 Square'], ['16:9', '16:9 YouTube'], ['phone', 'Phone screen only']], true)}
+    ${fS('video.res', 'Resolution', st.video.res, [['720', '720p'], ['1080', '1080p (Full HD)'], ['1440', '1440p (2K)'], ['2160', '2160p (4K)']], true)}</div>
+    <div class="row2">${fS('video.fps', 'Frame rate', st.video.fps, [['30', '30 FPS'], ['60', '60 FPS']])}
+    ${fS('video.speed', 'Speed', st.video.speed, [['0.5', '0.5× slow'], ['0.75', '0.75×'], ['1', '1× normal'], ['1.5', '1.5×'], ['2', '2× fast']])}</div>
+    ${fC('video.typing', 'Show typing indicator before their messages', st.video.typing)}
+    ${fC('video.typeMine', 'Type out my messages in the input bar', st.video.typeMine)}
+    <label class="f f-inline"><span>Background</span><input type="color" data-k="video.bg" value="${esc(st.video.bg)}"></label>
+    <p class="hint">Output ${vw}×${vh}. Length ≈ ${Math.round(timeline(st).total / 1000)} s. Set “Delay s” on any message for dramatic pauses.</p>
+    <div class="add-row"><button type="button" class="btn" data-act="play">${ui.playing ? '■ Stop' : '▶ Preview'}</button><button type="button" class="btn btn-primary" data-act="video" ${mime ? '' : 'disabled'}>⬇ Export video</button></div>
+    <div class="progress" hidden><div></div></div><p class="hint vstatus">${mime ? `Exports as ${mime.startsWith('video/mp4') ? 'MP4' : 'WebM'} — free, no watermark.` : 'Your browser can\'t record video. Try Chrome, Edge or Safari.'}</p>
+  </div>`;
+}
+function panelLibrary() {
+  const chars = LS.get('cs_chars', []), stickers = LS.get('cs_stickers', []), projects = LS.get('cs_projects', []);
+  return `<div class="sec"><h4>Characters</h4>
+    <p class="hint">Save the current contact (name, status, photo) and reuse it in any chat.</p>
+    <div class="chips">${chars.map((c, k) => `<span class="chip"><button type="button" data-act="char-apply" data-k="${k}">${c.avatar ? `<img src="${c.avatar}" alt="">` : ''}${esc(c.name)}</button><button type="button" class="x" data-act="char-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">No characters yet.</span>'}</div>
+    <button type="button" class="btn btn-sm" data-act="char-save">+ Save current contact</button></div>
+  <div class="sec"><h4>Stickers</h4>
+    <div class="chips">${stickers.map((src, k) => `<span class="chip chip-st"><button type="button" data-act="sticker-add" data-k="${k}" title="Add as message"><img src="${src}" alt=""></button><button type="button" class="x" data-act="sticker-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">Upload PNG stickers to reuse them.</span>'}</div>
+    ${fF('data-stickerlib="1"', 'Upload sticker', false)}</div>
+  <div class="sec"><h4>Projects</h4>
+    <div class="row2"><label class="f"><span>Project name</span><input type="text" data-ui="pname" placeholder="Episode 1"></label><button type="button" class="btn btn-sm self-end" data-act="proj-save">Save project</button></div>
+    <ul class="projects">${projects.map((p, k) => `<li><strong>${esc(p.name)}</strong><small>${LABELS[p.state.platform] || ''} · ${new Date(p.saved).toLocaleDateString()}</small><span><button type="button" class="link" data-act="proj-load" data-k="${k}">Open</button><button type="button" class="link" data-act="proj-json" data-k="${k}">JSON</button><button type="button" class="link danger" data-act="proj-del" data-k="${k}">Delete</button></span></li>`).join('') || '<li class="hint">No saved projects.</li>'}</ul>
+    <div class="add-row">${projects.length ? '<button type="button" class="btn btn-sm btn-primary" data-act="zip-all">⬇ All projects as PNG ZIP</button>' : ''}<label class="btn btn-sm">Import JSON<input type="file" accept="application/json,.json" data-import="1" hidden></label><button type="button" class="btn btn-sm" data-act="cur-json">Export current JSON</button></div>
+  </div>`;
+}
+function panelScript() {
+  return `<div class="sec"><h4>Script assistant</h4>
+    <p class="hint">Generates a starter story using your contact name. Replaces the current messages.</p>
+    <div class="row2">${fS('_genre', 'Genre', ui.genre || 'funny', Object.keys(SCRIPTS).map((g) => [g, g[0].toUpperCase() + g.slice(1)]))}<button type="button" class="btn btn-sm btn-primary self-end" data-act="gen">✨ Generate story</button></div>
+  </div>
+  <div class="sec"><h4>Import from text</h4>
+    <p class="hint">One message per line: <code>Name: message</code>. Use <code>Me:</code> (or your name) for your side, <code>--- Today</code> for a date line. Several names → group chat.</p>
+    <textarea data-ui="import" rows="8" placeholder="Alex: did you see that?&#10;Me: see what&#10;Alex: LOOK OUTSIDE"></textarea>
+    <button type="button" class="btn btn-sm btn-primary" data-act="import">Convert to chat</button></div>`;
+}
+function commentCard(c, path, reply) {
+  const p = st.platform, x = p === 'xreplies', yt = p === 'ytcomments';
+  const acts = `<span class="mr-act"><button type="button" data-act="c-up" title="Move up" aria-label="Move up">↑</button><button type="button" data-act="c-down" title="Move down" aria-label="Move down">↓</button><button type="button" data-act="c-dup" title="Duplicate" aria-label="Duplicate">⧉</button><button type="button" data-act="c-del" title="Delete" aria-label="Delete">✕</button></span>`;
+  return `<div class="cm ${reply ? 'cm-reply' : ''}" data-cpath="${path}">
+    <div class="cm-head"><b>${reply ? '↳ Reply' : 'Comment'}</b>${acts}</div>
+    <div class="row2">${fT(path + '.name', x ? 'Display name' : 'Username', c.name)}${x ? fT(path + '.handle', 'Handle', c.handle) : fT(path + '.time', 'Time', c.time)}</div>
+    ${fA(path + '.text', 'Text', c.text)}
+    <div class="row2">${fT(path + '.likes', 'Likes', c.likes)}${x ? fT(path + '.time', 'Time', c.time) : fF(`data-file="${path}.avatar"`, 'Photo', c.avatar, path + '.avatar')}</div>
+    ${x ? fF(`data-file="${path}.avatar"`, 'Photo', c.avatar, path + '.avatar') : ''}
+    <div class="chk-row">${fC(path + '.verified', 'Verified', c.verified)}${fC(path + '.liked', 'Liked', c.liked)}${x ? '' : fC(path + '.creator', 'Creator', c.creator)}${!reply && !x ? fC(path + '.pinned', 'Pinned', c.pinned) : ''}${yt || p === 'ttcomments' ? fC(path + '.hearted', 'Creator ♥', c.hearted) : ''}</div>
+    ${reply ? '' : `<div class="row2">${fT(path + '.more', x ? 'Hidden replies' : 'More replies (count)', c.more, '0')}<div class="f"><span>&nbsp;</span><button type="button" class="btn btn-sm" data-act="c-reply">+ Add reply</button></div></div>`}
+  </div>${(c.replies || []).map((r, ri) => commentCard(r, `${path}.replies.${ri}`, true)).join('')}`;
+}
+function panelComments() {
+  const C = st.comments, x = st.platform === 'xreplies' || st.platform === 'threadsreplies';
+  return `<div class="sec"><h4>${LABELS[st.platform]}</h4>${st.platform === 'ttreply' ? `${fImg('comments.image', 'Video background', C.image, { hint: 'The first comment becomes the reply sticker' })}${fT('comments.caption', 'Caption', C.caption || '', 'Replying to @user 💬')}` : ''}
+    <div class="row2">${fT('comments.owner', x ? 'Replying to (handle)' : 'Post owner (creator)', C.owner)}${x ? '' : fT('comments.total', 'Total comments', C.total)}</div>
+    ${fC('dark', 'Dark mode', st.dark)}
+  </div>
+  <div class="sec"><h4>Comments <span class="pill">${C.list.length}</span></h4>
+    <div class="cms">${C.list.map((c, ci) => commentCard(c, `comments.list.${ci}`, false)).join('')}</div>
+    <button type="button" class="btn btn-sm btn-primary" data-act="c-add">+ Add comment</button>
+    <p class="hint">Tick <b>Creator</b> to mark the post owner. Leave likes blank to hide the count. Use the PNG export for a crisp screenshot.</p>
+  </div>`;
+}
+function commentAct(act, b) {
+  const path = b.closest('[data-cpath]')?.dataset.cpath;
+  const C = st.comments;
+  if (act === 'c-add') { C.list.push(mkComment({ name: 'new.user', handle: 'newuser', text: '', time: 'now', likes: '' })); renderBody(); body.querySelector('.cms > .cm:last-of-type textarea')?.focus(); return true; }
+  if (!path) return false;
+  const ks = path.split('.'), idx = +ks.pop(), arr = getP(st, ks.join('.'));
+  switch (act) {
+    case 'c-up': if (idx > 0) [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]]; break;
+    case 'c-down': if (idx < arr.length - 1) [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]]; break;
+    case 'c-dup': arr.splice(idx + 1, 0, JSON.parse(JSON.stringify({ ...arr[idx], id: uid() }))); break;
+    case 'c-del': arr.splice(idx, 1); break;
+    case 'c-reply': (arr[idx].replies ||= []).push(mkComment({ name: C.owner, handle: C.owner, text: '', time: 'now', likes: '', creator: st.platform !== 'xreplies' })); break;
+    default: return false;
+  }
+  renderBody(); return true;
+}
+function panelPost() {
+  if (isComments(st)) return panelComments();
+  const xe = XED[XALIAS[st.platform] || st.platform]; if (xe) return xe();
+  const P = st.post, ig = st.platform === 'igpost';
+  const imgs = ig ? postImgs('Images (several = carousel)') : fGal('post.images', P.images, 'Image (optional)', { attr: 'data-postimgs="1"', max: 1 });
+  if (ig) return `<div class="sec"><h4>Instagram post</h4>
+    <div class="row2">${fT('post.handle', 'Username', P.handle)}${fC('post.verified', 'Verified badge', P.verified)}</div>
+    ${fF('data-file="post.avatar"', 'Profile photo', P.avatar, 'post.avatar')}
+    <div class="row2">${fT('post.location', 'Location', P.location)}${fT('post.partner', 'Paid partnership with', P.partner, 'brand (optional)')}</div>
+    ${imgs}
+    ${fS('post.ratio', 'Shape', P.ratio, [['1:1', 'Square 1:1'], ['4:5', 'Portrait 4:5']])}
+    ${fA('post.caption', 'Caption', P.caption)}
+    <div class="row2">${fT('post.likes', 'Likes', P.likes)}${fT('post.likedBy', '…or “Liked by”', P.likedBy, 'username')}</div>
+    <div class="row2">${fT('post.comments', 'Comments', P.comments)}${fT('post.time', 'Time', P.time)}</div>
+    <div class="row2">${fC('post.liked', 'Liked (red heart)', P.liked)}${fC('post.saved', 'Saved', P.saved)}</div>
+    ${fC('dark', 'Dark mode', st.dark)}
+    ${(P.images || []).length > 1 ? '<button type="button" class="btn btn-sm btn-primary" data-act="slides-zip">⬇ Download all slides (ZIP)</button>' : ''}
+  </div>`;
+  return `<div class="sec"><h4>X / Twitter post</h4>
+    <div class="row2">${fT('post.name', 'Display name', P.name)}${fT('post.handle', 'Handle', P.handle)}</div>
+    ${fF('data-file="post.avatar"', 'Profile photo', P.avatar, 'post.avatar')}
+    <div class="row2">${fC('post.verified', 'Verified', P.verified)}${fS('post.badge', 'Badge colour', P.badge, [['blue', 'Blue'], ['gold', 'Gold (business)'], ['grey', 'Grey (government)']])}</div>
+    ${fA('post.text', 'Post text', P.text)}
+    ${imgs}
+    <div class="row2">${fT('post.date', 'Time · date', P.date)}${fT('post.views', 'Views', P.views)}</div>
+    <div class="row2">${fT('post.reposts', 'Reposts', P.reposts)}${fT('post.quotes', 'Quotes', P.quotes)}</div>
+    <div class="row2">${fT('post.xlikes', 'Likes', P.xlikes)}${fT('post.bookmarks', 'Bookmarks', P.bookmarks)}</div>
+    ${fC('dark', 'Dark mode', st.dark)}
+  </div>`;
+}
+
+/* ── image upload component (used for every image field) ── */
+function fImg(path, label, src, o = {}) {
+  const attr = o.attr || `data-file="${path}"`;
+  const inp = `<input type="file" accept="image/*" ${attr} hidden>`;
+  return `<div class="up ${o.round ? 'up-round' : ''} ${o.sm ? 'up-sm' : ''} ${src ? 'has' : ''}" data-updrop data-upwrap>
+    <label class="up-thumb" title="${src ? 'Replace' : 'Upload'} ${esc(label)}">${src ? `<img src="${src}" alt="">` : `<span class="up-ph">${ICONS.image}</span>`}<i class="up-badge">${src ? ICONS.pencil : ICONS.plus}</i>${inp}</label>
+    <div class="up-main"><div class="up-top"><b>${label}</b>${src && o.clear !== false ? `<button type="button" class="up-x" data-act="clear" data-key="${o.clear || path}" title="Remove image" aria-label="Remove ${esc(label)}">${ICONS.trash}</button>` : ''}</div>
+      <div class="up-acts"><label class="up-btn">${ICONS.upload}<span>${src ? 'Replace' : 'Upload'}</span>${inp}</label><span class="up-url">${ICONS.link}<input type="url" data-upurl placeholder="Paste URL" aria-label="${esc(label)} image URL"></span></div>
+      ${o.sm ? '' : `<small class="up-hint">${o.hint || 'JPG, PNG, GIF or WebP · drop or paste an image here'}</small>`}</div></div>`;
+}
+// Multi-image picker: thumbnail tiles plus an add tile.
+function fGal(path, arr, label, o = {}) {
+  arr = arr || [];
+  const attr = o.attr || `data-gal="${path}"`, full = o.max && arr.length >= o.max;
+  return `<div class="f up-gal" data-upwrap><span class="up-lbl">${label}${arr.length ? ` <em class="up-count">${arr.length}</em>` : ''}</span><div class="up-grid" data-updrop>
+    ${arr.map((src, k) => `<div class="up-tile ${o.slide != null && (o.slide | 0) === k ? 'on' : ''}"><button type="button" ${o.slide != null ? `data-act="slide" data-k="${k}" title="Show this image"` : 'tabindex="-1"'}><img src="${src}" alt=""></button><button type="button" class="up-tx" data-act="gal-del" data-path="${path}" data-k="${k}" aria-label="Remove image">${ICONS.x}</button></div>`).join('')}
+    <label class="up-add" title="${full ? 'Replace image' : 'Add images'}">${full ? ICONS.pencil : ICONS.plus}<span>${full ? 'Replace' : arr.length ? 'Add more' : 'Upload'}</span><input type="file" accept="image/*" ${o.max === 1 ? '' : 'multiple'} ${attr} hidden></label>
+  </div><span class="up-url up-url-wide">${ICONS.link}<input type="url" data-upurl placeholder="…or paste an image URL and press Enter" aria-label="${esc(label)} URL"></span>${o.hint ? `<small class="up-hint">${o.hint}</small>` : ''}</div>`;
+}
+const fColor = (k, label, v) => `<label class="f"><span>${label}</span><input type="color" data-k="${k}" value="${esc(v || '#000000')}"></label>`;
+// Generic list editor (notifications, inbox rows, AI messages…).
+function listEd(path, items, title, body, addLabel) {
+  const acts = '<span class="mr-act"><button type="button" data-act="l-up" title="Move up" aria-label="Move up">↑</button><button type="button" data-act="l-down" title="Move down" aria-label="Move down">↓</button><button type="button" data-act="l-dup" title="Duplicate" aria-label="Duplicate">⧉</button><button type="button" data-act="l-del" title="Delete" aria-label="Delete">✕</button></span>';
+  return `<div class="xl" data-lpath="${path}">${(items || []).map((it, i) => `<div class="cm xl-item" data-li="${i}"><div class="cm-head"><b>${title(it, i)}</b>${acts}</div>${body(it, `${path}.${i}`, i)}</div>`).join('')}
+    <button type="button" class="btn btn-sm btn-primary" data-act="l-add">+ ${addLabel}</button></div>`;
+}
+function listAct(act, b) {
+  const box = b.closest('[data-lpath]'); if (!box) return false;
+  const path = box.dataset.lpath, arr = getP(st, path); if (!Array.isArray(arr)) return false;
+  if (act === 'l-add') {
+    const key = path.replace(/^x\./, ''), mk = XNEW[key], it = mk ? mk() : {};
+    if (key === 'aichat.msgs') it.role = arr[arr.length - 1]?.role === 'user' ? 'ai' : 'user';
+    arr.push(it); renderBody(); return true;
+  }
+  const i = +b.closest('[data-li]')?.dataset.li; if (!(i >= 0)) return false;
+  switch (act) {
+    case 'l-up': if (i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; break;
+    case 'l-down': if (i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; break;
+    case 'l-dup': arr.splice(i + 1, 0, JSON.parse(JSON.stringify(arr[i]))); break;
+    case 'l-del': arr.splice(i, 1); break;
+    default: return false;
+  }
+  renderBody(); return true;
+}
+const darkRow = () => fC('dark', 'Dark mode', st.dark);
+const postImgs = (label, hint) => fGal('post.images', st.post.images, label, { attr: 'data-postimgs="1"', slide: st.post.slide, hint: hint || 'Several images = carousel. Click a tile to show it.' });
+const XED = {
+  homescreen() {
+    const Hs = X(st), p = 'x.homescreen';
+    return `<div class="sec"><h4>Home screen</h4>${fImg(p + '.wallpaper', 'Wallpaper', Hs.wallpaper, { hint: 'Tall photos look best · drop or paste an image' })}
+      ${fA(p + '.apps', 'Apps (comma separated)', Hs.apps)}${fT(p + '.dock', 'Dock apps (up to 4)', Hs.dock)}${fT(p + '.badges', 'Badges, e.g. Messages:3, Mail:12', Hs.badges)}</div>
+    <div class="sec"><h4>Weather widget</h4>${fC(p + '.widget', 'Show the widget', Hs.widget)}<div class="row2">${fT(p + '.city', 'City', Hs.city)}${fT(p + '.temp', 'Temperature', Hs.temp)}</div><div class="row2">${fT(p + '.cond', 'Conditions', Hs.cond)}${fT(p + '.range', 'High / low', Hs.range)}</div></div>`;
+  },
+  aichat() {
+    const A = X(st), p = 'x.aichat';
+    return `<div class="sec"><h4>AI chat</h4>
+      <div class="row2">${fT(p + '.title', 'Assistant name', A.title)}${fT(p + '.model', 'Model line (optional)', A.model)}</div>
+      ${fT(p + '.input', 'Input placeholder', A.input)}${darkRow()}
+      <p class="hint">A neutral assistant design with no real brand logo. Lines starting with “- ” become bullet points.</p></div>
+    <div class="sec"><h4>Conversation <span class="pill">${A.msgs.length}</span></h4>${listEd(p + '.msgs', A.msgs, (m) => (m.role === 'user' ? '🙋 You' : '✨ Assistant'),
+      (m, q) => `${fS(q + '.role', 'From', m.role, [['user', 'You'], ['ai', 'Assistant']], true)}${fA(q + '.text', 'Message', m.text)}${fImg(q + '.img', 'Image (optional)', m.img, { sm: true })}`, 'Add message')}</div>`;
+  },
+  email() {
+    const E = X(st), p = 'x.email';
+    return `<div class="sec"><h4>Email</h4>${fT(p + '.subject', 'Subject', E.subject)}
+      <div class="row2">${fT(p + '.name', 'Sender name', E.name)}${fT(p + '.time', 'Time', E.time)}</div>
+      ${fImg(p + '.avatar', 'Sender photo', E.avatar, { round: true })}
+      <div class="row2">${fT(p + '.to', 'To', E.to)}${fT(p + '.box', 'Mailbox', E.box)}</div>
+      ${fA(p + '.body', 'Body', E.body)}
+      ${fImg(p + '.image', 'Inline image (optional)', E.image)}
+      <div class="row2">${fT(p + '.attach', 'Attachment', E.attach, 'Blank hides it')}${fT(p + '.attachSize', 'Size', E.attachSize)}</div>
+      <div class="chk-row">${fC(p + '.starred', 'Starred', E.starred)}${darkRow()}</div></div>`;
+  },
+  lockscreen() {
+    const L = X(st), p = 'x.lockscreen';
+    return `<div class="sec"><h4>Lock screen</h4>${fImg(p + '.wallpaper', 'Wallpaper', L.wallpaper, { hint: 'Tall photos look best · drop or paste an image' })}
+      <div class="row2">${fT(p + '.time', 'Big clock', L.time)}${fT(p + '.date', 'Date line', L.date)}</div>${fC('dark', 'Dark notifications', st.dark)}</div>
+    <div class="sec"><h4>Notifications <span class="pill">${L.notifs.length}</span></h4>${listEd(p + '.notifs', L.notifs, (n) => esc(n.app || 'App'),
+      (n, q) => `<div class="row2">${fT(q + '.app', 'App name', n.app)}${fColor(q + '.color', 'Icon colour', n.color)}</div>${fImg(q + '.icon', 'App icon (optional)', n.icon, { sm: true })}
+        <div class="row2">${fT(q + '.title', 'Title', n.title)}${fT(q + '.time', 'Time', n.time)}</div>${fA(q + '.text', 'Text', n.text)}`, 'Add notification')}</div>`;
+  },
+  callscreen() {
+    const C = X(st), p = 'x.callscreen';
+    return `<div class="sec"><h4>Call screen</h4>
+      <div class="row2">${fT(p + '.name', 'Caller name', C.name)}${fS(p + '.state', 'State', C.state, [['incoming', 'Incoming call'], ['ongoing', 'In a call']], true)}</div>
+      <div class="row2">${C.state === 'ongoing' ? fT(p + '.duration', 'Call timer', C.duration) : fT(p + '.label', 'Number label', C.label, 'mobile')}</div>
+      ${fImg(p + '.avatar', 'Caller photo', C.avatar, { round: true })}
+      ${fImg(p + '.wallpaper', 'Background photo', C.wallpaper, { hint: 'Dimmed behind the buttons' })}</div>`;
+  },
+  igstory() {
+    const S = X(st), p = 'x.igstory';
+    return `<div class="sec"><h4>Story</h4>${fImg(p + '.image', 'Story photo', S.image, { hint: 'Vertical 9:16 photos fill the screen' })}
+      <div class="row2">${fT(p + '.name', 'Username', S.name)}${fT(p + '.time', 'Posted', S.time)}</div>
+      ${fImg(p + '.avatar', 'Profile photo', S.avatar, { round: true, sm: true })}
+      ${fA(p + '.text', 'Text on story', S.text)}
+      <div class="row2">${fS(p + '.textStyle', 'Text style', S.textStyle, [['pill', 'White label'], ['plain', 'Plain with shadow'], ['none', 'Hidden']])}${fT(p + '.link', 'Link sticker', S.link, 'example.com')}</div>
+      <div class="row2">${fT(p + '.segs', 'Stories in row', S.segs)}${fT(p + '.seg', 'Current story', S.seg)}</div>
+      <div class="row2">${fT(p + '.music', 'Music line', S.music, 'Artist · Song')}${fT(p + '.reply', 'Reply placeholder', S.reply)}</div>
+      ${fC(p + '.liked', 'Liked (red heart)', S.liked)}</div>`;
+  },
+  iginbox() {
+    const I = X(st), p = 'x.iginbox';
+    return `<div class="sec"><h4>Instagram inbox</h4>${fT(p + '.handle', 'Your username', I.handle)}${darkRow()}</div>
+    <div class="sec"><h4>Chats <span class="pill">${I.rows.length}</span></h4>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Chat'),
+      (r, q) => `<div class="row2">${fT(q + '.name', 'Name', r.name)}${fT(q + '.time', 'Time', r.time)}</div>${fT(q + '.text', 'Last message', r.text)}${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}
+        <div class="chk-row">${fC(q + '.unread', 'Unread', r.unread)}${fC(q + '.online', 'Online now', r.online)}</div>`, 'Add chat')}</div>`;
+  },
+  wainbox() {
+    const I = X(st), p = 'x.wainbox';
+    return `<div class="sec"><h4>WhatsApp chats list</h4>${darkRow()}</div>
+    <div class="sec"><h4>Chats <span class="pill">${I.rows.length}</span></h4>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Chat'),
+      (r, q) => `<div class="row2">${fT(q + '.name', 'Name', r.name)}${fT(q + '.time', 'Time', r.time)}</div>${fT(q + '.text', 'Last message', r.text)}${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}
+        <div class="row2">${fT(q + '.unread', 'Unread count', r.unread, 'blank = read')}${fS(q + '.status', 'Your ticks', r.status, [['', 'None'], ['sent', 'Sent'], ['delivered', 'Delivered'], ['read', 'Read (blue)']])}</div>`, 'Add chat')}</div>`;
+  },
+  igactivity() {
+    const A = X(st), p = 'x.igactivity';
+    return `<div class="sec"><h4>Activity</h4>${darkRow()}<p class="hint">Rows with the same section name are grouped under one heading.</p></div>
+    <div class="sec"><h4>Notifications <span class="pill">${A.rows.length}</span></h4>${listEd(p + '.rows', A.rows, (r) => esc(r.name || 'Row'),
+      (r, q) => `<div class="row2">${fT(q + '.name', 'Username', r.name)}${fT(q + '.sec', 'Section', r.sec, 'New / Today…')}</div>${fT(q + '.text', 'Text', r.text)}
+        <div class="row2">${fT(q + '.time', 'Time', r.time)}${fS(q + '.right', 'Right side', r.right, [['post', 'Post thumbnail'], ['follow', 'Follow button'], ['following', 'Following button'], ['none', 'Nothing']], true)}</div>
+        ${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}${r.right === 'post' ? fImg(q + '.thumb', 'Post thumbnail', r.thumb, { sm: true }) : ''}`, 'Add notification')}</div>`;
+  },
+  ttfeed() {
+    const F = X(st), p = 'x.ttfeed';
+    return `<div class="sec"><h4>Feed video</h4>${fImg(p + '.image', 'Video frame', F.image, { hint: 'A vertical 9:16 still works best' })}
+      <div class="row2">${fT(p + '.name', 'Creator name', F.name)}${fS(p + '.tab', 'Top tab', F.tab, [['foryou', 'For You'], ['following', 'Following']])}</div>
+      ${fImg(p + '.avatar', 'Creator photo', F.avatar, { round: true, sm: true })}
+      ${fA(p + '.caption', 'Caption', F.caption)}${fT(p + '.music', 'Sound', F.music)}
+      <div class="row2">${fT(p + '.likes', 'Likes', F.likes)}${fT(p + '.comments', 'Comments', F.comments)}</div>
+      <div class="row2">${fT(p + '.saves', 'Saves', F.saves)}${fT(p + '.shares', 'Shares', F.shares)}</div>
+      ${fC(p + '.liked', 'Liked (red heart)', F.liked)}</div>`;
+  },
+  igprofile() {
+    const P = X(st), p = 'x.igprofile';
+    return `<div class="sec"><h4>Profile</h4>
+      <div class="row2">${fT(p + '.handle', 'Username', P.handle)}${fT(p + '.name', 'Name', P.name)}</div>
+      ${fImg(p + '.avatar', 'Profile photo', P.avatar, { round: true })}
+      <div class="row2">${fT(p + '.category', 'Category', P.category)}${fT(p + '.link', 'Link', P.link)}</div>
+      ${fA(p + '.bio', 'Bio', P.bio)}
+      <div class="row3">${fT(p + '.posts', 'Posts', P.posts)}${fT(p + '.followers', 'Followers', P.followers)}${fT(p + '.following', 'Following', P.following)}</div>
+      <div class="chk-row">${fC(p + '.verified', 'Verified', P.verified)}${fC(p + '.own', 'Your own profile', P.own)}${P.own ? '' : fC(p + '.followed', 'Following', P.followed)}${darkRow()}</div></div>
+    <div class="sec"><h4>Posts grid</h4>${fGal(p + '.grid', P.grid, 'Grid photos', { hint: 'Photos repeat to fill the grid. Empty = soft colour tiles.' })}</div>
+    <div class="sec"><h4>Story highlights <span class="pill">${P.highlights.length}</span></h4>${listEd(p + '.highlights', P.highlights, (h) => esc(h.title || 'Highlight'),
+      (h, q) => `${fT(q + '.title', 'Title', h.title)}${fImg(q + '.img', 'Cover', h.img, { round: true, sm: true })}`, 'Add highlight')}</div>`;
+  },
+  ttpost() {
+    const P = st.post;
+    return `<div class="sec"><h4>TikTok post</h4>${postImgs('Video cover / photos')}
+      <div class="row2">${fT('post.handle', 'Creator name', P.handle)}${fT('post.music', 'Sound', P.music)}</div>
+      ${fImg('post.avatar', 'Creator photo', P.avatar, { round: true, sm: true })}
+      ${fA('post.caption', 'Caption', P.caption)}
+      <div class="row2">${fT('post.likes', 'Likes', P.likes)}${fT('post.comments', 'Comments', P.comments)}</div>
+      <div class="row2">${fT('post.saves', 'Saves', P.saves)}${fT('post.shares', 'Shares', P.shares)}</div>
+      ${fC('post.liked', 'Liked (red heart)', P.liked)}</div>`;
+  },
+  ytpost() {
+    const P = st.post;
+    return `<div class="sec"><h4>YouTube video</h4>${postImgs('Thumbnail', 'A 16:9 image fits best.')}
+      ${fA('post.title', 'Video title', P.title)}
+      <div class="row3">${fT('post.duration', 'Length', P.duration)}${fT('post.views', 'Views', P.views)}${fT('post.time', 'Posted', P.time)}</div>
+      <div class="row2">${fT('post.name', 'Channel name', P.name)}${fT('post.subs', 'Subscribers', P.subs)}</div>
+      ${fImg('post.avatar', 'Channel photo', P.avatar, { round: true, sm: true })}
+      <div class="row2">${fT('post.likes', 'Likes', P.likes)}${fT('post.comments', 'Comments', P.comments)}</div>
+      ${fT('post.topComment', 'Top comment', P.topComment)}
+      <div class="chk-row">${fC('post.verified', 'Verified', P.verified)}${fC('post.saved', 'Subscribed', P.saved)}${darkRow()}</div></div>`;
+  },
+  fbpost() {
+    const P = st.post;
+    return `<div class="sec"><h4>Facebook post</h4>
+      <div class="row2">${fT('post.name', 'Page or name', P.name)}${fT('post.time', 'Time', P.time)}</div>
+      ${fImg('post.avatar', 'Profile photo', P.avatar, { round: true })}
+      ${fA('post.text', 'Post text', P.text)}${postImgs('Photos')}
+      <div class="row3">${fT('post.reactions', 'Reactions', P.reactions)}${fT('post.comments', 'Comments', P.comments)}${fT('post.shares', 'Shares', P.shares)}</div>
+      <div class="chk-row">${fC('post.verified', 'Verified', P.verified)}${fC('post.liked', 'Liked', P.liked)}${darkRow()}</div></div>`;
+  },
+  threadspost() {
+    const P = st.post;
+    return `<div class="sec"><h4>Threads post</h4>
+      <div class="row2">${fT('post.handle', 'Username', P.handle)}${fT('post.ttime', 'Time', P.ttime)}</div>
+      ${fImg('post.avatar', 'Profile photo', P.avatar, { round: true })}
+      ${fA('post.text', 'Post text', P.text)}${postImgs('Photos')}
+      <div class="row2">${fT('post.likes', 'Likes', P.likes)}${fT('post.comments', 'Replies', P.comments)}</div>
+      <div class="row2">${fT('post.reposts', 'Reposts', P.reposts)}${fT('post.shares', 'Shares', P.shares)}</div>
+      <div class="chk-row">${fC('post.verified', 'Verified', P.verified)}${fC('post.liked', 'Liked', P.liked)}${darkRow()}</div></div>`;
+  },
+  redditpost() {
+    const P = st.post;
+    return `<div class="sec"><h4>Reddit post</h4>
+      <div class="row2">${fT('post.subreddit', 'Community', P.subreddit, 'webdev')}${fT('post.rtime', 'Time', P.rtime)}</div>
+      ${fImg('post.avatar', 'Community icon', P.avatar, { round: true, sm: true })}
+      ${fT('post.handle', 'Username', P.handle)}${fA('post.title', 'Title', P.title)}${fA('post.text', 'Body text (shown when there is no image)', P.text)}
+      ${postImgs('Image')}
+      <div class="row2">${fT('post.upvotes', 'Upvotes', P.upvotes)}${fT('post.comments', 'Comments', P.comments)}</div>
+      <div class="chk-row">${fC('post.liked', 'Upvoted', P.liked)}${darkRow()}</div></div>`;
+  },
+  lipost() {
+    const P = st.post;
+    return `<div class="sec"><h4>LinkedIn post</h4>
+      <div class="row2">${fT('post.name', 'Name', P.name)}${fS('post.degree', 'Connection', P.degree, [['1st', '1st'], ['2nd', '2nd'], ['3rd+', '3rd+']])}</div>
+      ${fT('post.headline', 'Headline', P.headline)}
+      ${fImg('post.avatar', 'Profile photo', P.avatar, { round: true })}
+      ${fT('post.time', 'Time', P.time)}${fA('post.text', 'Post text', P.text)}${postImgs('Photos')}
+      <div class="row3">${fT('post.reactions', 'Reactions', P.reactions)}${fT('post.comments', 'Comments', P.comments)}${fT('post.reposts', 'Reposts', P.reposts)}</div>
+      <div class="chk-row">${fC('post.liked', 'Liked', P.liked)}${darkRow()}</div></div>`;
+  },
+};
+async function urlToFile(url) {
+  url = String(url || '').trim();
+  if (!/^https?:\/\//i.test(url) && !/^data:image\//i.test(url)) throw new Error('bad url');
+  toast('Loading image…');
+  const r = await fetch(url, { mode: 'cors', signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
+  if (!r.ok) throw new Error('http');
+  const b = await r.blob();
+  if (!/^image\//.test(b.type)) throw new Error('not image');
+  return new File([b], 'image', { type: b.type });
+}
+
+/* image reading with downscale */
+function readImage(file, max = 1280, png = false) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      if (file.type === 'image/gif' && file.size < 4e6 && !png) { res(fr.result); return; } // keep GIF animation frames
+      const im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, max / Math.max(im.width, im.height));
+        const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        res(c.toDataURL(png || file.type === 'image/png' || file.type === 'image/gif' ? 'image/png' : 'image/jpeg', 0.88));
+      };
+      im.onerror = rej; im.src = fr.result;
+    };
+    fr.onerror = rej; fr.readAsDataURL(file);
+  });
+}
+
+async function urlToImage(url, max = 1280) { return readImage(await urlToFile(url), max); }
+const URL_FAIL = 'Could not load that image. The site may block it — download it and use Upload instead.';
+
+/* events */
+const scaleVal = () => +(root.querySelector('[data-ui="scale"]')?.value || ui.scale || 3);
+function val(el) { if (el.type === 'checkbox') return el.checked; if (el.hasAttribute('data-num')) return +el.value; return el.value; }
+function apply(el) {
+  if (el.dataset.k) {
+    if (el.dataset.k === '_genre') { ui.genre = el.value; return; }
+    setP(st, el.dataset.k, ['video.res', 'video.fps', 'video.speed'].includes(el.dataset.k) ? +el.value : val(el));
+    if (el.dataset.k === 'convDate' && el.value) setDateChip(fmtDay(el.value));
+    const lbl = { battery: 'batv', signal: 'sigv', 'out.zoom': 'zoomv' }[el.dataset.k];
+    if (lbl) { const o = root.querySelector(`[data-ui="${lbl}"]`); if (o) o.textContent = el.value + '%'; }
+  } else if (el.dataset.mk === '_sender') {
+    const m = st.messages[+el.closest('[data-mi]').dataset.mi];
+    if (el.value === 'me') m.from = 'me'; else { m.from = 'them'; m.pid = el.value === 'them' ? st.people[0]?.id : el.value; }
+  } else if (el.dataset.mk) {
+    const i = +el.closest('[data-mi]').dataset.mi, m = st.messages[i];
+    m[el.dataset.mk] = val(el);
+    if (el.dataset.mk === 'from' && m.from !== 'me' && !st.people.some((p) => p.id === m.pid)) m.pid = st.people[0]?.id;
+  } else if (el.dataset.pk) {
+    st.people[+el.closest('[data-pi]').dataset.pi][el.dataset.pk] = el.value;
+  } else return;
+  schedule();
+}
+root.addEventListener('input', (e) => { if (e.target.type !== 'file') apply(e.target); if (APP) appInput(e.target); });
+root.addEventListener('change', async (e) => {
+  const t = e.target;
+  if (t.type === 'file') { await onFile(t); return; }
+  if (t.hasAttribute('data-upurl')) {
+    if (!t.value.trim()) return;
+    const inp = (t.closest('[data-upwrap]') || t.closest('[data-updrop]'))?.querySelector('input[type=file]');
+    try { const f = await urlToFile(t.value); if (inp) await onFile(inp, [f]); } catch { toast(URL_FAIL); }
+    return;
+  }
+  if (t.dataset.murl != null) {
+    if (!t.value.trim()) return;
+    try { st.messages[+t.dataset.murl].img = await urlToImage(t.value); renderBody(); schedule(); } catch { toast(URL_FAIL); }
+    return;
+  }
+  if (t.dataset.ui === 'wpurl') { if (!t.value.trim()) return; try { st.wallpaper = await urlToImage(t.value); renderBody(); schedule(); } catch { toast(URL_FAIL); } return; }
+  apply(t);
+  if (t.hasAttribute('data-rebuild')) renderBody();
+  if (APP && t.closest('.ap-vid') && t.type === 'range') { const sp = t.nextElementSibling; if (sp) sp.textContent = t.value + '%'; } else if (APP && t.closest('.ap-prev')) renderPrev();
+  else if (t.closest('.pv-ctl') && t.type !== 'range') renderBody();
+});
+async function onFile(t, files = [...(t.files || [])]) {
+  if (!files.length) return;
+  try {
+    if (t.dataset.import) {
+      const data = JSON.parse(await files[0].text());
+      const s = data.state || data; st = merge(s, s.platform || st.platform); toast('Project imported'); renderAll(); return;
+    }
+    if (t.dataset.file) { const small = /avatar|icon|\.img$/i.test(t.dataset.file) && !/msgs/.test(t.dataset.file); setP(st, t.dataset.file, await readImage(files[0], small ? 360 : /thumb/.test(t.dataset.file) ? 400 : 1280)); }
+    else if (t.dataset.gal) { const arr = getP(st, t.dataset.gal); for (const f of files.slice(0, 30)) arr.push(await readImage(f, 1000)); }
+    else if (t.dataset.mfile) { const m = st.messages[+t.dataset.mfile]; const sticker = !!t.dataset.sticker; m.img = await readImage(files[0], sticker ? 400 : 1280, sticker); if (sticker) { const lib = LS.get('cs_stickers', []); if (!lib.includes(m.img)) { lib.push(m.img); LS.set('cs_stickers', lib.slice(-40)); } } }
+    else if (t.dataset.composefile) { for (const file of files.slice(0, 30)) await composeFile(t, file); if (APP) afterAdd(); }
+    else if (t.dataset.pfile) st.people[+t.dataset.pfile].avatar = await readImage(files[0], 320);
+    else if (t.dataset.postimgs) { for (const f of files) st.post.images.push(await readImage(f, 1440)); if (st.platform === 'xpost') st.post.images = st.post.images.slice(-1); st.post.slide = st.post.images.length - 1; }
+    else if (t.dataset.stickerlib) { const lib = LS.get('cs_stickers', []); for (const f of files) lib.push(await readImage(f, 400, true)); LS.set('cs_stickers', lib.slice(-40)); }
+  } catch { toast('Could not read that file.'); }
+  renderBody(); schedule();
+}
+
+root.addEventListener('dragover', (e) => { const z = e.target.closest?.('[data-updrop]'); if (z && [...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); z.classList.add('drop-over'); } });
+root.addEventListener('dragleave', (e) => { const z = e.target.closest?.('[data-updrop]'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('drop-over'); });
+root.addEventListener('drop', async (e) => {
+  const z = e.target.closest?.('[data-updrop]'); if (!z || !e.dataTransfer?.files?.length) return;
+  e.preventDefault(); e.stopImmediatePropagation(); z.classList.remove('drop-over');
+  const inp = (z.closest('[data-upwrap]') || z).querySelector('input[type=file]'), files = [...e.dataTransfer.files].filter((f) => /^image\//.test(f.type));
+  if (inp && files.length) await onFile(inp, files); else toast('Drop an image file (JPG, PNG, GIF or WebP).');
+});
+root.addEventListener('paste', async (e) => {
+  const w = e.target.closest?.('[data-upwrap]'); if (!w) return;
+  const files = [...(e.clipboardData?.files || [])].filter((f) => /^image\//.test(f.type)); if (!files.length) return;
+  e.preventDefault(); await onFile(w.querySelector('input[type=file]'), files);
+});
+root.addEventListener('click', async (e) => {
+  const b = e.target.closest('button,[data-plat]'); if (!b || !root.contains(b)) return;
+  if (APP && await appClick(b)) { schedule(); return; }
+  if (b.dataset.plat) { stopPlay(); st.platform = b.dataset.plat; renderAll(); return; }
+  if (b.dataset.tab) { ui.tab = b.dataset.tab; renderAll(); return; }
+  const act = b.dataset.act; if (!act) return;
+  if (act.startsWith('c-') && commentAct(act, b)) { schedule(); return; }
+  if (act.startsWith('l-') && listAct(act, b)) { schedule(); return; }
+  if (act === 'gal-del') { const arr = getP(st, b.dataset.path); if (Array.isArray(arr)) arr.splice(+b.dataset.k, 1); if (b.dataset.path === 'post.images') st.post.slide = 0; renderBody(); schedule(); return; }
+  if (act === 'day') {
+    const d = new Date();
+    if (b.dataset.v === 'yesterday') d.setDate(d.getDate() - 1);
+    st.convDate = isoDay(d); setDateChip(b.dataset.v === 'yesterday' ? 'Yesterday' : 'Today');
+    if (b.dataset.v === 'now') {
+      const hh = d.getHours(), mm = String(d.getMinutes()).padStart(2, '0');
+      st.startTime = `${String(hh).padStart(2, '0')}:${mm}`;
+      st.clock = st.hour === '24' ? `${String(hh).padStart(2, '0')}:${mm}` : `${hh % 12 || 12}:${mm}`;
+    }
+    renderBody(); schedule(); toast(b.dataset.v === 'now' ? 'Date and start time set to now' : `Date set to ${b.dataset.v}`); return;
+  }
+  if (act === 'retime') {
+    const [h, m] = timeVal(st.startTime).split(':'); let t = `${+h}:${m}`;
+    st.messages.forEach((x) => { if (x.type !== 'date') { x.time = t; t = addMin(t, 1); } });
+    renderBody(); schedule(); toast('Message times rebuilt'); return;
+  }
+  if (act === 'setv' || act === 'zoom-step') {
+    if (act === 'setv') setP(st, b.dataset.k, b.hasAttribute('data-num') ? +b.dataset.v : b.dataset.v);
+    else st.out.zoom = clamp((+st.out.zoom || 100) + +b.dataset.d, 40, 200);
+    if (b.closest('.ap-prev')) renderPrev(); else renderBody();
+    schedule(); return;
+  }
+  const row = b.closest('[data-mi]'), i = row ? +row.dataset.mi : -1;
+  const k = +b.dataset.k;
+  const M = st.messages;
+  const lastTime = () => [...M].reverse().find((m) => m.type !== 'date')?.time || '9:41';
+  switch (act) {
+    case 'add': M.push(mkMsg({ from: b.dataset.from, pid: st.people[0]?.id, time: st.autoStep ? addMin(lastTime(), 1) : lastTime(), text: '' })); renderBody(); body.querySelector('.msgs .mr:last-child textarea')?.focus(); break;
+    case 'add-date': M.push(mkMsg({ type: 'date', text: 'Today' })); renderBody(); break;
+    case 'clear-msgs': if (confirm('Delete all messages?')) { st.messages = []; renderBody(); } break;
+    case 'up': if (i > 0) [M[i - 1], M[i]] = [M[i], M[i - 1]]; renderBody(); break;
+    case 'down': if (i < M.length - 1) [M[i + 1], M[i]] = [M[i], M[i + 1]]; renderBody(); break;
+    case 'dup': M.splice(i + 1, 0, { ...M[i], id: uid() }); renderBody(); break;
+    case 'del': M.splice(i, 1); renderBody(); break;
+    case 'clear': setP(st, b.dataset.key, ''); renderBody(); break;
+    case 'add-person': st.people.push({ id: uid(), name: `Member ${st.people.length + 1}`, avatar: '', color: COLORS[st.people.length % COLORS.length] }); renderBody(); break;
+    case 'del-person': { const pi = +b.closest('[data-pi]').dataset.pi; const id = st.people[pi].id; st.people.splice(pi, 1); M.forEach((m) => { if (m.pid === id) m.pid = st.people[0].id; }); renderBody(); break; }
+    case 'use-sticker': M[i].img = LS.get('cs_stickers', [])[k]; renderBody(); break;
+    case 'sticker-add': M.push(mkMsg({ type: 'sticker', from: 'me', img: LS.get('cs_stickers', [])[k], time: lastTime() })); toast('Sticker added to chat'); break;
+    case 'sticker-del': { const lib = LS.get('cs_stickers', []); lib.splice(k, 1); LS.set('cs_stickers', lib); renderBody(); break; }
+    case 'char-save': { const chars = LS.get('cs_chars', []); chars.push({ name: st.title, subtitle: st.subtitle, avatar: st.avatar }); if (chars.length > 100) chars.shift(); LS.set('cs_chars', chars); toast(`Saved “${st.title}”`); renderBody(); break; }
+    case 'char-apply': { const c = LS.get('cs_chars', [])[k]; if (c) { st.title = c.name; st.subtitle = c.subtitle; st.avatar = c.avatar; if (st.people[0]) { st.people[0].name = c.name; st.people[0].avatar = c.avatar; } toast(`Using “${c.name}”`); } break; }
+    case 'char-del': { const chars = LS.get('cs_chars', []); chars.splice(k, 1); LS.set('cs_chars', chars); renderBody(); break; }
+    case 'proj-save': { const name = root.querySelector('[data-ui="pname"]').value.trim() || `${LABELS[st.platform]} ${new Date().toLocaleString()}`; const pr = LS.get('cs_projects', []); pr.unshift({ id: uid(), name, saved: Date.now(), state: JSON.parse(JSON.stringify(st)) }); if (LS.set('cs_projects', pr)) toast('Project saved'); renderBody(); break; }
+    case 'proj-load': { const p = LS.get('cs_projects', [])[k]; if (p) { st = merge(p.state, p.state.platform); ui.tab = isPost(st) ? 'Post' : 'Chat'; renderAll(); toast(`Opened “${p.name}”`); } break; }
+    case 'proj-del': { const pr = LS.get('cs_projects', []); if (confirm(`Delete “${pr[k]?.name}”?`)) { pr.splice(k, 1); LS.set('cs_projects', pr); renderBody(); } break; }
+    case 'proj-json': { const p = LS.get('cs_projects', [])[k]; download(new Blob([JSON.stringify(p, null, 1)], { type: 'application/json' }), `${p.name.replace(/[^\w-]+/g, '_')}.json`); break; }
+    case 'cur-json': download(new Blob([JSON.stringify({ name: 'chatsmith', state: st }, null, 1)], { type: 'application/json' }), `${fileBase(st)}.json`); break;
+    case 'zip-all': {
+      const pr = LS.get('cs_projects', []); toast(`Rendering ${pr.length} images…`);
+      const scale = scaleVal();
+      const files = [];
+      for (const [n, p] of pr.entries()) { const s = merge(p.state, p.state.platform); files.push({ name: `${String(n + 1).padStart(2, '0')}-${p.name.replace(/[^\w-]+/g, '_')}.png`, data: await blobBytes(await toBlob(s, scale)) }); }
+      download(makeZip(files), `chatsmith-projects-${stamp()}.zip`); toast('ZIP ready'); break;
+    }
+    case 'slides-zip': {
+      const scale = scaleVal(); const files = [];
+      for (let n = 0; n < st.post.images.length; n++) { const s = { ...st, post: { ...st.post, slide: n } }; files.push({ name: `slide-${n + 1}.png`, data: await blobBytes(await toBlob(s, scale)) }); }
+      download(makeZip(files), `${fileBase(st)}-carousel.zip`); toast('Carousel ZIP ready'); break;
+    }
+    case 'slide': st.post.slide = k; break;
+    case 'post-img-del': st.post.images.splice(k, 1); st.post.slide = 0; renderBody(); break;
+    case 'gen': {
+      const list = SCRIPTS[ui.genre || 'funny']; const sc = list[Math.floor(Math.random() * list.length)];
+      let h = 21, mnt = 12;
+      if (st.group) { st.group = false; st.title = st.people[0]?.name || 'Alex'; st.subtitle = 'online'; }
+      st.messages = [mkMsg({ type: 'date', text: 'Today' }), ...sc.map(([who, text]) => { mnt += 1 + (Math.random() < 0.4 ? 1 : 0); if (mnt > 59) { mnt -= 60; h++; } return mkMsg({ from: who === 'B' ? 'me' : 'them', pid: st.people[0]?.id, text, time: `${h}:${String(mnt).padStart(2, '0')}` }); })];
+      const last = st.messages[st.messages.length - 1]; if (last.from === 'me') last.status = 'read';
+      toast('Story generated — edit anything'); ui.tab = 'Chat'; renderAll(); break;
+    }
+    case 'import': importText(root.querySelector('[data-ui="import"]').value); break;
+    case 'png': {
+      const blob = await toBlob(st, scaleVal());
+      download(blob, `${fileBase(st)}.png`); toast('PNG downloaded'); break;
+    }
+    case 'copy': {
+      try { const blob = await toBlob(st, scaleVal()); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Image copied to clipboard'); }
+      catch { toast('Copy not supported here — use Download.'); }
+      break;
+    }
+    case 'play': if (ui.playing) stopPlay(); else play(); break;
+    case 'video': exportVideo(); break;
+  }
+  schedule();
+});
+
+function importText(raw) {
+  const lines = String(raw || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) { toast('Paste some lines first'); return; }
+  const meNames = ['me', 'you', 'i', (st.meName || '').toLowerCase()];
+  const people = []; const msgs = []; let h = 9, mn = 30;
+  const tick = () => { mn += 1; if (mn > 59) { mn = 0; h++; } return `${h}:${String(mn).padStart(2, '0')}`; };
+  for (const l of lines) {
+    if (/^(-{2,}|={2,})/.test(l)) { msgs.push(mkMsg({ type: 'date', text: l.replace(/^[-=\s]+|[-=\s]+$/g, '') || 'Today' })); continue; }
+    const mm = l.match(/^([^:]{1,30}):\s*(.*)$/);
+    if (!mm) { const last = msgs[msgs.length - 1]; if (last && last.type === 'text') last.text += `\n${l}`; else msgs.push(mkMsg({ text: l, time: tick() })); continue; }
+    const name = mm[1].trim();
+    if (meNames.includes(name.toLowerCase())) { msgs.push(mkMsg({ from: 'me', text: mm[2], time: tick() })); continue; }
+    let p = people.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (!p) { const old = st.people.find((x) => x.name.toLowerCase() === name.toLowerCase()); p = { id: uid(), name, avatar: old?.avatar || '', color: old?.color || COLORS[people.length % COLORS.length] }; people.push(p); }
+    msgs.push(mkMsg({ from: 'them', pid: p.id, text: mm[2], time: tick() }));
+  }
+  if (people.length) st.people = people;
+  st.group = people.length > 1;
+  if (people.length === 1) st.title = people[0].name; else if (people.length > 1 && !st.group) st.title = 'Group chat';
+  if (st.group && /^(Alex|)$/.test(st.title)) st.title = 'Group chat';
+  if (st.group && /^(online|Active now|)$/i.test(st.subtitle)) st.subtitle = '';
+  msgs.forEach((m) => { if (m.from !== 'me' && !st.people.some((p) => p.id === m.pid)) m.pid = st.people[0]?.id; });
+  st.messages = msgs; ui.tab = 'Chat'; toast(`Imported ${msgs.length} messages`); renderAll();
+}
+
+/* sound effects — synthesised with Web Audio, so they play in preview and are mixed into exported videos */
+const SFX_PROF = { balanced: { g: 1, f: 1, w: 'sine' }, subtle: { g: 0.55, f: 0.85, w: 'sine' }, punchy: { g: 1.35, f: 1.12, w: 'triangle' } };
+function sfx(ac, dest, kind, when, vol, prof = 'balanced') {
+  const P = SFX_PROF[prof] || SFX_PROF.balanced, g = ac.createGain(); g.connect(dest);
+  const v = Math.max(0, vol) * P.g;
+  if (kind === 'click') {
+    const len = Math.floor(ac.sampleRate * 0.018), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const src = ac.createBufferSource(), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600 * P.f; bp.Q.value = 1.2;
+    src.buffer = buf; src.connect(bp); bp.connect(g); g.gain.value = 0.55 * v; src.start(when); return;
+  }
+  const notes = kind === 'sent' ? [[620, 1240, 0, 0.11]] : [[880, 880, 0, 0.09], [1318, 1318, 0.085, 0.16]];
+  for (const [f1, f2, at, dur] of notes) {
+    const o = ac.createOscillator(), og = ac.createGain(); o.type = P.w;
+    o.frequency.setValueAtTime(f1 * P.f, when + at); o.frequency.exponentialRampToValueAtTime(f2 * P.f, when + at + dur * 0.8);
+    og.gain.setValueAtTime(0.0001, when + at); og.gain.exponentialRampToValueAtTime(0.35 * v + 0.0001, when + at + 0.01); og.gain.exponentialRampToValueAtTime(0.0001, when + at + dur);
+    o.connect(og); og.connect(g); o.start(when + at); o.stop(when + at + dur + 0.02);
+  }
+}
+// Schedule every sound of the timeline from `from` ms onwards, relative to ac.currentTime.
+function scheduleSfx(ac, dest, s, tl, from = 0) {
+  const A = AU(s); if (!A.on || !(A.vol > 0)) return;
+  const m = A.vol / 100, t0 = ac.currentTime + 0.05;
+  const at = (ms) => t0 + (ms - from) / 1000;
+  for (const sg of tl.seg) {
+    const msg = s.messages[sg.i]; if (!msg || msg.type === 'date') continue;
+    if (A.click && sg.kind === 'input') { let prev = ''; for (const fr of sg.script.frames) { if (fr.text.length > prev.length && sg.start + fr.t >= from) sfx(ac, dest, 'click', at(sg.start + fr.t), m * A.clickVol / 100, A.profile); prev = fr.text; } }
+    if (sg.show < from) continue;
+    if (msg.from === 'me' && A.sent) sfx(ac, dest, 'sent', at(sg.show), m * A.sentVol / 100, A.profile);
+    if (msg.from !== 'me' && A.recv) sfx(ac, dest, 'recv', at(sg.show), m * A.recvVol / 100, A.profile);
+  }
+}
+let sfxCtx = null;
+const stopSfx = () => { try { sfxCtx?.close(); } catch {} sfxCtx = null; };
+function testSfx(kind) {
+  const A = AU(st), AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const ac = new AC(); sfx(ac, ac.destination, kind, ac.currentTime + 0.02, (A.vol / 100) * (A[kind === 'recv' ? 'recvVol' : kind === 'sent' ? 'sentVol' : 'clickVol'] / 100), A.profile);
+  if (kind === 'click') for (let k = 1; k < 6; k++) sfx(ac, ac.destination, 'click', ac.currentTime + 0.02 + k * 0.07, (A.vol / 100) * (A.clickVol / 100), A.profile);
+  setTimeout(() => ac.close(), 900);
+}
+
+/* preview playback */
+let raf = 0;
+async function play(from = 0) {
+  if (isPost(st)) return;
+  await preload(st);
+  ui.playing = true; if (ui.tab === 'Video' && !APP) renderBody();
+  root.querySelectorAll('[data-act="play"]').forEach((b) => { if (b.classList.contains('ap-playbtn')) b.innerHTML = ICONS.pause; else b.textContent = '■ Stop'; });
+  const tl = timeline(st);
+  if (from >= tl.total - 50) from = 0;
+  stopSfx(); const AC = window.AudioContext || window.webkitAudioContext; if (AC && AU(st).on) { sfxCtx = new AC(); scheduleSfx(sfxCtx, sfxCtx.destination, st, tl, from); }
+  const t0 = performance.now() - from;
+  const step = () => {
+    const t = performance.now() - t0;
+    preview(frameAt(st, tl, Math.min(t, tl.total)));
+    if (APP) appTick(Math.min(t, tl.total), tl.total);
+    if (t < tl.total && ui.playing) raf = requestAnimationFrame(step); else stopPlay(true);
+  };
+  step();
+}
+function stopPlay(ended = false) {
+  cancelAnimationFrame(raf); stopSfx();
+  if (!ui.playing) return;
+  ui.playing = false;
+  root.querySelectorAll('[data-act="play"]').forEach((b) => { if (b.classList.contains('ap-playbtn')) b.innerHTML = ICONS.play; else b.textContent = b.closest('.st-bar') ? '▶ Play' : '▶ Preview'; });
+  if (APP && !ended) return; // keep the paused frame on screen
+  preview();
+}
+async function exportVideo() {
+  if (ui.exporting) return;
+  const mime = pickMime(); if (!mime) { toast('Video recording is not supported in this browser.'); return; }
+  stopPlay(); ui.exporting = true;
+  const prog = body.querySelector('.progress'), bar = prog?.firstElementChild, status = body.querySelector('.vstatus');
+  if (prog) prog.hidden = false;
+  try {
+    await preload(st);
+    const s = JSON.parse(JSON.stringify(st));
+    const [cw, ch] = videoDims(s);
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext('2d');
+    const fps = +s.video.fps || 30;
+    const stream = cv.captureStream(fps);
+    const AC = window.AudioContext || window.webkitAudioContext; let ac = null, adest = null;
+    if (AC && AU(s).on && AU(s).vol > 0) { ac = new AC(); adest = ac.createMediaStreamDestination(); adest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr)); }
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.min(40e6, Math.round(cw * ch * fps * 0.12)) });
+    const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    const done = new Promise((r) => (rec.onstop = r));
+    const tl = timeline(s);
+    videoFrame(ctx, cw, ch, s, frameAt(s, tl, 0));
+    rec.start(250);
+    if (ac) { await ac.resume(); scheduleSfx(ac, adest, s, tl, 0); }
+    const t0 = performance.now();
+    await new Promise((res) => {
+      const step = () => {
+        const t = performance.now() - t0;
+        const f = frameAt(s, tl, Math.min(t, tl.total));
+        videoFrame(ctx, cw, ch, s, f);
+        if (ui.tab !== 'Video') { /* keep preview responsive */ }
+        if (bar) bar.style.width = `${Math.min(100, (t / tl.total) * 100)}%`;
+        if (status) status.textContent = `Recording… ${Math.round(t / 1000)} / ${Math.round(tl.total / 1000)} s (keep this tab visible)`;
+        if (t < tl.total) setTimeout(step, 1000 / fps); else res();
+      };
+      step();
+    });
+    rec.stop(); await done; try { ac?.close(); } catch {}
+    const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+    download(new Blob(chunks, { type: mime.split(';')[0] }), `${fileBase(s)}.${ext}`);
+    if (status) status.textContent = `Done — ${ext.toUpperCase()} downloaded.`;
+    toast('Video downloaded');
+  } catch (err) {
+    if (status) status.textContent = 'Export failed: ' + (err?.message || err);
+  } finally {
+    ui.exporting = false; if (prog) setTimeout(() => (prog.hidden = true), 1200);
+  }
+}
+
+/* ───────────────────────── full-screen app layout ───────────────────────── */
+function appShell() {
+  const logo = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><defs><linearGradient id="aplg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#DB2777"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#aplg)"/><path d="M8 11.5a3.5 3.5 0 0 1 3.5-3.5h9A3.5 3.5 0 0 1 24 11.5v5a3.5 3.5 0 0 1-3.5 3.5H14l-4.2 3.4c-.5.4-1.3 0-1.3-.6V20.3A3.5 3.5 0 0 1 8 17.4z" fill="#fff"/></svg>';
+  return `
+<div class="ap">
+  <nav class="ap-rail" aria-label="Studio">
+    <a class="ap-logo" href="/" title="Chatsmith home">${logo}</a>
+    ${[['editor', 'Editor'], ['projects', 'Projects'], ['gallery', 'Gallery'], ['library', 'Library'], ['export', 'Export']].map(([v, l]) => `<button type="button" class="ap-railbtn" data-view="${v}">${ICONS[v]}<span>${l}</span></button>`).join('')}
+    <span class="ap-sp"></span>
+    <button type="button" class="ap-railbtn" data-install hidden title="Install Chatsmith as an app">${ICONS.export}<span>Install</span></button>
+    <button type="button" class="ap-railbtn" data-act="lang-pop" title="App language">${ICONS.globe}<span>Language</span></button>
+    <div class="ap-lang" role="menu" aria-label="App language" hidden>${LANGS.map(([k, l]) => `<button type="button" role="menuitemradio" data-act="set-lang" data-k="${k}">${l}</button>`).join('')}</div>
+    <button type="button" class="ap-railbtn" data-act="ui-theme" title="Light / dark interface">${ICONS.moon}<span>Theme</span></button>
+    <a class="ap-railbtn" href="/" title="Back to Chatsmith">${ICONS.back}<span>Site</span></a>
+  </nav>
+  <aside class="ap-panel st-body" aria-label="Editor panel"></aside>
+  <section class="ap-main">
+    <div class="ap-docs" role="tablist" aria-label="Open documents"></div>
+    <div class="ap-stage"><canvas class="st-canvas" role="img" aria-label="Live mockup preview"></canvas></div>
+    <div class="ap-tools" role="toolbar" aria-label="Document">
+      <button type="button" data-act="doc-new" title="New document">${ICONS.file}</button>
+      <button type="button" data-act="doc-save" title="Save to Projects">${ICONS.save}</button>
+      <button type="button" data-act="share" title="Copy share link (editable copy)">${ICONS.share}</button>
+      <button type="button" data-act="share-preview" title="Share a view-only preview">${ICONS.eye}</button>
+      <button type="button" data-act="doc-fresh" title="Start fresh: clear this document">${ICONS.fresh}</button>
+      <hr>
+      <button type="button" data-act="undo" title="Undo (Ctrl+Z)">${ICONS.undo}</button>
+      <button type="button" data-act="redo" title="Redo (Ctrl+Shift+Z)">${ICONS.redo}</button>
+      <button type="button" data-act="history" title="Version history">${ICONS.history}</button>
+    </div>
+    <div class="ap-pop" hidden></div>
+    <div class="ap-prev" role="dialog" aria-label="Preview settings" hidden></div>
+    <div class="ap-prev ap-vid" role="dialog" aria-label="Video settings" hidden></div>
+    <div class="ap-play">
+      <button type="button" class="ap-playbtn" data-act="play" title="Play / pause (Space)">${ICONS.play}</button>
+      <span class="ap-time" data-ui="tcur">0:00</span>
+      <input type="range" min="0" max="1000" value="1000" step="1" data-ui="seek" aria-label="Playback position">
+      <span class="ap-time" data-ui="ttot">0:00</span>
+      <span class="ap-div"></span>
+      <button type="button" class="ap-ico" data-act="vid-pop" title="Video settings: playback, timing, audio">${ICONS.film}</button>
+      <button type="button" class="ap-ico" data-act="prev-pop" title="Preview: size, appearance, platform">${ICONS.sliders}</button>
+      <button type="button" class="ap-ico" data-act="png" title="Download PNG">${ICONS.camera}</button>
+      <button type="button" class="ap-export" data-act="export-main">${ICONS.export}<span></span></button>
+    </div>
+  </section>
+</div><div class="st-toast" role="status" aria-live="polite"></div>`;
+}
+const fmtT = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const docTitle = (d) => d.name || docName(d.state || {});
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+function scriptToMsgs(sc) {
+  let h = 21, mnt = 12;
+  const msgs = [mkMsg({ type: 'date', text: 'Today' }), ...sc.map(([who, text]) => { mnt += 1 + (hash(text) % 3 === 0 ? 1 : 0); if (mnt > 59) { mnt -= 60; h++; } return mkMsg({ from: who === 'B' ? 'me' : 'them', pid: 'p1', text, time: `${h}:${String(mnt).padStart(2, '0')}` }); })];
+  return msgs;
+}
+const TEMPLATES = () => [
+  { name: 'Starter chat', make: () => ({ messages: sampleMessages() }) },
+  { name: 'Group chat', make: () => ({ group: true, title: 'Roommates 🏠', subtitle: '', messages: groupSample() }) },
+  { name: 'Typo & pause demo', make: () => ({ messages: [mkMsg({ type: 'date', text: 'Today' }), mkMsg({ text: 'Did it work?', time: '9:40' }), mkMsg({ from: 'me', text: 'Wait [1s] it actualy→actually worked!', time: '9:41' }), mkMsg({ from: 'them', text: '🎉🎉', time: '9:41' })] }) },
+  ...Object.entries(SCRIPTS).flatMap(([g, list]) => list.map((sc, j) => ({ name: `${cap(g)}${list.length > 1 ? ' ' + (j + 1) : ''}`, make: () => ({ group: false, messages: scriptToMsgs(sc) }) }))),
+];
+
+function appRenderAll() {
+  root.querySelectorAll('.ap-railbtn[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === ui.view));
+  renderDocs();
+  root.querySelector('.ap-main').classList.toggle('is-post', isPost(st));
+  renderBody(); renderPrev();
+  if (ui.view === 'gallery') drawThumbs();
+}
+function renderDocs() {
+  root.querySelector('.ap-docs').innerHTML = docs.map((d, i) => `<div class="ap-doc ${i === active ? 'on' : ''}" role="tab" aria-selected="${i === active}"><button type="button" data-act="doc-open" data-k="${i}" title="Double-click to rename">${esc(i === active ? (d.name || docName(st)) : docTitle(d))}</button>${docs.length > 1 ? `<button type="button" class="x" data-act="doc-close" data-k="${i}" aria-label="Close document">${ICONS.x}</button>` : ''}</div>`).join('')
+    + `<button type="button" class="ap-docadd" data-act="doc-new" title="New document">${ICONS.plus}</button>`;
+}
+function appAfterRender() {
+  const lbl = root.querySelector('.ap-export span'); if (lbl) lbl.textContent = `Export “${docs[active].name || docName(st)}”`;
+  updateUndo();
+  if (isPost(st)) return;
+  const tl = timeline(st), sk = root.querySelector('[data-ui="seek"]');
+  sk.max = Math.round(tl.total); sk.value = sk.max;
+  root.querySelector('[data-ui="ttot"]').textContent = fmtT(tl.total);
+  root.querySelector('[data-ui="tcur"]').textContent = fmtT(tl.total);
+  sk.style.setProperty('--p', '100%');
+}
+function updateUndo() {
+  const u = root.querySelector('[data-act="undo"]'), r = root.querySelector('[data-act="redo"]');
+  if (u) u.disabled = hidx <= 0; if (r) r.disabled = hidx >= hist.length - 1;
+}
+function appTick(t, total) {
+  const sk = root.querySelector('[data-ui="seek"]'); sk.value = Math.round(t);
+  sk.style.setProperty('--p', `${(t / total) * 100}%`);
+  root.querySelector('[data-ui="tcur"]').textContent = fmtT(t);
+}
+function appInput(el) {
+  if (el.dataset.ui === 'seek') {
+    if (ui.playing) stopPlay();
+    const tl = timeline(st), t = +el.value;
+    preview(frameAt(st, tl, t)); appTick(t, tl.total);
+  } else if (el.dataset.ui === 'scale') ui.scale = +el.value;
+  if (el.dataset.k === 'out.zoom') { const z = root.querySelector('[data-ui="zoomv"]'); if (z) z.textContent = el.value + '%'; }
+}
+
+/* panels */
+const sec = (id, icon, title, right, inner) => `<section class="ap-sec ${ui.open[id] ? 'open' : ''}"><button type="button" class="ap-sechead" data-act="sec" data-sec="${id}" aria-expanded="${!!ui.open[id]}">${ICONS[icon] || ''}<b>${title}</b><span class="ap-secright">${right || ''}</span><i class="ap-chev">${ICONS.chev}</i></button>${ui.open[id] ? `<div class="ap-secbody">${inner()}</div>` : ''}</section>`;
+function platChips(list) {
+  const all = list.length > 9 && (ui.morePlat || list.indexOf(st.platform) >= 8);
+  const shown = list.length > 9 && !all ? list.slice(0, 8) : list;
+  return `<div class="ap-chips">${shown.map((p) => `<button type="button" data-plat="${p}" class="${st.platform === p ? 'on' : ''}"><i class="pdot pd-${p}"></i>${CHIP[p] || LABELS[p]}</button>`).join('')}</div>
+    ${list.length > 9 ? `<button type="button" class="ap-more" data-act="more-plat">${all ? 'Show less' : `More platforms <em>+${list.length - 8}</em>`}<i class="${all ? 'up' : ''}">${ICONS.chev}</i></button>` : ''}
+    <a class="ap-req" href="/about/#contact">Missing a view? <b>Request it</b> ${ICONS.share}</a>`;
+}
+function appPanel() {
+  switch (ui.view) {
+    case 'projects': return panelProjects();
+    case 'gallery': return panelGallery();
+    case 'library': return panelLib();
+    case 'export': return panelExport();
+  }
+  const post = isPost(st), mode = modeOf(st);
+  const MODES = KINDS;
+  const fmt = () => `<p class="ap-lbl">Type</p><div class="ap-types">
+      ${MODES.map(([m, l]) => `<button type="button" data-act="mode" data-k="${m}" class="${mode === m ? 'on' : ''}">${ICONS[m]}<span>${l}</span></button>`).join('')}</div>
+    <p class="ap-lbl">Platform</p>${platChips(MODES.find((x) => x[0] === mode)[2])}`;
+  let h = sec('format', 'sliders', 'Format', `<span class="pill">${KINDS.find((k) => k[0] === mode)[1]}</span>${LABELS[st.platform]}`, fmt);
+  if (post) return h + (mode === 'comments' ? sec('cmts', 'comments', 'Comments', `<span class="pill">${st.comments.list.length}</span>`, panelComments) : sec('post', ICONS[mode] ? mode : 'post', mode === 'post' ? 'Post' : KINDS.find((k) => k[0] === mode)[1], '', panelPost));
+  h += sec('contact', 'library', st.group ? 'Group info' : 'Contact info', `${esc(st.title)} <u>Edit</u>`, contactBody);
+  h += sec('messages', 'chat', 'Messages', `<span class="pill">${st.messages.length}</span>`, messagesBody);
+  if (!TH(st).flat) h += sec('display', 'gallery', 'Display', '', displayBody);
+  else h += sec('display', 'gallery', 'Display', '', () => `${fC('dark', 'Dark mode', st.dark)}${fF('data-file="wallpaper"', 'Wallpaper', st.wallpaper, 'wallpaper')}`);
+  h += sec('settings', 'sliders', 'Settings', `${esc(st.convDate ? new Date(st.convDate + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Today')} · ${esc(dispTime({ ...st, sep: ':' }, timeVal(st.startTime)))}`, settingsBody);
+  return h;
+}
+function contactBody() {
+  const people = st.group ? `<p class="ap-lbl">Members</p>${st.people.map((p, i) => `<div class="person" data-pi="${i}">
+      <input type="color" data-pk="color" value="${esc(p.color)}" aria-label="Colour">
+      <input type="text" data-pk="name" value="${esc(p.name)}" aria-label="Member name">
+      <label class="mini-file ${p.avatar ? 'has' : ''}" title="Upload avatar (or drop an image)" data-updrop data-upwrap>${p.avatar ? `<img src="${p.avatar}" alt="">` : ICONS.camera}<i class="up-badge">${p.avatar ? ICONS.pencil : ICONS.plus}</i><input type="file" accept="image/*" data-pfile="${i}" hidden></label>
+      ${st.people.length > 1 ? `<button type="button" class="link" data-act="del-person" aria-label="Remove member">✕</button>` : ''}</div>`).join('')}
+      <button type="button" class="btn btn-sm" data-act="add-person">+ Add member</button>` : '';
+  const av = (key, src, attr, cls, title) => `<label class="${cls} ${src ? 'has' : ''}" title="${title}" data-updrop data-upwrap>${src ? `<img src="${src}" alt="">` : ICONS.camera}<i class="up-badge">${src ? ICONS.pencil : ICONS.plus}</i><input type="file" accept="image/*" ${attr} hidden></label>`;
+  return `<div class="ap-seg ap-seg-full ci-seg"><button type="button" data-act="set-group" data-v="0" class="${st.group ? '' : 'on'}">${ICONS.profile} Private</button><button type="button" data-act="set-group" data-v="1" class="${st.group ? 'on' : ''}">${ICONS.library} Group</button></div>
+    <div class="ci-card">
+      ${av('avatar', st.avatar, 'data-file="avatar"', 'ci-av', 'Upload photo (or drop / paste an image)')}
+      <div class="ci-fields">
+        <div class="ci-row"><input type="text" data-k="title" value="${esc(st.title)}" placeholder="${st.group ? 'Group name' : 'Name'}" aria-label="${st.group ? 'Group name' : 'Name'}">${st.avatar ? '<button type="button" class="ci-btn" data-act="clear" data-key="avatar" title="Remove photo" aria-label="Remove photo">' + ICONS.trash + '</button>' : ''}</div>
+        <div class="ci-row"><input type="text" data-k="subtitle" value="${esc(st.subtitle)}" placeholder="${st.group ? 'Auto: member names' : 'online, last seen…'}" aria-label="Status"><button type="button" class="ci-btn" data-view="library" title="Choose a saved contact" aria-label="Choose a saved contact">${ICONS.library}</button></div>
+      </div>
+    </div>
+    <div class="ci-line">${fC('verified', 'Verified badge', st.verified)}<button type="button" class="link" data-act="char-save">Save as character</button></div>
+    ${people}
+    <div class="ci-me">${av('meAvatar', st.meAvatar, 'data-file="meAvatar"', 'mini-file', 'Upload your photo')}<input type="text" data-k="meName" value="${esc(st.meName)}" placeholder="Your name" aria-label="Your name"><small>Your photo</small></div>
+    <div class="ci-unread"><span>Unread messages <small>badge on the back button</small></span><div class="ap-step"><button type="button" data-act="unread" data-d="-1" aria-label="Decrease unread messages">${ICONS.minus}</button><input type="number" min="0" max="999" data-k="unread" data-num value="${+st.unread || 0}" aria-label="Unread messages"><button type="button" data-act="unread" data-d="1" aria-label="Increase unread messages">${ICONS.plus}</button></div></div>`;
+}
+// Inline preview of typing effects: "[1s]" pause chips and "wrong→right" typo fixes.
+function fxHtml(t) {
+  return esc(t || ' ').replace(/\[(\d+(?:\.\d+)?)s\]/g, '<span class="mc-pause">⏱ $1s</span>').replace(/(\S+)→(\S+)/g, '<s class="mc-wrong">$1</s><span class="mc-arrow">→</span><b class="mc-right">$2</b>').replace(/\n/g, '<br>');
+}
+function dayFor(i) { for (let k = i; k >= 0; k--) if (st.messages[k].type === 'date') return st.messages[k].text || 'Today'; return 'Today'; }
+function msgCard(m, i) {
+  if (m.type === 'date') return `<div class="mc-date" data-mi="${i}"><button type="button" data-act="msg-open" title="Edit date line">${ICONS.cal}<span>${esc(m.text || 'Today')}</span></button><span class="mc-dact"><button type="button" data-act="up" title="Move up" aria-label="Move up">${ICONS.up}</button><button type="button" data-act="down" title="Move down" aria-label="Move down">${ICONS.chev}</button><button type="button" data-act="del" title="Delete" aria-label="Delete">${ICONS.trash}</button></span></div>`;
+  const mine = m.from === 'me', p = person(st, m);
+  const opts = st.group ? [...st.people.map((x) => [x.id, x.name]), ['me', st.meName || 'Me']] : [['them', st.title || 'Them'], ['me', st.meName || 'Me']];
+  const cur = mine ? 'me' : st.group ? m.pid : 'them';
+  const sender = `<label class="mc-who"><i style="background:${mine ? 'var(--brand)' : esc(p.color || '#999')}"></i><select data-mk="_sender" data-rebuild aria-label="Sender">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  const q = m.replyTo ? quoteOf(st, m.replyTo) : null;
+  let body = '';
+  if (m.type === 'text') body = `<div class="mc-text" data-act="msg-open" title="Click to edit">${fxHtml(m.text)}</div>`;
+  else if (m.type === 'image') body = `<div class="mc-img">${m.img ? `<img src="${m.img}" alt="">` : `<span class="mc-noimg">${ICONS.post}No image yet</span>`}${isGif(m.img) ? '<em class="mc-gif">GIF</em>' : ''}${m.viewOnce ? `<em class="mc-once">${ICONS.eye} View once</em>` : ''}</div><input class="mc-cap" type="text" data-mk="text" value="${esc(m.text)}" placeholder="Add caption (optional)" aria-label="Caption">`;
+  else if (m.type === 'sticker') body = m.img ? `<img src="${m.img}" alt="" class="mc-st">` : `<div class="mc-emoji">${esc(m.text || '🙂')}</div>`;
+  else if (m.type === 'voice') body = `<div class="mc-voice"><b>${ICONS.play}</b><span class="mc-wave">${Array.from({ length: 14 }, (_, k) => `<i style="height:${4 + ((hash(m.id) >> k) % 13)}px"></i>`).join('')}</span><span>Voice note</span><input class="mc-dur" type="text" data-mk="dur" value="${esc(m.dur || '0:12')}" aria-label="Voice note duration" title="Duration"></div>`;
+  else body = `<div class="mc-text">📞 ${esc(CALLS[m.call] || 'Call')}${m.text ? ` · ${esc(m.text)}` : ''}</div>`;
+  const tickTitle = { sent: 'Sent', delivered: 'Delivered', read: 'Read' }[m.status] || 'Read';
+  const acts = `${mine ? `<button type="button" data-act="mc-status" class="mc-st-${m.status}" title="Receipt: ${tickTitle} (click to change)">${m.status === 'sent' ? ICONS.tick : ICONS.ticks}</button>` : ''}
+    <button type="button" data-act="mc-edited" class="${m.edited ? 'on' : ''}" title="Show the Edited label">${ICONS.pencil}<span>Edited</span></button>
+    <button type="button" data-act="mc-react" class="${m.reaction ? 'on' : ''}" title="Reaction">${m.reaction ? `<span class="mc-r">${esc(m.reaction)}</span>` : ICONS.smile}</button>
+    <button type="button" data-act="mc-reply" title="Reply to this message">${ICONS.reply}</button>
+    <button type="button" data-act="msg-open" title="More settings (time, receipt, delay…)">${ICONS.sliders}</button>
+    <button type="button" data-act="dup" title="Duplicate">${ICONS.copy}</button>
+    <button type="button" data-act="del" title="Delete">${ICONS.trash}</button>`;
+  const react = ui.reactFor === m.id ? `<div class="mc-reacts">${['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉'].map((e) => `<button type="button" data-act="set-react" data-v="${e}" class="${m.reaction === e ? 'on' : ''}">${e}</button>`).join('')}<input type="text" data-mk="reaction" value="${esc(m.reaction)}" placeholder="Any" aria-label="Custom reaction" maxlength="8"><button type="button" data-act="set-react" data-v="" title="Remove reaction">✕</button></div>` : '';
+  const side = `<div class="mc-side"><button type="button" data-act="up" title="Move up" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>${ICONS.up}</button><span class="mc-drag" draggable="true" title="Drag to reorder">${ICONS.grip}</span><button type="button" data-act="down" title="Move down" aria-label="Move down" ${i === st.messages.length - 1 ? 'disabled' : ''}>${ICONS.chev}</button></div>`;
+  return `<div class="mc ${mine ? 'me' : ''}" data-mi="${i}">${mine ? '' : side}<div class="mc-bub">
+    <div class="mc-head">${sender}<span class="mc-time ${m.hideTime ? 'off' : ''}">${ICONS.cal}<em>${esc(dayFor(i))}</em><input type="text" data-mk="time" value="${esc(m.time)}" aria-label="Message time" title="Time shown on this message"><button type="button" data-act="mc-hidetime" title="${m.hideTime ? 'Show' : 'Hide'} the time on this message" aria-label="${m.hideTime ? 'Show' : 'Hide'} time">${m.hideTime ? ICONS.eyeoff : ICONS.eye}</button></span></div>
+    ${q ? `<div class="mc-quote"><b>${esc(q.name)}</b><span>${esc(q.snip)}</span></div>` : ''}
+    ${body}<div class="mc-acts">${acts}</div>${react}</div>${mine ? side : ''}</div>`;
+}
+function serialize() {
+  return st.messages.map((m) => m.type === 'date' ? `--- ${m.text || 'Today'}` : m.type === 'text' ? `${m.from === 'me' ? 'Me' : person(st, m).name}: ${String(m.text).replace(/\n/g, ' ')}` : null).filter(Boolean).join('\n');
+}
+function composer() {
+  const sendOpts = st.group ? [...st.people.map((p) => [p.id, p.name]), ['me', st.meName || 'Me']] : [['them', st.title || 'Them'], ['me', st.meName || 'Me']];
+  if (!sendOpts.some(([v]) => v === ui.sendAs)) ui.sendAs = 'me';
+  const tabs = `<div class="ap-seg ap-seg-full"><button type="button" data-act="compose" data-k="write" class="${ui.compose === 'write' ? 'on' : ''}">✎ Write</button><button type="button" data-act="compose" data-k="bulk" class="${ui.compose === 'bulk' ? 'on' : ''}">&lt;/&gt; Bulk edit</button></div>`;
+  if (ui.compose === 'bulk') return `<div class="ap-compose">${tabs}<p class="hint">One message per line: <code>Name: text</code>, <code>Me: text</code>, <code>--- Today</code> for a date line. Applying replaces the conversation (photos, stickers and calls are not kept).</p><textarea data-ui="bulk" rows="10" spellcheck="false">${esc(serialize())}</textarea><button type="button" class="btn btn-primary btn-sm" data-act="bulk-apply">Apply</button></div>`;
+  const ct = ui.ctype;
+  let input = '';
+  if (ct === 'text') input = `<textarea data-ui="compose" rows="3" placeholder="Type message…" aria-label="New message"></textarea><div class="ap-fx"><button type="button" class="link" data-act="ins" data-k="[1s]" title="Pause while typing in the video">+ Pause</button><button type="button" class="link" data-act="ins" data-k="→" title="Animated typo fix: select the wrong word, click, then type the right one">+ Typo fix (wrong→right)</button></div><p class="hint">Enter adds the message · Ctrl/⌘ + Enter adds it as the other side · Shift + Enter for a line break</p>`;
+  else if (ct === 'image') input = `<textarea data-ui="compose" rows="2" placeholder="Add caption (optional)"></textarea>
+    <div class="ap-imgopts"><span>Image</span><button type="button" data-act="toggle-once" class="ap-once ${ui.viewOnce ? 'on' : ''}" aria-pressed="${!!ui.viewOnce}">${ICONS.eye} VIEW ONCE</button></div>
+    <div class="ap-drop up-zone" data-drop="1"><span class="upz-ic">${ICONS.upload}</span><b>Drag &amp; drop photos here</b><small>or paste with Ctrl/⌘ + V · up to 30 at once · GIFs keep their badge</small>
+    <label class="up-btn up-btn-primary">${ICONS.image}<span>Browse files</span><input type="file" accept="image/*" multiple data-composefile="image" hidden></label>
+    <label class="ap-url upz-url">${ICONS.link}<input type="url" data-ui="imgurl" placeholder="Paste image URL" aria-label="Image URL"><button type="button" class="link" data-act="img-url">Add</button></label></div>`;
+  else if (ct === 'sticker') { const lib = LS.get('cs_stickers', []); input = `${lib.length ? `<div class="chips">${lib.map((src, k) => `<button type="button" class="chip-img" data-act="compose-sticker" data-k="${k}" title="Add sticker"><img src="${src}" alt=""></button>`).join('')}</div>` : ''}<div class="ap-inline"><input type="text" data-ui="compose" placeholder="Emoji sticker, e.g. 🥹" aria-label="Emoji sticker"><button type="button" class="btn btn-sm" data-act="compose-add">Add</button><label class="up-btn">${ICONS.upload}<span>Upload</span><input type="file" accept="image/*" data-composefile="sticker" hidden></label></div>`; }
+  else input = `<div class="ap-more">${[['voice', '🎤 Voice note'], ['voice-call', '📞 Voice call'], ['video', '🎥 Video call'], ['missed-voice', '📵 Missed call'], ['declined', '⛔ Declined call'], ['date', '📅 Date line']].map(([k, l]) => `<button type="button" class="btn btn-sm" data-act="compose-type" data-k="${k}">${l}</button>`).join('')}</div>`;
+  const rq = ui.replyTo && st.messages.some((x) => x.id === ui.replyTo) ? quoteOf(st, ui.replyTo) : null;
+  if (!rq) ui.replyTo = null;
+  const rbar = rq ? `<div class="ap-replybar">${ICONS.reply}<div><b>Replying to ${esc(rq.name)}</b><span>${esc(rq.snip)}</span></div><button type="button" data-act="reply-clear" aria-label="Cancel reply">${ICONS.x}</button></div>` : '';
+  return `<div class="ap-compose">${tabs}${rbar}<div class="ap-ctypes">${[['text', 'Text'], ['image', 'Photo'], ['sticker', 'Sticker'], ['more', 'More']].map(([k, l]) => `<button type="button" data-act="ctype" data-k="${k}" class="${ct === k ? 'on' : ''}">${l}</button>`).join('')}</div>${input}
+    <div class="ap-sendas"><span>Send as</span><div class="ap-seg">${sendOpts.map(([v, l]) => `<button type="button" data-act="sendas" data-k="${esc(v)}" class="${ui.sendAs === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div></div>`;
+}
+function messagesBody() {
+  const cards = st.messages.map((m, i) => (ui.openMsg === m.id ? `<div class="ap-msgedit">${msgRow(m, i)}<button type="button" class="btn btn-sm" data-act="msg-close">Done</button></div>` : msgCard(m, i))).join('');
+  return `${composer()}<div class="ap-msgs mcs">${cards || '<p class="hint">No messages yet — write one above.</p>'}</div><div class="ap-row-end"><button type="button" class="link danger" data-act="clear-msgs">Clear all messages</button></div>`;
+}
+const toHex = (c) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : /^#[0-9a-f]{3}$/i.test(c || '') ? '#' + [...c.slice(1)].map((x) => x + x).join('') : '#000000');
+const SWATCHES = ['#0B84FE', '#8B5CF6', '#DB2777', '#DC2626', '#F59E0B', '#059669'];
+function displayBody() {
+  const base = THEMES[st.platform][st.dark ? 'dark' : 'light'], c = st.colors;
+  const group = (k, label) => `<div class="ap-cg"><div class="ap-cgh"><span>${label}</span><button type="button" data-act="color-default" data-k="${k}" class="ap-def ${c[k] ? '' : 'on'}">${ICONS.tick} Platform default</button></div>
+    <div class="ap-sw">${SWATCHES.map((col) => `<button type="button" data-act="swatch" data-k="${k}" data-v="${col}" style="background:${col}" class="${(c[k] || '').toLowerCase() === col.toLowerCase() ? 'on' : ''}" aria-label="${label} ${col}"></button>`).join('')}
+    <label class="ap-pal" title="Custom colour">${ICONS.palette}<input type="color" data-k="colors.${k}" data-rebuild value="${toHex(c[k] || base[k])}" aria-label="Custom ${label.toLowerCase()} colour"></label></div>
+    <div class="ap-txtc"><span>Text</span><input type="color" data-k="colors.${k}Text" data-rebuild value="${toHex(c[k + 'Text'] || base[k + 'Text'])}" aria-label="${label} text colour">${c[k + 'Text'] ? `<button type="button" class="link" data-act="color-reset" data-k="${k}Text">Reset text</button>` : ''}</div></div>`;
+  const flat = !!TH(st).flat;
+  return `${fC('dark', 'Dark mode', st.dark)}${flat ? '<p class="hint">Discord uses a flat layout without bubbles, so bubble colours do not apply.</p>' : group('out', 'Outgoing messages') + group('in', 'Incoming messages')}
+    <p class="ap-lbl">Wallpaper</p>${fImg('wallpaper', 'Chat wallpaper', st.wallpaper, { hint: 'Fills the chat background · drop or paste an image' })}`;
+}
+function settingsBody() {
+  return `${phoneSettings()}
+    <p class="ap-lbl">More</p>
+    ${fC('longShot', 'Long screenshot (whole conversation in one image)', st.longShot)}
+    ${fF('data-file="meAvatar"', 'Your avatar (Discord & groups)', st.meAvatar, 'meAvatar')}
+    <p class="ap-lbl">Script assistant</p>
+    <div class="row2">${fS('_genre', 'Genre', ui.genre || 'funny', Object.keys(SCRIPTS).map((g) => [g, cap(g)]))}<button type="button" class="btn btn-sm btn-primary self-end" data-act="gen">✨ Generate story</button></div>
+    <p class="hint">Emoji-only messages render large. Arabic, Hebrew and Persian render right-to-left. In text, <code>[2s]</code> adds a typing pause and <code>wrong→right</code> animates a typo fix in videos.</p>`;
+}
+/* preview / output controls (shared by the app popover and the embed Style tab) */
+const segBtns = (k, v, opts, num = false) => `<div class="ap-seg2 n${opts.length}">${opts.map(([o, l, sub, ic]) => `<button type="button" data-act="setv" data-k="${k}" data-v="${o}" ${num ? 'data-num' : ''} class="${String(v) === String(o) ? 'on' : ''}">${ic ? ICONS[ic] : ''}<b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}</div>`;
+const tog = (k, label, v, ic) => `<label class="ap-tog">${ic ? ICONS[ic] : ''}<span>${label}</span><input type="checkbox" data-k="${k}" ${v ? 'checked' : ''}><i aria-hidden="true"></i></label>`;
+const BGS = ['#E9E4F5', '#F4F4F5', '#FDE68A', '#BBF7D0', '#BFDBFE', '#FBCFE8', '#0F172A', '#111111'];
+function previewControls(withDark = true) {
+  const chat = !isPost(st), O = st.out, S = st.show;
+  let h = '';
+  if (chat) h += `<p class="ap-lbl">OS</p>${segBtns('os', st.os, [['ios', 'iOS'], ['android', 'Android']])}`;
+  if (chat || XR[st.platform]?.fixed) h += `<p class="ap-lbl">Screen shape</p>${segBtns('screen', st.screen || '916', [['916', '9:16', 'Fills video'], ['tall', 'Tall', 'iPhone 19.5:9']])}`;
+  h += `<p class="ap-lbl">Output size</p>${segBtns('out.mode', O.mode, [['device', 'Device', '', 'device'], ['social', 'Social', '', 'frame']])}`;
+  if (O.mode === 'social') {
+    h += `<p class="ap-lbl">Social size</p>${segBtns('out.size', O.size, [['9:16', 'Vertical', '9:16'], ['4:5', 'Portrait', '4:5'], ['1:1', 'Square', '1:1'], ['16:9', 'Wide', '16:9']])}
+    <div class="ap-zoomh"><span class="ap-lbl">Zoom</span><b data-ui="zoomv">${O.zoom}%</b></div>
+    <div class="ap-zoom"><button type="button" data-act="zoom-step" data-d="-5" aria-label="Zoom out">${ICONS.minus}</button><input type="range" min="40" max="200" step="1" data-k="out.zoom" data-num value="${O.zoom}" aria-label="Zoom"><button type="button" data-act="zoom-step" data-d="5" aria-label="Zoom in">${ICONS.plus}</button></div>
+    <p class="ap-lbl">Background</p><div class="ap-bgs">${BGS.map((c) => `<button type="button" data-act="setv" data-k="out.bg" data-v="${c}" style="background:${c}" class="${O.bg === c ? 'on' : ''}" aria-label="Background ${c}"></button>`).join('')}<input type="color" data-k="out.bg" value="${toHex(O.bg)}" aria-label="Custom background"></div>`;
+  }
+  h += `<p class="ap-lbl">Appearance</p><div class="ap-togs">${withDark ? tog('dark', 'Dark mode', st.dark, 'moon') : ''}`;
+  if (chat) h += tog('show.status', 'Status bar', S.status, 'signal') + tog('show.messagesOnly', 'Messages only', S.messagesOnly, 'list') + tog('show.dates', 'Conversation date', S.dates, 'cal') + tog('show.times', 'Message times', S.times, 'clock');
+  return h + '</div>';
+}
+/* date, clock and phone status settings */
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function fmtDay(iso) {
+  const now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
+  if (iso === isoDay(now)) return 'Today';
+  if (iso === isoDay(y)) return 'Yesterday';
+  const d = new Date(iso + 'T00:00');
+  if (isNaN(d)) return 'Today';
+  return d.toLocaleDateString('en-US', d.getFullYear() === now.getFullYear() ? { weekday: 'short', month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function setDateChip(text) {
+  const d = st.messages.find((m) => m.type === 'date');
+  if (d) d.text = text; else st.messages.unshift(mkMsg({ type: 'date', text }));
+  if (st.show) st.show.dates = true;
+}
+const timeVal = (t) => { const m = String(t || '').match(/^(\d{1,2})[:.h](\d{2})/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : '09:41'; };
+function phoneSettings() {
+  const quick = (k, opts) => `<div class="ap-quick">${opts.map(([v, l]) => `<button type="button" data-act="setv" data-k="${k}" data-v="${v}" data-num class="${+st[k] === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  return `<div class="row2"><label class="f"><span>Date</span><input type="date" data-k="convDate" data-rebuild value="${esc(st.convDate || isoDay(new Date()))}"></label><label class="f"><span>Start time</span><input type="time" data-k="startTime" value="${timeVal(st.startTime)}"></label></div>
+    <div class="ap-quick"><button type="button" data-act="day" data-v="today">Today</button><button type="button" data-act="day" data-v="yesterday">Yesterday</button><button type="button" data-act="day" data-v="now">Now</button></div>
+    <p class="ap-lbl">Clock format</p>${segBtns('hour', st.hour || 'auto', [['auto', 'Auto'], ['12', '12-hour'], ['24', '24-hour']])}
+    ${fS('sep', 'Timestamp separator', st.sep || ':', [[':', 'Colon: 09:41'], ['.', 'Dot: 09.41'], ['h', 'Letter: 09h41']])}
+    <p class="hint">Changes message timestamps. The phone clock stays the same.</p>
+    ${fC('autoStep', 'Auto-step message times (new messages +1 min)', st.autoStep)}
+    <button type="button" class="btn btn-sm btn-block" data-act="retime">↻ Rebuild the message timeline</button>
+    <p class="hint">Rewrites every message time from the start time, one minute apart.</p>
+    ${fT('clock', 'Status-bar clock', st.clock, '9:41')}
+    <div class="ap-rangeh"><span>Battery</span><b data-ui="batv">${st.battery}%</b></div>
+    <input type="range" class="ap-range" min="1" max="100" data-k="battery" data-num value="${st.battery}" aria-label="Battery">
+    ${quick('battery', [[100, 'Full'], [18, 'Low'], [5, 'Critical']])}
+    ${fS('network', 'Network type', st.network || 'auto', [['auto', 'Auto'], ['wifi', 'Wi-Fi'], ['5G', '5G'], ['LTE', 'LTE'], ['4G', '4G'], ['3G', '3G'], ['E', 'E (EDGE)'], ['none', 'No service']])}
+    <div class="ap-rangeh"><span>Network power</span><b data-ui="sigv">${st.signal}%</b></div>
+    <input type="range" class="ap-range" min="0" max="100" data-k="signal" data-num value="${st.signal}" aria-label="Network power">
+    ${quick('signal', [[100, 'Full'], [40, 'Weak'], [0, 'No signal']])}`;
+}
+function vidControls() {
+  const V = st.video, A = AU(st);
+  const vol = (k, label, on, v, test) => `<div class="vc-snd ${on ? '' : 'off'}"><label class="ap-tog"><span>${label}</span><input type="checkbox" data-k="video.audio.${k}" ${on ? 'checked' : ''}><i aria-hidden="true"></i></label><div class="vc-vol"><input type="range" min="0" max="100" data-k="video.audio.${k}Vol" data-num value="${v}" aria-label="${label} volume"><span>${v}%</span><button type="button" class="ap-ico" data-act="au-test" data-k="${test}" title="Preview sound" aria-label="Preview ${label}">${ICONS.play}</button></div></div>`;
+  return `<div class="vc-acts"><button type="button" class="btn btn-primary" data-act="play">${ui.playing ? 'Pause' : 'Play'}</button><button type="button" class="btn" data-act="vid-end">Show end result</button><button type="button" class="btn" data-act="vid-restart">Restart from beginning</button><button type="button" class="btn" data-act="vid-full">Full screen</button></div>
+    <p class="ap-lbl">Timing</p>
+    ${tog('video.typing', 'Show typing indicator', V.typing)}${tog('video.typeMine', 'Type my messages in the input bar', V.typeMine)}
+    <p class="ap-sub">Pause before typing</p>${segBtns('video.pause', V.pause || 'natural', [['instant', 'Instant'], ['quick', 'Quick'], ['natural', 'Natural'], ['deliberate', 'Deliberate'], ['custom', 'Custom']])}
+    ${V.pause === 'custom' ? `<label class="f f-inline"><span>Pause (ms)</span><input type="number" min="0" max="10000" step="100" data-k="video.pauseMs" data-num value="${+V.pauseMs || 0}"></label>` : ''}
+    <p class="ap-sub">Typing speed</p>${segBtns('video.speed', V.speed, [['0.5', '0.5×'], ['0.75', '0.75×'], ['1', '1×'], ['2', '2×']], true)}
+    <p class="ap-lbl">Audio settings</p>
+    <div class="vc-master"><label class="ap-tog"><span>Sound</span><input type="checkbox" data-k="video.audio.on" ${A.on ? 'checked' : ''}><i aria-hidden="true"></i></label><div class="vc-vol"><input type="range" min="0" max="100" data-k="video.audio.vol" data-num value="${A.vol}" aria-label="Master volume"><span>${A.vol}%</span></div></div>
+    ${segBtns('video.audio.profile', A.profile, [['balanced', 'Balanced'], ['subtle', 'Subtle'], ['punchy', 'Punchy']])}
+    ${vol('click', 'Typing clicks', A.click, A.clickVol, 'click')}${vol('sent', 'Sent sound', A.sent, A.sentVol, 'sent')}${vol('recv', 'Received sound', A.recv, A.recvVol, 'recv')}
+    <p class="hint">Sounds play in the preview and are mixed into the exported video. Length ≈ ${Math.round(timeline(st).total / 1000)} s.</p>
+    <button type="button" class="link" data-view="export">More export settings →</button>`;
+}
+function renderPrev() {
+  const v = root.querySelector('.ap-vid');
+  if (v && !v.hidden) { const sc = v.querySelector('.ap-prevbody')?.scrollTop || 0; v.innerHTML = `<div class="ap-prevhead"><i>${ICONS.film}</i><div><b>Video</b><small>Playback, timing and sound</small></div><button type="button" data-act="prev-close" aria-label="Close video settings">${ICONS.x}</button></div><div class="ap-prevbody">${vidControls()}</div>`; v.querySelector('.ap-prevbody').scrollTop = sc; }
+  const p = root.querySelector('.ap-prev:not(.ap-vid)'); if (!p || p.hidden) return;
+  const sc = p.querySelector('.ap-prevbody')?.scrollTop || 0;
+  p.innerHTML = `<div class="ap-prevhead"><i>${ICONS.device}</i><div><b>Preview</b><small>Size, appearance, and platform</small></div><button type="button" data-act="prev-close" aria-label="Close preview settings">${ICONS.x}</button></div><div class="ap-prevbody">${previewControls()}</div>`;
+  p.querySelector('.ap-prevbody').scrollTop = sc;
+}
+function panelProjects() {
+  const projects = LS.get('cs_projects', []);
+  return `<div class="ap-pad"><h3>Projects</h3><p class="hint">Saved in this browser. Open one in a new tab, back up as JSON or export them all as PNGs.</p>
+    <div class="row2"><label class="f"><span>Save current as</span><input type="text" data-ui="pname" placeholder="${esc(docs[active].name || docName(st))}"></label><button type="button" class="btn btn-sm btn-primary self-end" data-act="proj-save">Save</button></div>
+    <ul class="projects">${projects.map((p, k) => `<li><strong>${esc(p.name)}</strong><small>${LABELS[p.state.platform] || ''} · ${new Date(p.saved).toLocaleDateString()}</small><span><button type="button" class="link" data-act="proj-load" data-k="${k}">Open</button><button type="button" class="link" data-act="proj-json" data-k="${k}">JSON</button><button type="button" class="link danger" data-act="proj-del" data-k="${k}">Delete</button></span></li>`).join('') || '<li class="hint">No saved projects yet.</li>'}</ul>
+    <div class="add-row">${projects.length ? '<button type="button" class="btn btn-sm btn-primary" data-act="zip-all">⬇ All projects as PNG ZIP</button>' : ''}<label class="btn btn-sm">Import JSON<input type="file" accept="application/json,.json" data-import="1" hidden></label><button type="button" class="btn btn-sm" data-act="cur-json">Export current JSON</button></div></div>`;
+}
+function panelGallery() {
+  return `<div class="ap-pad"><h3>Gallery</h3><p class="hint">Start from a template — it opens in a new tab in the ${LABELS[isPost(st) ? 'whatsapp' : st.platform]} style.</p>
+    <div class="ap-gal">${TEMPLATES().map((t, i) => `<button type="button" class="ap-tpl" data-act="tpl" data-k="${i}"><canvas data-tpl="${i}" aria-hidden="true"></canvas><span>${esc(t.name)}</span></button>`).join('')}</div></div>`;
+}
+function drawThumbs() {
+  const T = TEMPLATES(), plat = isPost(st) ? 'whatsapp' : st.platform;
+  root.querySelectorAll('canvas[data-tpl]').forEach((cv) => {
+    const s = merge({ ...defaultState(plat), ...T[+cv.dataset.tpl].make(), dark: st.dark, title: st.title, avatar: st.avatar }, plat);
+    renderTo(cv, s, 0.4, { device: true });
+  });
+}
+function panelLib() {
+  const chars = LS.get('cs_chars', []), stickers = LS.get('cs_stickers', []);
+  return `<div class="ap-pad"><h3>Library</h3>
+    <div class="sec"><h4>Characters <small>(${chars.length}/100)</small></h4><p class="hint">Reusable contacts with name, status and photo.</p>
+    <div class="chips">${chars.map((c, k) => `<span class="chip"><button type="button" data-act="char-apply" data-k="${k}">${c.avatar ? `<img src="${c.avatar}" alt="">` : ''}${esc(c.name)}</button><button type="button" class="x" data-act="char-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">No characters yet.</span>'}</div>
+    <button type="button" class="btn btn-sm" data-act="char-save">+ Save current contact</button></div>
+    <div class="sec"><h4>Stickers</h4><div class="chips">${stickers.map((src, k) => `<span class="chip chip-st"><button type="button" data-act="sticker-add" data-k="${k}" title="Add to chat"><img src="${src}" alt=""></button><button type="button" class="x" data-act="sticker-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">Upload PNG stickers to reuse them.</span>'}</div>
+    ${fF('data-stickerlib="1"', 'Upload sticker', false)}</div></div>`;
+}
+function panelExport() {
+  const post = isPost(st);
+  return `<div class="ap-pad"><h3>Export</h3>
+    <div class="sec"><h4>Image (PNG)</h4>
+      <label class="f"><span>Size</span><select data-ui="scale">${[[1, '1× (390px)'], [2, '2× HD'], [3, '3× Full HD'], [4, '4× Ultra']].map(([v, l]) => `<option value="${v}" ${ui.scale === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${post ? '' : fC('longShot', 'Long screenshot (whole conversation)', st.longShot)}
+      <div class="add-row"><button type="button" class="btn btn-sm btn-primary" data-act="png">⬇ Download PNG</button><button type="button" class="btn btn-sm" data-act="copy">Copy image</button>${post && (st.post.images || []).length > 1 ? '<button type="button" class="btn btn-sm" data-act="slides-zip">⬇ All slides (ZIP)</button>' : ''}</div>
+    </div>
+    ${post ? '' : panelVideo()}
+    <div class="sec"><h4>Share</h4><p class="hint">Creates a link that opens this document in the studio. Large photos are left out to keep links short.</p><button type="button" class="btn btn-sm" data-act="share">Copy share link</button></div></div>`;
+}
+
+/* docs */
+function switchDoc(i, save = true) {
+  stopPlay(); if (save) docs[active].state = st;
+  active = i; st = merge(docs[i].state, docs[i].state?.platform || 'whatsapp');
+  st.colors = st.colors || { out: '', outText: '', in: '', inText: '' };
+  hist = []; hidx = -1; ui.openMsg = null;
+  appRenderAll(); schedule();
+}
+function newDoc(state, name = '') { docs[active].state = st; docs.push({ id: uid(), name, state }); ui.view = 'editor'; switchDoc(docs.length - 1, false); }
+function closeDoc(i) {
+  if (docs.length < 2) return;
+  if (!confirm(`Close “${docTitle(i === active ? { ...docs[i], state: st } : docs[i])}”? Save it to Projects first if you want to keep it.`)) return;
+  docs[active].state = st; docs.splice(i, 1);
+  if (i < active) active--; else if (i === active) active = Math.min(i, docs.length - 1);
+  switchDoc(active, false);
+}
+/* share links */
+async function packState(s) {
+  const stream = new Blob([JSON.stringify(s)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const u = new Uint8Array(await new Response(stream).arrayBuffer());
+  let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function unpackState(str) {
+  const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+  const stream = new Blob([Uint8Array.from(bin, (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return JSON.parse(await new Response(stream).text());
+}
+async function shareLink(preview = false) {
+  try {
+    let dropped = false;
+    const copy = JSON.parse(JSON.stringify(st), (key, v) => { if (typeof v === 'string' && v.startsWith('data:') && v.length > 40000) { dropped = true; return ''; } return v; });
+    const link = `${location.origin}${location.pathname}#${preview ? 'p' : 's'}=${await packState(copy)}`;
+    if (preview) window.open(link, '_blank', 'noopener');
+    await navigator.clipboard.writeText(link);
+    toast(`${preview ? 'Preview link copied and opened' : 'Share link copied'}${dropped ? ' (large photos left out)' : ''}`);
+  } catch { toast('Could not copy a link in this browser'); }
+}
+function togglePop() {
+  const p = root.querySelector('.ap-pop');
+  if (!p.hidden) { p.hidden = true; return; }
+  p.hidden = false;
+  p.innerHTML = `<h4>Version history</h4><ol>${hist.map((h, i) => `<li><button type="button" data-act="hist-go" data-k="${i}" class="${i === hidx ? 'on' : ''}">${new Date(h.at).toLocaleTimeString()}${i === hidx ? ' · current' : ''}</button></li>`).reverse().join('') || '<li class="hint">No changes yet.</li>'}</ol><p class="hint">Kept for this session. Save to Projects to keep a version.</p>`;
+}
+/* composing */
+function addFromCompose(type = 'text', extra = {}, other = false) {
+  const ta = root.querySelector('[data-ui="compose"]');
+  const text = ta ? ta.value : '';
+  if ((type === 'text' || (type === 'sticker' && !extra.img)) && !text.trim()) return false;
+  let side = ui.sendAs;
+  if (other) side = side === 'me' ? (st.group ? st.people[0]?.id : 'them') : 'me';
+  const from = side === 'me' ? 'me' : 'them';
+  const pid = st.group && from === 'them' ? side : st.people[0]?.id;
+  const lastT = [...st.messages].reverse().find((m) => m.type !== 'date')?.time || st.clock || '9:41';
+  st.messages.push(mkMsg({ from, pid, type, text: type === 'sticker' && extra.img ? '' : text, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read', replyTo: ui.replyTo || '', viewOnce: type === 'image' && !!ui.viewOnce, ...extra }));
+  ui.replyTo = null;
+  if (ta) ta.value = '';
+  return true;
+}
+async function composeFile(t, file) {
+  const kind = t.dataset.composefile;
+  const img = await readImage(file, kind === 'sticker' ? 400 : 1280, kind === 'sticker');
+  if (kind === 'sticker') { const lib = LS.get('cs_stickers', []); if (!lib.includes(img)) { lib.push(img); LS.set('cs_stickers', lib.slice(-40)); } addFromCompose('sticker', { img }); }
+  else addFromCompose('image', { img });
+}
+async function addImageUrl() {
+  const inp = root.querySelector('[data-ui="imgurl"]'); if (!inp || !inp.value.trim()) return;
+  inp.disabled = true;
+  try { const img = await urlToImage(inp.value); addFromCompose('image', { img }); afterAdd(); schedule(); }
+  catch { toast(URL_FAIL); inp.disabled = false; inp.focus(); }
+}
+async function addImageFiles(files) {
+  const imgs = [...files].filter((f) => /^image\//.test(f.type)).slice(0, 30);
+  if (!imgs.length) return false;
+  for (const f of imgs) addFromCompose('image', { img: await readImage(f, 1280) });
+  afterAdd(); schedule(); toast(imgs.length > 1 ? `${imgs.length} photos added` : 'Photo added'); return true;
+}
+function afterAdd() { renderBody(); const l = root.querySelector('.ap-msgs'); if (l) l.scrollTop = l.scrollHeight; root.querySelector('[data-ui="compose"]')?.focus(); }
+
+async function appClick(b) {
+  if (b.dataset.view) { stopPlay(); ui.view = b.dataset.view; appRenderAll(); return true; }
+  const act = b.dataset.act; if (!act) return false;
+  const k = b.dataset.k;
+  switch (act) {
+    case 'sec': ui.open[b.dataset.sec] = !ui.open[b.dataset.sec]; renderBody(); return true;
+    case 'mode':
+      stopPlay();
+      { const cur = modeOf(st), nk = b.dataset.k; if (nk !== cur) { ui['last_' + cur] = st.platform; st.platform = ui['last_' + nk] || (KINDS.find((k) => k[0] === nk) || KINDS[0])[2][0]; } }
+      appRenderAll(); return true;
+    case 'mc-hidetime': { const m = st.messages[+b.closest('[data-mi]').dataset.mi]; m.hideTime = !m.hideTime; renderBody(); return true; }
+    case 'msg-open': ui.openMsg = st.messages[+b.closest('[data-mi]').dataset.mi]?.id; renderBody(); return true;
+    case 'msg-close': ui.openMsg = null; renderBody(); return true;
+    case 'mc-edited': { const m = st.messages[+b.closest('[data-mi]').dataset.mi]; m.edited = !m.edited; renderBody(); return true; }
+    case 'mc-react': { const m = st.messages[+b.closest('[data-mi]').dataset.mi]; ui.reactFor = ui.reactFor === m.id ? null : m.id; renderBody(); return true; }
+    case 'set-react': { const m = st.messages[+b.closest('[data-mi]').dataset.mi]; m.reaction = b.dataset.v; ui.reactFor = null; renderBody(); return true; }
+    case 'mc-status': { const m = st.messages[+b.closest('[data-mi]').dataset.mi]; m.status = { sent: 'delivered', delivered: 'read', read: 'sent' }[m.status] || 'sent'; renderBody(); toast(`Receipt: ${cap(m.status)}`); return true; }
+    case 'mc-reply': { const m = st.messages[+b.closest('[data-mi]').dataset.mi]; ui.replyTo = m.id; if (!['text', 'image'].includes(ui.ctype)) ui.ctype = 'text'; ui.compose = 'write'; renderBody(); root.querySelector('[data-ui="compose"]')?.focus(); return true; }
+    case 'reply-clear': ui.replyTo = null; renderBody(); return true;
+    case 'toggle-once': ui.viewOnce = !ui.viewOnce; renderBody(); return true;
+    case 'img-url': await addImageUrl(); return true;
+    case 'compose': ui.compose = k; renderBody(); return true;
+    case 'ctype': ui.ctype = k; renderBody(); root.querySelector('[data-ui="compose"]')?.focus(); return true;
+    case 'sendas': ui.sendAs = k; renderBody(); root.querySelector('[data-ui="compose"]')?.focus(); return true;
+    case 'ins': {
+      const ta = root.querySelector('[data-ui="compose"]'); if (!ta) return true;
+      const s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e);
+      ta.setRangeText(k === '→' ? `${sel}→` : `${s && ta.value[s - 1] !== ' ' ? ' ' : ''}${k} `, s, e, 'end'); ta.focus(); return true;
+    }
+    case 'compose-add': if (addFromCompose(ui.ctype === 'sticker' ? 'sticker' : 'text')) afterAdd(); return true;
+    case 'compose-sticker': addFromCompose('sticker', { img: LS.get('cs_stickers', [])[+k] }); afterAdd(); return true;
+    case 'compose-type':
+      if (k === 'date') st.messages.push(mkMsg({ type: 'date', text: 'Today' }));
+      else if (k === 'voice') addFromCompose('voice', { dur: '0:12', text: '' });
+      else addFromCompose('call', { call: k === 'voice-call' ? 'voice' : k, text: '' });
+      afterAdd(); return true;
+    case 'bulk-apply': importText(root.querySelector('[data-ui="bulk"]').value); ui.compose = 'write'; renderBody(); return true;
+    case 'color-reset': st.colors[k] = ''; renderBody(); return true;
+    case 'color-default': st.colors[k] = ''; st.colors[k + 'Text'] = ''; renderBody(); return true;
+    case 'swatch': st.colors[k] = b.dataset.v; st.colors[k + 'Text'] = lightInk(b.dataset.v) ? '#111111' : '#FFFFFF'; renderBody(); return true;
+    case 'play': if (ui.playing) stopPlay(); else { const sk = root.querySelector('[data-ui="seek"]'); play(sk ? +sk.value : 0); } return true;
+    case 'export-main': stopPlay(); ui.view = 'export'; appRenderAll(); return true;
+    case 'doc-new': newDoc(defaultState(isPost(st) ? 'whatsapp' : st.platform)); toast('New document'); return true;
+    case 'doc-open': if (+k !== active) switchDoc(+k); return true;
+    case 'doc-close': closeDoc(+k); return true;
+    case 'doc-save': {
+      const name = docs[active].name || docName(st), pr = LS.get('cs_projects', []);
+      pr.unshift({ id: uid(), name, saved: Date.now(), state: JSON.parse(JSON.stringify(st)) });
+      if (LS.set('cs_projects', pr)) toast(`Saved “${name}” to Projects`);
+      if (ui.view === 'projects') renderBody(); return true;
+    }
+    case 'proj-load': { const p = LS.get('cs_projects', [])[+k]; if (p) { newDoc(p.state, p.name); toast(`Opened “${p.name}”`); } return true; }
+    case 'share': shareLink(); return true;
+    case 'share-preview': shareLink(true); return true;
+    case 'doc-fresh': {
+      if (!confirm('Start fresh? This clears the current document (you can undo).')) return true;
+      const fresh = defaultState(st.platform); if (!isPost(st)) { fresh.messages = []; fresh.title = 'New chat'; }
+      Object.keys(st).forEach((key) => delete st[key]); Object.assign(st, fresh); ui.openMsg = null;
+      appRenderAll(); schedule(); toast('Started fresh — press Ctrl+Z to undo'); return true;
+    }
+    case 'lang-pop': { const m = root.querySelector('.ap-lang'); m.hidden = !m.hidden; m.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.k === uiLang)); return true; }
+    case 'set-lang': setLang(k); root.querySelector('.ap-lang').hidden = true; toast(LANGS.find((x) => x[0] === k)?.[1] || k); return true;
+    case 'undo': clearTimeout(saveT); persist(); restoreHistory(hidx - 1); return true;
+    case 'redo': restoreHistory(hidx + 1); return true;
+    case 'history': clearTimeout(saveT); persist(); togglePop(); return true;
+    case 'set-group': st.group = b.dataset.v === '1'; if (st.group && /^(online|Active now)$/i.test(st.subtitle)) st.subtitle = ''; renderBody(); return true;
+    case 'unread': { st.unread = clamp((+st.unread || 0) + +b.dataset.d, 0, 999); const i = root.querySelector('[data-k="unread"]'); if (i) i.value = st.unread; return true; }
+    case 'more-plat': ui.morePlat = !ui.morePlat; renderBody(); return true;
+    case 'prev-pop': case 'vid-pop': {
+      const p = root.querySelector(act === 'vid-pop' ? '.ap-vid' : '.ap-prev:not(.ap-vid)'), o = root.querySelector(act === 'vid-pop' ? '.ap-prev:not(.ap-vid)' : '.ap-vid');
+      p.hidden = !p.hidden; o.hidden = true; root.querySelectorAll('[data-act="prev-pop"],[data-act="vid-pop"]').forEach((x) => x.classList.toggle('on', x === b && !p.hidden)); renderPrev(); return true;
+    }
+    case 'prev-close': root.querySelectorAll('.ap-prev').forEach((x) => (x.hidden = true)); root.querySelectorAll('[data-act="prev-pop"],[data-act="vid-pop"]').forEach((x) => x.classList.remove('on')); return true;
+    case 'vid-end': stopPlay(); preview(); { const tl = timeline(st); appTick(tl.total, tl.total); } return true;
+    case 'vid-restart': stopPlay(); play(0); return true;
+    case 'vid-full': { const el = root.querySelector('.ap-stage'); if (document.fullscreenElement) document.exitFullscreen(); else el?.requestFullscreen?.(); return true; }
+    case 'au-test': testSfx(k); return true;
+    case 'hist-go': restoreHistory(+k); root.querySelector('.ap-pop').hidden = true; return true;
+    case 'ui-theme': { const on = !document.documentElement.classList.contains('ap-darkui'); document.documentElement.classList.toggle('ap-darkui', on); LS.set('cs_darkui', on); return true; }
+    case 'tpl': { const t = TEMPLATES()[+k]; newDoc({ ...defaultState(isPost(st) ? 'whatsapp' : st.platform), ...t.make() }, t.name); return true; }
+  }
+  return false;
+}
+
+if (APP) {
+  document.documentElement.classList.toggle('ap-darkui', !!LS.get('cs_darkui', false));
+  let i18nQ = 0; new MutationObserver(() => { if (uiLang === 'en' || i18nQ) return; i18nQ = setTimeout(() => { i18nQ = 0; i18n(root); }, 0); }).observe(root, { childList: true, subtree: true });
+  if (uiLang !== 'en') setTimeout(() => setLang(uiLang), 0);
+  document.addEventListener('click', (e) => { const m = root.querySelector('.ap-lang'); if (m && !m.hidden && !e.target.closest('.ap-lang,[data-act="lang-pop"]')) m.hidden = true; });
+  document.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t.dataset?.ui === 'compose' && t.tagName === 'TEXTAREA' && e.key === 'Enter' && !e.shiftKey && ui.ctype === 'text') {
+      e.preventDefault();
+      if (addFromCompose('text', {}, e.ctrlKey || e.metaKey)) { afterAdd(); schedule(); }
+      return;
+    }
+    if (t.dataset?.ui === 'imgurl' && e.key === 'Enter') { e.preventDefault(); addImageUrl(); return; }
+    const typing = /INPUT|TEXTAREA|SELECT/.test(t.tagName);
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); clearTimeout(saveT); persist(); restoreHistory(e.shiftKey ? hidx + 1 : hidx - 1); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !typing) { e.preventDefault(); restoreHistory(hidx + 1); }
+    if (e.key === 'Escape') { const p = root.querySelector('.ap-prev'); if (p && !p.hidden) { p.hidden = true; root.querySelector('[data-act="prev-pop"]')?.classList.remove('on'); } }
+    if (e.key === ' ' && !typing && t.tagName !== 'BUTTON' && !isPost(st)) { e.preventDefault(); root.querySelector('.ap-playbtn').click(); }
+  });
+  let dragFrom = -1;
+  root.addEventListener('dragstart', (e) => {
+    const h = e.target.closest?.('.mc-drag'); if (!h) return;
+    dragFrom = +h.closest('[data-mi]').dataset.mi; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragFrom));
+    h.closest('[data-mi]').classList.add('dragging');
+  });
+  root.addEventListener('dragend', () => { dragFrom = -1; root.querySelectorAll('.dragging,.drop-over').forEach((x) => x.classList.remove('dragging', 'drop-over')); });
+  root.addEventListener('dragover', (e) => {
+    const files = [...(e.dataTransfer?.types || [])].includes('Files');
+    const zone = e.target.closest('[data-drop]'), card = e.target.closest('.mcs [data-mi]');
+    if (files && zone) { e.preventDefault(); zone.classList.add('drop-over'); return; }
+    if (!files && dragFrom >= 0 && card) { e.preventDefault(); root.querySelectorAll('.drop-over').forEach((x) => x !== card && x.classList.remove('drop-over')); card.classList.add('drop-over'); }
+  });
+  root.addEventListener('dragleave', (e) => { const z = e.target.closest?.('[data-drop]'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('drop-over'); });
+  root.addEventListener('drop', async (e) => {
+    const zone = e.target.closest('[data-drop]'), card = e.target.closest('.mcs [data-mi]');
+    if (zone && e.dataTransfer.files.length) { e.preventDefault(); zone.classList.remove('drop-over'); await addImageFiles(e.dataTransfer.files); return; }
+    if (card && dragFrom >= 0) {
+      e.preventDefault(); const to = +card.dataset.mi;
+      if (to !== dragFrom) { const [m] = st.messages.splice(dragFrom, 1); st.messages.splice(to, 0, m); }
+      dragFrom = -1; renderBody(); schedule();
+    }
+  });
+  root.addEventListener('paste', async (e) => {
+    if (!e.target.closest?.('.ap-compose')) return;
+    const files = [...(e.clipboardData?.files || [])].filter((f) => /^image\//.test(f.type));
+    if (!files.length) return;
+    e.preventDefault(); ui.ctype = 'image'; await addImageFiles(files);
+  });
+  root.addEventListener('dblclick', (e) => {
+    const b = e.target.closest('[data-act="doc-open"]'); if (!b) return;
+    const i = +b.dataset.k, name = prompt('Rename document', docTitle(i === active ? { ...docs[i], state: st } : docs[i]));
+    if (name != null) { docs[i].name = name.trim(); renderDocs(); schedule(); }
+  });
+  window.addEventListener('resize', () => schedule());
+  if (location.hash.startsWith('#p=')) {
+    unpackState(location.hash.slice(3)).then((sv) => { newDoc(sv, 'Shared preview'); root.querySelector('.ap')?.classList.add('ap-viewonly'); const b = document.createElement('div'); b.className = 'ap-viewbar'; b.innerHTML = '<span>Shared preview · view only</span><button type="button" class="btn btn-sm">Open in editor</button>'; b.querySelector('button').onclick = () => { root.querySelector('.ap').classList.remove('ap-viewonly'); b.remove(); }; root.querySelector('.ap-main')?.prepend(b); }).catch(() => toast('That preview link is broken'));
+  }
+  if (location.hash.startsWith('#s=')) {
+    unpackState(location.hash.slice(3)).then((s) => { newDoc(s, 'Shared chat'); history.replaceState(null, '', location.pathname + location.search); toast('Opened shared document'); }).catch(() => toast('That share link is broken'));
+  }
+}
+
+renderAll();
+})();
