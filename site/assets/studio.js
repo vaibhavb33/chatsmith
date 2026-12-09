@@ -6,6 +6,13 @@ if (!root) return;
 
 /* ───────────────────────── constants ───────────────────────── */
 const W = 390, SB = 47, HOME = 34;
+/* tap-to-edit hit map, filled only while the live preview draws */
+let HIT = null;
+function hitAdd(ctx, kind, id, x, y, w, h) {
+  if (!HIT || w <= 0 || h <= 0) return;
+  const t = ctx.getTransform(), a = t.transformPoint(new DOMPoint(x, y)), b = t.transformPoint(new DOMPoint(x + w, y + h));
+  HIT.push({ kind, id, x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) });
+}
 let H = 693; // 9:16 screen by default; 844 for the tall iPhone shape
 const useScreen = (s) => { H = s?.screen === 'tall' ? 844 : 693; };
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -591,6 +598,16 @@ function drawChat(ctx, s, f = {}) {
   const areaH = inTop - top;
   const off = total > areaH ? areaH - total : 0;
   ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, areaH); ctx.clip(); ctx.translate(0, top + off);
+  if (HIT) {
+    const st0 = (it) => Math.min(...[it.replyY, it.headY, it.top, it.by].filter((v) => v != null));
+    L.items.forEach((it, idx) => {
+      let x, y, w, h;
+      if (T.flat) { const nx = L.items[idx + 1]; y = st0(it) - 4; h = (nx ? st0(nx) - 4 : L.total) - y; x = 6; w = W - 12; }
+      else { x = it.bx - 4; y = (it.nameAbove ? it.top : it.by) - 4; w = it.bw + 8; h = it.by + it.bh - y + 4 + (it.m.reaction ? 16 : 0); }
+      const y0 = Math.max(y, -off), y1 = Math.min(y + h, areaH - off);
+      if (y1 > y0) hitAdd(ctx, it.m.type === 'date' ? 'date' : 'msg', it.m.id, x, y0, w, y1 - y0);
+    });
+  }
   let grad = null;
   if (T.outGrad && !s.colors?.out) { grad = ctx.createLinearGradient(0, -off, 0, -off + areaH); T.outGrad.forEach((col, i) => grad.addColorStop(i / (T.outGrad.length - 1), col)); }
   L.items.forEach((it, idx) => {
@@ -876,6 +893,7 @@ function drawHeader(ctx, s, T, c, f) {
   ctx.fillStyle = c.line; ctx.fillRect(0, top - 0.5, W, 0.5);
   statusBar(ctx, s, c.headerText);
   const hy = SB + T.headerH / 2;
+  hitAdd(ctx, 'contact', '', 44, SB, W - 150, T.headerH);
   const hp = { name: s.title, avatar: s.avatar, color: s.people[0]?.color };
   const sub = f.typing && T.typing === 'header' ? 'typing…' : (s.subtitle || (s.group ? s.people.map((p) => p.name).concat('You').join(', ') : ''));
   const nameF = `600 16px ${FONT}`, subF = `12.5px ${FONT}`;
@@ -920,6 +938,7 @@ function drawHeader(ctx, s, T, c, f) {
   if (un > 0) {
     const by = PB(s) === 'imessage' ? SB + 28 : hy, t = un > 99 ? '99+' : String(un), bf = `700 11px ${FONT}`, bw = Math.max(18, measure(bf, t) + 10);
     ctx.fillStyle = PB(s) === 'whatsapp' ? '#25D366' : PB(s) === 'imessage' ? c.accent : '#FF3B30'; rr(ctx, 18, by - 21, bw, 18, 9); ctx.fill();
+    hitAdd(ctx, 'unread', '', 10, by - 27, bw + 16, 30);
     txt(ctx, t, 18 + bw / 2, by - 11.5, bf, PB(s) === 'imessage' && c.accent === '#FFFFFF' ? '#2E8CF7' : '#FFFFFF', 'center');
   }
 }
@@ -2565,7 +2584,9 @@ function persist() {
   LS.set('cs_docs', docs); LS.set('cs_docs_active', active);
 }
 function preview(f = {}) {
+  HIT = [];
   const { w, h, social } = renderTo(canvas, st, DPR, { long: st.longShot && !isPost(st), ...f });
+  canvas._hits = HIT; HIT = null;
   canvas.classList.toggle('is-post', isPost(st) || !!st.show?.messagesOnly);
   canvas.classList.toggle('is-social', !!social);
   if (APP) {
@@ -3376,6 +3397,7 @@ function appShell() {
   <section class="ap-main">
     <div class="ap-docs" role="tablist" aria-label="Open documents"></div>
     <div class="ap-stage"><canvas class="st-canvas" role="img" aria-label="Live mockup preview"></canvas></div>
+    <div class="ap-qetip" hidden><span>👆</span><p>Tap any text, picture or name in the phone to edit it.</p><button type="button" data-act="qe-tipx" aria-label="Close">${ICONS.x}</button></div>
     <div class="ap-tools" role="toolbar" aria-label="Document">
       <button type="button" data-act="doc-new" title="New document">${ICONS.file}</button>
       <button type="button" data-act="doc-save" title="Save to Projects">${ICONS.save}</button>
@@ -3412,6 +3434,8 @@ function appShell() {
     </nav>
   </section>
   <div class="ap-scrim" data-act="m-closeall" hidden></div>
+  <div class="ap-qespot" hidden></div>
+  <div class="ap-qe" role="dialog" aria-modal="true" aria-labelledby="apqe-title" hidden></div>
   <div class="ap-msheet ap-mmenu" role="dialog" aria-label="Menu" hidden><div class="ap-mhead"><b>Menu</b><button type="button" class="ap-shbtn" data-act="m-closeall" aria-label="Close">${ICONS.x}</button></div>
     <button type="button" data-view="projects">${ICONS.projects}<span>My projects</span></button>
     <button type="button" data-view="gallery">${ICONS.gallery}<span>Templates &amp; gallery</span></button>
@@ -3816,7 +3840,7 @@ function afterAdd() { renderBody(); const l = root.querySelector('.ap-msgs'); if
 const isMobile = () => matchMedia('(max-width: 980px)').matches;
 let popGuard = false;
 function mPush() { if (!history.state?.msheet) history.pushState({ msheet: 1 }, ''); }
-function mAnyOpen() { const a = root.querySelector('.ap'); return a.classList.contains('m-edit') || a.classList.contains('m-add') || [...root.querySelectorAll('.ap-prev,.ap-msheet,.ap-pop')].some((x) => !x.hidden); }
+function mAnyOpen() { const a = root.querySelector('.ap'); return !!ui.qe || a.classList.contains('m-edit') || a.classList.contains('m-add') || [...root.querySelectorAll('.ap-prev,.ap-msheet,.ap-pop')].some((x) => !x.hidden); }
 function mScrim() { const sc = root.querySelector('.ap-scrim'); if (sc) sc.hidden = !(isMobile() && mAnyOpen()); document.documentElement.classList.toggle('m-lock', isMobile() && mAnyOpen()); }
 function mSheet(mode, keepHistory = false) {
   const a = root.querySelector('.ap');
@@ -3829,6 +3853,7 @@ function mSheet(mode, keepHistory = false) {
 function mCloseMenus() { root.querySelectorAll('.ap-msheet').forEach((x) => (x.hidden = true)); }
 function mOpen(sel) { mCloseMenus(); root.querySelector(sel).hidden = false; mPush(); mScrim(); }
 function mCloseAll(fromPop = false) {
+  if (ui.qe) { qeClose('cancel'); return; }
   const a = root.querySelector('.ap'); a.classList.remove('m-edit', 'm-add');
   mCloseMenus(); root.querySelectorAll('.ap-prev,.ap-pop,.ap-lang').forEach((x) => (x.hidden = true));
   root.querySelectorAll('[data-act="prev-pop"],[data-act="vid-pop"]').forEach((x) => x.classList.remove('on'));
@@ -3839,9 +3864,141 @@ function syncDock() {
   const d = root.querySelector('.ap-dkplay'); if (!d) return;
   d.innerHTML = ui.playing ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 5.5v13l9-6.5zM16.5 5h2.5v14h-2.5z"/></svg>' : ICONS.play; d.setAttribute('aria-label', ui.playing ? 'Jump to end frame' : 'Play preview'); d.classList.toggle('on', !!ui.playing);
 }
+/* tap-to-edit on the phone preview */
+const QE_REACTS = ['❤️', '😂', '👍', '😮', '😢', '🙏', '🔥', '🎉'];
+const qeMsg = () => st.messages.find((m) => m.id === ui.qe?.id);
+function qeOpen(hit) {
+  if (ui.playing) stopPlay();
+  ui.qe = { kind: hit.kind, id: hit.id, snap: JSON.stringify(st), confirm: false };
+  LS.set('cs_qe_tip', 1); const tip = root.querySelector('.ap-qetip'); if (tip) tip.hidden = true;
+  qeRender(); mPush(); mScrim(); qePlace();
+}
+function qeClose(mode) {
+  if (!ui.qe) return;
+  if (mode === 'cancel') { const o = JSON.parse(ui.qe.snap); Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, o); }
+  ui.qe = null;
+  root.querySelector('.ap-qe').hidden = true; root.querySelector('.ap-qespot').hidden = true;
+  renderBody(); schedule(); mScrim();
+  if (history.state?.msheet && !mAnyOpen()) { popGuard = true; history.back(); }
+}
+function qeHitRect() {
+  const cv = root.querySelector('.st-canvas'), r = cv.getBoundingClientRect(), k = r.width / cv.width;
+  const hit = (cv._hits || []).filter((h) => h.kind === ui.qe.kind && String(h.id) === String(ui.qe.id)).pop();
+  return hit ? { left: r.left + hit.x * k, top: r.top + hit.y * k, width: hit.w * k, height: hit.h * k } : null;
+}
+function qePlace() {
+  if (!ui.qe) return;
+  const card = root.querySelector('.ap-qe'), spot = root.querySelector('.ap-qespot'), r = qeHitRect();
+  const vh = window.innerHeight, pad = 12;
+  card.style.top = card.style.bottom = card.style.maxHeight = '';
+  card.classList.remove('up', 'down', 'sheet');
+  if (!r) { spot.hidden = true; card.classList.add('sheet'); return; }
+  Object.assign(spot.style, { left: r.left - 3 + 'px', top: r.top - 3 + 'px', width: r.width + 6 + 'px', height: r.height + 6 + 'px' }); spot.hidden = false;
+  const below = vh - (r.top + r.height) - pad - 10, above = r.top - pad - 10;
+  const need = Math.min(card.scrollHeight, vh * 0.7);
+  const arrowX = Math.min(window.innerWidth - 34, Math.max(22, r.left + r.width / 2 - pad));
+  card.style.setProperty('--ax', arrowX + 'px');
+  if (below >= Math.min(need, 300) || below >= above) { card.classList.add('down'); card.style.top = r.top + r.height + 10 + 'px'; card.style.maxHeight = Math.max(240, below) + 'px'; }
+  else { card.classList.add('up'); card.style.bottom = vh - r.top + 10 + 'px'; card.style.maxHeight = Math.max(240, above) + 'px'; }
+}
+function qeSeg(field, opts, cur) { return '<div class="ap-seg">' + opts.map(([v, l]) => '<button type="button" data-act="qe-set" data-f="' + field + '" data-v="' + esc(v) + '" class="' + (String(cur) === String(v) ? 'on' : '') + '">' + l + '</button>').join('') + '</div>'; }
+function qeField(label, inner) { return '<label class="qe-f"><span>' + label + '</span>' + inner + '</label>'; }
+function qeRender() {
+  const q = ui.qe, card = root.querySelector('.ap-qe'); if (!q) return;
+  let icon = ICONS.chat, title = 'Edit message', body = '', del = '', more = true;
+  if (q.kind === 'contact') {
+    icon = ICONS.library; title = st.group ? 'Edit group' : 'Edit contact'; del = '';
+    body = qeField(st.group ? 'Group name' : 'Name', '<input type="text" data-qe="title" value="' + esc(st.title) + '">')
+      + qeField('Status', '<input type="text" data-qe="subtitle" value="' + esc(st.subtitle) + '" placeholder="online, last seen…">')
+      + '<div class="qe-row"><span class="qe-av">' + (st.avatar ? '<img src="' + st.avatar + '" alt="">' : esc((st.title || '?')[0])) + '</span><label class="btn btn-sm">' + ICONS.image + ' Replace photo<input type="file" accept="image/*" data-qe="avatar" hidden></label>' + (st.avatar ? '<button type="button" class="link" data-act="qe-set" data-f="avatar" data-v="">Remove</button>' : '') + '</div>';
+  } else if (q.kind === 'unread') {
+    icon = ICONS.inbox || ICONS.chat; title = 'Unread messages'; more = true;
+    body = '<div class="qe-step"><button type="button" class="btn" data-act="qe-unread" data-d="-1">−</button><input type="number" min="0" max="999" data-qe="unread" value="' + (+st.unread || 0) + '"><button type="button" class="btn" data-act="qe-unread" data-d="1">+</button></div>';
+  } else if (q.kind === 'date') {
+    const m = qeMsg(); if (!m) return qeClose();
+    icon = ICONS.cal; title = 'Edit date'; del = 'Delete date';
+    body = qeField('Date label', '<input type="text" data-qe="text" value="' + esc(m.text || 'Today') + '">')
+      + '<div class="qe-chips">' + ['Today', 'Yesterday', 'Monday', 'Saturday'].map((d) => '<button type="button" data-act="qe-set" data-f="text" data-v="' + d + '" class="' + (m.text === d ? 'on' : '') + '">' + d + '</button>').join('') + '</div>';
+  } else {
+    const m = qeMsg(); if (!m) return qeClose();
+    const kindName = { text: 'message', image: 'photo', sticker: 'sticker', voice: 'voice note' }[m.type] || 'message';
+    title = 'Edit ' + kindName; del = 'Delete ' + kindName; icon = m.type === 'image' ? ICONS.image : ICONS.chat;
+    const opts = st.group ? [...st.people.map((p) => [p.id, p.name]), ['me', st.meName || 'You']] : [['them', st.title || 'Them'], ['me', st.meName || 'You']];
+    const cur = m.from === 'me' ? 'me' : st.group ? m.pid : 'them';
+    body = '<div class="qe-f"><span>From</span>' + qeSeg('from', opts, cur) + '</div>';
+    if (m.type === 'text' || m.type === 'image' || (m.type === 'sticker' && !m.img)) body += qeField(m.type === 'image' ? 'Caption' : m.type === 'sticker' ? 'Sticker emoji' : 'Message', '<textarea data-qe="text" rows="' + (m.type === 'text' ? 3 : 2) + '">' + esc(m.text || '') + '</textarea>');
+    if (m.type === 'image') body += '<div class="qe-row">' + (m.img ? '<span class="qe-thumb"><img src="' + m.img + '" alt=""></span>' : '') + '<label class="btn btn-sm">' + ICONS.image + ' Replace image<input type="file" accept="image/*" data-qe="img" hidden></label></div>';
+    body += '<div class="qe-2">' + qeField('Time', '<input type="text" data-qe="time" value="' + esc(m.time || '') + '" placeholder="9:41">');
+    if (m.from === 'me') body += '<div class="qe-f"><span>Status</span>' + qeSeg('status', [['sent', 'Sent'], ['delivered', 'Delivered'], ['read', 'Read']], m.status || 'read') + '</div>';
+    body += '</div><div class="qe-f"><span>Reaction</span><div class="qe-reacts"><button type="button" data-act="qe-set" data-f="reaction" data-v="" class="none ' + (!m.reaction ? 'on' : '') + '">None</button>' + QE_REACTS.map((e) => '<button type="button" data-act="qe-set" data-f="reaction" data-v="' + e + '" class="' + (m.reaction === e ? 'on' : '') + '">' + e + '</button>').join('') + '</div></div>';
+  }
+  const acts = q.kind === 'msg' ? '<button type="button" class="qe-ic" data-act="qe-move" data-d="-1" aria-label="Move up">' + ICONS.up + '</button><button type="button" class="qe-ic flip" data-act="qe-move" data-d="1" aria-label="Move down">' + ICONS.up + '</button><button type="button" class="qe-ic" data-act="qe-dup" aria-label="Duplicate">' + ICONS.copy + '</button>' : '';
+  card.innerHTML = '<span class="qe-arrow" aria-hidden="true"></span><div class="qe-head"><i>' + icon + '</i><b id="apqe-title">' + title + '</b><span class="qe-acts">' + acts + '</span><button type="button" class="qe-ic" data-act="qe-cancel" aria-label="Close">' + ICONS.x + '</button></div>'
+    + '<div class="qe-body">' + body + '</div>'
+    + (more ? '<button type="button" class="qe-more" data-act="qe-more">' + ICONS.sliders + '<span>More options</span>' + ICONS.chev + '</button>' : '')
+    + (q.confirm ? '<div class="qe-confirm"><b>' + del + '?</b><span>This can’t be undone.</span><div><button type="button" class="btn" data-act="qe-keep">Keep it</button><button type="button" class="btn qe-danger" data-act="qe-delok">' + ICONS.trash + ' Delete</button></div></div>'
+      : '<div class="qe-foot">' + (del ? '<button type="button" class="qe-del" data-act="qe-del">' + ICONS.trash + '<span>Delete</span></button>' : '') + '<button type="button" class="btn" data-act="qe-cancel">Cancel</button><button type="button" class="btn btn-primary" data-act="qe-save">' + ICONS.tick + ' Save</button></div>');
+  card.hidden = false;
+}
+function qeLive() { preview(); requestAnimationFrame(qePlace); }
+function qeInput(el) {
+  const f = el.dataset.qe, v = el.value, q = ui.qe; if (!q || !f) return;
+  if (q.kind === 'contact') st[f] = v;
+  else if (q.kind === 'unread') st.unread = clamp(parseInt(v, 10) || 0, 0, 999);
+  else { const m = qeMsg(); if (m) m[f] = v; }
+  qeLive();
+}
+async function qeFile(el) {
+  const file = el.files?.[0]; if (!file) return;
+  const img = await readImage(file, el.dataset.qe === 'avatar' ? 400 : 1280);
+  if (el.dataset.qe === 'avatar') st.avatar = img; else { const m = qeMsg(); if (m) m.img = img; }
+  await preload(st); qeRender(); qeLive();
+}
+function qeAction(act, b) {
+  const q = ui.qe; if (!q) return false;
+  switch (act) {
+    case 'qe-cancel': qeClose('cancel'); return true;
+    case 'qe-save': qeClose('save'); toast('Saved'); return true;
+    case 'qe-set': {
+      const f = b.dataset.f, v = b.dataset.v;
+      if (q.kind === 'contact') st[f] = v;
+      else { const m = qeMsg(); if (!m) return true;
+        if (f === 'from') { if (v === 'me') m.from = 'me'; else { m.from = 'them'; m.pid = st.group ? v : st.people[0]?.id; } }
+        else m[f] = v; }
+      qeRender(); qeLive(); return true;
+    }
+    case 'qe-unread': st.unread = clamp((+st.unread || 0) + +b.dataset.d, 0, 999); qeRender(); qeLive(); return true;
+    case 'qe-move': {
+      const i = st.messages.findIndex((m) => m.id === q.id), j = i + +b.dataset.d;
+      if (i < 0 || j < 0 || j >= st.messages.length) { toast(+b.dataset.d < 0 ? 'Already at the top' : 'Already at the bottom'); return true; }
+      [st.messages[i], st.messages[j]] = [st.messages[j], st.messages[i]]; qeLive(); return true;
+    }
+    case 'qe-dup': {
+      const i = st.messages.findIndex((m) => m.id === q.id); if (i < 0) return true;
+      const copy = { ...JSON.parse(JSON.stringify(st.messages[i])), id: uid() }; st.messages.splice(i + 1, 0, copy);
+      q.id = copy.id; qeRender(); qeLive(); toast('Duplicated'); return true;
+    }
+    case 'qe-del': q.confirm = true; qeRender(); qePlace(); return true;
+    case 'qe-keep': q.confirm = false; qeRender(); qePlace(); return true;
+    case 'qe-delok': { st.messages = st.messages.filter((m) => m.id !== q.id); qeClose('save'); toast('Deleted'); return true; }
+    case 'qe-more': {
+      const kind = q.kind, id = q.id; qeClose('save');
+      ui.view = 'editor';
+      if (kind === 'contact') ui.open.contact = true;
+      else if (kind === 'unread') ui.open.contact = true;
+      else { ui.open.messages = true; ui.openMsg = id; }
+      appRenderAll(); mSheet('edit');
+      setTimeout(() => root.querySelector(kind === 'msg' ? '.ap-msgedit' : kind === 'date' ? '[data-sec="messages"]' : '[data-sec="contact"]')?.scrollIntoView({ block: 'center' }), 320);
+      return true;
+    }
+  }
+  return false;
+}
 async function appClick(b) {
   if (b.dataset.view) { stopPlay(); ui.view = b.dataset.view; appRenderAll(); if (isMobile()) { mCloseMenus(); mSheet('edit'); } return true; }
   const act = b.dataset.act; if (!act) return false;
+  if (act.startsWith('qe-') && act !== 'qe-tipx') return qeAction(act, b);
+  if (act === 'qe-tipx') { LS.set('cs_qe_tip', 1); root.querySelector('.ap-qetip').hidden = true; return true; }
   const k = b.dataset.k;
   switch (act) {
     case 'sec': ui.open[b.dataset.sec] = !ui.open[b.dataset.sec]; renderBody(); return true;
@@ -4003,9 +4160,23 @@ if (APP) {
   });
   window.addEventListener('resize', () => { schedule(); mScrim(); });
   root.querySelector('.ap-scrim')?.addEventListener('click', () => mCloseAll());
+  root.querySelector('.st-canvas').addEventListener('click', (e) => {
+    if (!isMobile() || root.querySelector('.ap.ap-viewonly')) return;
+    const cv = e.currentTarget, r = cv.getBoundingClientRect(), k = cv.width / r.width;
+    const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+    const hit = (cv._hits || []).slice().reverse().find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+    if (hit) qeOpen(hit);
+    else if (isPost(st) || !(cv._hits || []).length) { ui.view = 'editor'; appRenderAll(); mSheet('edit'); }
+  });
+  { const qe = root.querySelector('.ap-qe');
+    qe.addEventListener('input', (e) => { const el = e.target.closest('[data-qe]'); if (el && el.type !== 'file') { e.stopPropagation(); qeInput(el); } });
+    qe.addEventListener('change', (e) => { const el = e.target.closest('[data-qe]'); if (!el) return; e.stopPropagation(); if (el.type === 'file') qeFile(el); });
+    qe.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.tagName === 'INPUT') { e.preventDefault(); qeAction('qe-save'); } }); }
+  window.addEventListener('resize', () => { if (ui.qe) qePlace(); });
+  { const tip = root.querySelector('.ap-qetip'); if (tip && isMobile() && !LS.get('cs_qe_tip', 0)) tip.hidden = false; }
   window.addEventListener('popstate', () => { if (popGuard) { popGuard = false; return; } if (mAnyOpen()) mCloseAll(true); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isMobile() && mAnyOpen()) mCloseAll(); });
-  { const h = root.querySelector('.ap-hint'); if (h && !LS.get('cs_hint_dark', 0) && !st.dark) { setTimeout(() => { if (!mAnyOpen()) h.hidden = false; }, 2500); setTimeout(() => { h.hidden = true; }, 14000); } }
+  { const h = root.querySelector('.ap-hint'); if (h && !LS.get('cs_hint_dark', 0) && !st.dark && LS.get('cs_qe_tip', 0)) { setTimeout(() => { if (!mAnyOpen()) h.hidden = false; }, 2500); setTimeout(() => { h.hidden = true; }, 14000); } }
   if (location.hash.startsWith('#p=')) {
     unpackState(location.hash.slice(3)).then((sv) => { newDoc(sv, 'Shared preview'); root.querySelector('.ap')?.classList.add('ap-viewonly'); const b = document.createElement('div'); b.className = 'ap-viewbar'; b.innerHTML = '<span>Shared preview · view only</span><button type="button" class="btn btn-sm">Open in editor</button>'; b.querySelector('button').onclick = () => { root.querySelector('.ap').classList.remove('ap-viewonly'); b.remove(); }; root.querySelector('.ap-main')?.prepend(b); }).catch(() => toast('That preview link is broken'));
   }
