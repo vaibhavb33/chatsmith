@@ -1,4 +1,4 @@
-﻿// Static site generator for Chatsmith. Usage:  SITE_URL=https://www.yourdomain.com node src/build.mjs
+﻿// Static site generator for Chatsmith. Usage:  SITE_URL=https://your-domain.com node src/build.mjs
 import { mkdirSync, writeFileSync, copyFileSync, rmSync, readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
@@ -7,7 +7,7 @@ import { pages, toolPages, bySlug, BRAND } from './pages.mjs';
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 const OUT = join(SRC, '..', 'site');
-const SITE = (process.env.SITE_URL || 'https://www.yourdomain.com').replace(/\/$/, '');
+const SITE = (process.env.SITE_URL || 'https://chatsmith-ten.vercel.app').replace(/\/$/, '');
 const TODAY = new Date().toISOString().slice(0, 10);
 const VER = Date.now().toString(36);
 
@@ -278,7 +278,13 @@ write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="htt
 // Netlify / Cloudflare Pages headers
 write('_headers', `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'\n\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/*.png\n  Cache-Control: public, max-age=604800\n\n/sw.js\n  Cache-Control: no-cache\n  Service-Worker-Allowed: /\n`);
 // Vercel equivalent
-write('vercel.json', JSON.stringify({ cleanUrls: false, trailingSlash: true, headers: [{ source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] }, { source: '/assets/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }, { source: '/(.*)', headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }] }] }, null, 1));
+const VERCEL = { cleanUrls: false, trailingSlash: true, headers: [
+  { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }, { key: 'Service-Worker-Allowed', value: '/' }] },
+  { source: '/assets/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+  { source: '/(.*)', headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }, { key: 'X-Frame-Options', value: 'SAMEORIGIN' }, { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' }] }] };
+write('vercel.json', JSON.stringify(VERCEL, null, 1));
+// Repo-root config: Vercel deploys the prebuilt ./site folder (no install or build step needed).
+writeFileSync(join(SRC, '..', 'vercel.json'), JSON.stringify({ framework: null, buildCommand: 'node src/build.mjs', outputDirectory: 'site', ...VERCEL }, null, 1) + '\n');
 
 /* ── keyword research report ── */
 const kwRows = pages.map((p) => `| \`${path(p.slug)}\` | **${p.kw.primary}** | ${p.kw.intent} | ${p.kw.vol} | ${p.kw.kd} | ${p.kw.secondary.join(', ') || '—'} | ${p.kw.longtail.join(', ') || '—'} |`).join('\n');

@@ -13,7 +13,7 @@ Everything renders on the user's device; nothing is uploaded.
 Requires Node.js 18+.
 
 ```sh
-node src/build.mjs        # builds the site into ./site
+node src/build.mjs        # builds the site into ./site (set SITE_URL for your own domain)
 npx http-server site -p 5317 -c-1   # serve locally at http://localhost:5317
 ```
 
@@ -25,3 +25,8 @@ npx http-server site -p 5317 -c-1   # serve locally at http://localhost:5317
 - `src/assets/site.css` — styles
 - `src/assets/sw.js`, `src/assets/pwa.js` — offline support and install prompt
 - `site/` — built output, ready for any static host
+
+## Deploy
+
+Vercel picks up `vercel.json` at the repo root: it runs `node src/build.mjs` and serves `site/`.
+Live: https://chatsmith-ten.vercel.app
