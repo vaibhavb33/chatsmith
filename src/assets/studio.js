@@ -3385,7 +3385,7 @@ function appShell() {
       <button type="button" class="ap-export" data-act="export-main">${ICONS.export}<span></span></button>
     </div>
   </section>
-</div><div class="st-toast" role="status" aria-live="polite"></div>`;
+</div><button type="button" class="ap-fab" data-act="fab" aria-label="Show preview">${ICONS.eye}<span>Preview</span></button><div class="st-toast" role="status" aria-live="polite"></div>`;
 }
 const fmtT = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const docTitle = (d) => d.name || docName(d.state || {});
@@ -3824,6 +3824,7 @@ async function appClick(b) {
     }
     case 'proj-load': { const p = LS.get('cs_projects', [])[+k]; if (p) { newDoc(p.state, p.name); toast(`Opened “${p.name}”`); } return true; }
     case 'share': shareLink(); return true;
+    case 'fab': { const m = matchMedia('(max-width: 980px)').matches; if (!m) return true; if (b.dataset.to === 'edit') root.querySelector('.ap-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); return true; }
     case 'share-preview': shareLink(true); return true;
     case 'doc-fresh': {
       if (!confirm('Start fresh? This clears the current document (you can undo).')) return true;
@@ -3857,6 +3858,7 @@ async function appClick(b) {
 
 if (APP) {
   document.documentElement.classList.toggle('ap-darkui', !!LS.get('cs_darkui', false));
+  if ('IntersectionObserver' in window) { const fab = root.querySelector('.ap-fab'), stg = root.querySelector('.ap-stage'); new IntersectionObserver(([e]) => { const vis = e.isIntersecting; fab.dataset.to = vis ? 'edit' : 'preview'; fab.innerHTML = vis ? ICONS.pencil + '<span>Edit</span>' : ICONS.eye + '<span>Preview</span>'; fab.setAttribute('aria-label', vis ? 'Go to the editor' : 'Show preview'); }, { threshold: 0.35 }).observe(stg); }
   let i18nQ = 0; new MutationObserver(() => { if (uiLang === 'en' || i18nQ) return; i18nQ = setTimeout(() => { i18nQ = 0; i18n(root); }, 0); }).observe(root, { childList: true, subtree: true });
   if (uiLang !== 'en') setTimeout(() => setLang(uiLang), 0);
   document.addEventListener('click', (e) => { const m = root.querySelector('.ap-lang'); if (m && !m.hidden && !e.target.closest('.ap-lang,[data-act="lang-pop"]')) m.hidden = true; });

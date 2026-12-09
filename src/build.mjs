@@ -32,7 +32,7 @@ function layout(p, main, extraHead = '') {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.desc)}">
 <link rel="canonical" href="${canonical}">
@@ -63,7 +63,8 @@ ${extraHead}
 <a class="skip" href="#main">Skip to content</a>
 <header class="hd"><div class="wrap">
   <a class="logo" href="/" aria-label="${BRAND} home">${LOGO}${BRAND}</a>
-  <button class="menu-btn" aria-expanded="false" aria-controls="nav" onclick="var n=document.getElementById('nav');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open'))">Menu</button>
+  <a class="hd-cta" href="/app/?platform=whatsapp&amp;mode=chat">Open studio</a>
+  <button class="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="l1" d="M4 7h16"/><path class="l2" d="M4 12h16"/><path class="l3" d="M4 17h16"/></svg></button>
   <nav class="nav" id="nav" aria-label="Main">${NAV.map(([s, l]) => `<a href="${path(s)}"${s === p.slug ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<button type="button" class="install-btn" data-install hidden>Install app</button><a class="cta" href="/app/?platform=whatsapp&amp;mode=chat">Open studio — free</a></nav>
 </div></header>
 <main id="main">
@@ -78,6 +79,7 @@ ${main}
   </div>
   <small>© ${new Date().getFullYear()} ${BRAND}. Not affiliated with WhatsApp, Meta, Instagram, Apple, Telegram, Discord or X. Product names are used only to describe mockup styles. Please use mockups responsibly.</small>
 </div></footer>
+<a class="m-cta" href="/app/?platform=whatsapp&amp;mode=chat" aria-hidden="true" tabindex="-1"><span>Make your own chat — free</span><b>Open studio →</b></a>
 ${p.studio ? `<script src="/assets/studio.js?v=${VER}" defer></script>` : ''}
 <script src="/assets/pwa.js?v=${VER}" defer></script>
 </body>
@@ -180,7 +182,7 @@ function appPage(p) {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.desc)}">
 <meta name="robots" content="noindex,follow">
