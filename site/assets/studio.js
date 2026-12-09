@@ -845,6 +845,7 @@ function statusBar(ctx, s, color) {
   if (s.show && s.show.status === false) return;
   if (s.os === 'android') return statusBarAndroid(ctx, s, color);
   const N = netState(s);
+  hitAdd(ctx, 'status', 'time', 4, 0, 108, SB); hitAdd(ctx, 'status', 'signal', W - 132, 0, 76, SB); hitAdd(ctx, 'status', 'battery', W - 56, 0, 56, SB);
   txt(ctx, s.clock || '9:41', 56, 25, `600 16px ${FONT}`, color, 'center');
   ctx.fillStyle = color;
   let x = W - 100;
@@ -879,6 +880,7 @@ function statusBarAndroid(ctx, s, color) {
   ctx.globalAlpha = 1;
   if (N.net !== 'none' && N.bars) { const k = N.bars / 4; ctx.save(); ctx.beginPath(); ctx.rect(x - 14, y - 7, 14 * k, 14); ctx.clip(); ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 7); ctx.lineTo(x - 14, y + 7); ctx.closePath(); ctx.fill(); ctx.restore(); }
   else stroke(ctx, [[x - 6, y - 1], [x - 1, y + 4]], color, 1.5);
+  hitAdd(ctx, 'status', 'time', 4, 0, 84, SB); { const pct = bx - 5 - measure(`500 13px ${FONT}`, `${Math.round(b)}%`) - 4; hitAdd(ctx, 'status', 'battery', pct, 0, W - pct, SB); hitAdd(ctx, 'status', 'signal', x - 44, 0, pct - (x - 44), SB); }
   x -= 22;
   if (N.label) { txt(ctx, N.label, x + 6, y, `600 11px ${FONT}`, color, 'right'); }
   else if (N.wifi) {
@@ -3906,7 +3908,19 @@ function qeField(label, inner) { return '<label class="qe-f"><span>' + label + '
 function qeRender() {
   const q = ui.qe, card = root.querySelector('.ap-qe'); if (!q) return;
   let icon = ICONS.chat, title = 'Edit message', body = '', del = '', more = true;
-  if (q.kind === 'contact') {
+  if (q.kind === 'status') {
+    const part = q.id, b = clamp(+st.battery || 0, 0, 100), sig = clamp(st.signal == null ? 100 : +st.signal, 0, 100), bars = sig <= 0 ? 0 : Math.max(1, Math.ceil(sig / 25));
+    icon = ICONS[part === 'time' ? 'clock' : 'signal'] || ICONS.clock; title = { time: 'Edit time', signal: 'Edit network', battery: 'Edit battery' }[part] || 'Status bar';
+    const secTime = '<div class="qe-sec' + (part === 'time' ? ' on' : '') + '">' + qeField('Time', '<input type="text" data-qe="clock" value="' + esc(st.clock || '9:41') + '" placeholder="9:41" inputmode="text">')
+      + '<div class="qe-chips"><button type="button" data-act="qe-now">Now</button>' + ['9:41', '12:00', '23:59', '3:14'].map((t) => '<button type="button" data-act="qe-set" data-f="clock" data-v="' + t + '" class="' + (st.clock === t ? 'on' : '') + '">' + t + '</button>').join('') + '</div></div>';
+    const secNet = '<div class="qe-sec' + (part === 'signal' ? ' on' : '') + '"><div class="qe-f"><span>Network</span><div class="qe-chips">' + [['auto', 'Wi-Fi'], ['5G', '5G'], ['LTE', 'LTE'], ['4G', '4G'], ['3G', '3G'], ['E', 'E'], ['none', 'No service']].map(([v, l]) => '<button type="button" data-act="qe-set" data-f="network" data-v="' + v + '" class="' + ((st.network || 'auto') === v || (v === 'auto' && st.network === 'wifi') ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>'
+      + '<div class="qe-f"><span>Signal strength</span><div class="qe-bars">' + [0, 1, 2, 3, 4].map((n) => '<button type="button" data-act="qe-set" data-f="signal" data-v="' + n * 25 + '" class="' + (bars === n ? 'on' : '') + '" aria-label="' + n + ' bars"><i>' + [1, 2, 3, 4].map((k) => '<em class="' + (k <= n ? 'lit' : '') + '" style="height:' + (k * 4 + 2) + 'px"></em>').join('') + '</i><small>' + (n === 0 ? 'None' : n === 4 ? 'Full' : n) + '</small></button>').join('') + '</div></div></div>';
+    const secBat = '<div class="qe-sec' + (part === 'battery' ? ' on' : '') + '"><div class="qe-f"><span>Battery <b class="qe-batv" data-ui="qebat">' + Math.round(b) + '%</b></span><div class="qe-bat"><i class="' + (b <= 20 ? 'low' : '') + '" style="width:' + b + '%"></i></div>'
+      + '<input type="range" min="1" max="100" data-qe="battery" value="' + Math.round(b) + '" aria-label="Battery level"></div>'
+      + '<div class="qe-chips">' + [[100, 'Full'], [50, 'Half'], [18, 'Low'], [5, 'Critical']].map(([v, l]) => '<button type="button" data-act="qe-set" data-f="battery" data-v="' + v + '" class="' + (Math.round(b) === v ? 'on' : '') + '">' + l + ' · ' + v + '%</button>').join('') + '</div></div>';
+    const order = part === 'battery' ? [secBat, secTime, secNet] : part === 'signal' ? [secNet, secTime, secBat] : [secTime, secNet, secBat];
+    body = order.join('') + '<button type="button" class="link qe-hide" data-act="qe-hidesb">Hide status bar</button>';
+  } else if (q.kind === 'contact') {
     icon = ICONS.library; title = st.group ? 'Edit group' : 'Edit contact'; del = '';
     body = qeField(st.group ? 'Group name' : 'Name', '<input type="text" data-qe="title" value="' + esc(st.title) + '">')
       + qeField('Status', '<input type="text" data-qe="subtitle" value="' + esc(st.subtitle) + '" placeholder="online, last seen…">')
@@ -3943,7 +3957,8 @@ function qeRender() {
 function qeLive() { preview(); requestAnimationFrame(qePlace); }
 function qeInput(el) {
   const f = el.dataset.qe, v = el.value, q = ui.qe; if (!q || !f) return;
-  if (q.kind === 'contact') st[f] = v;
+  if (q.kind === 'status') { st[f] = f === 'battery' ? clamp(+v || 1, 1, 100) : v; if (f === 'battery') { const l = root.querySelector('[data-ui="qebat"]'), bar = root.querySelector('.qe-bat i'); if (l) l.textContent = st.battery + '%'; if (bar) { bar.style.width = st.battery + '%'; bar.classList.toggle('low', st.battery <= 20); } } }
+  else if (q.kind === 'contact') st[f] = v;
   else if (q.kind === 'unread') st.unread = clamp(parseInt(v, 10) || 0, 0, 999);
   else { const m = qeMsg(); if (m) m[f] = v; }
   qeLive();
@@ -3961,12 +3976,15 @@ function qeAction(act, b) {
     case 'qe-save': qeClose('save'); toast('Saved'); return true;
     case 'qe-set': {
       const f = b.dataset.f, v = b.dataset.v;
-      if (q.kind === 'contact') st[f] = v;
+      if (q.kind === 'status') st[f] = f === 'battery' || f === 'signal' ? +v : v;
+      else if (q.kind === 'contact') st[f] = v;
       else { const m = qeMsg(); if (!m) return true;
         if (f === 'from') { if (v === 'me') m.from = 'me'; else { m.from = 'them'; m.pid = st.group ? v : st.people[0]?.id; } }
         else m[f] = v; }
       qeRender(); qeLive(); return true;
     }
+    case 'qe-now': { const d = new Date(), h = d.getHours(), mi = String(d.getMinutes()).padStart(2, '0'); st.clock = (st.hour === '24' ? String(h).padStart(2, '0') : String(h % 12 || 12)) + ':' + mi; qeRender(); qeLive(); return true; }
+    case 'qe-hidesb': st.show = { ...(st.show || {}), status: false }; qeClose('save'); toast('Status bar hidden — turn it back on in Preview settings'); return true;
     case 'qe-unread': st.unread = clamp((+st.unread || 0) + +b.dataset.d, 0, 999); qeRender(); qeLive(); return true;
     case 'qe-move': {
       const i = st.messages.findIndex((m) => m.id === q.id), j = i + +b.dataset.d;
@@ -3983,6 +4001,7 @@ function qeAction(act, b) {
     case 'qe-delok': { st.messages = st.messages.filter((m) => m.id !== q.id); qeClose('save'); toast('Deleted'); return true; }
     case 'qe-more': {
       const kind = q.kind, id = q.id; qeClose('save');
+      if (kind === 'status') { const bt = root.querySelector('.ap-dock [data-act="prev-pop"]'); if (bt) appClick(bt); return true; }
       ui.view = 'editor';
       if (kind === 'contact') ui.open.contact = true;
       else if (kind === 'unread') ui.open.contact = true;
