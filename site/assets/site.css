@@ -555,50 +555,100 @@ html.ap-darkui .up-btn:not(.up-btn-primary){background:#2E2546;color:#C4B5FD}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
 /* ───────── mobile: studio (/app/) ───────── */
-.ap-fab{display:none}
+.ap-sheet{display:contents}
+.ap-shhead,.ap-shfoot,.ap-dock,.ap-scrim,.ap-msheet,.ap-hint,.ap-docmore,.ap-fab{display:none!important}
 @media(max-width:980px){
-  .ap-body{height:auto;overflow:auto}
-  .ap{grid-template-columns:1fr!important;grid-template-rows:auto!important;height:auto;min-height:100vh;padding-bottom:calc(66px + env(safe-area-inset-bottom))}
-  /* view switcher becomes a bottom tab bar within thumb reach */
-  .ap-rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:40;flex-direction:row;justify-content:space-around;align-items:stretch;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--ap-line);overflow:visible;background:var(--ap-panel);box-shadow:0 -6px 22px rgba(20,18,26,.07)}
-  .ap-logo,.ap-sp,.ap-rail a.ap-railbtn{display:none}
-  .ap-railbtn{flex:1;min-width:0;width:auto;padding:6px 0 5px;font-size:10.5px!important;border-radius:12px}
-  .ap-railbtn svg{width:22px;height:22px}
-  .ap-lang{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));grid-template-columns:1fr 1fr}
+  html.m-lock,html.m-lock body{overflow:hidden}
+  .ap-body{height:100dvh;overflow:hidden}
+  #studio[data-layout=app]{height:100dvh}
+  .ap{display:flex!important;flex-direction:column;height:100dvh!important;min-height:0;padding:0}
+  /* the desktop rail is not used on phones (its language menu still is) */
+  .ap-rail{position:fixed;inset:auto 0 0 0;height:0;padding:0;border:0;overflow:visible;visibility:hidden;box-shadow:none}
+  .ap-lang{visibility:visible;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:70;grid-template-columns:1fr 1fr}
   .ap-lang button{padding:12px}
-  /* preview first, sized to the screen, then its controls, then the editor */
-  .ap-main{order:1;min-height:0!important;display:flex;flex-direction:column;position:relative;overflow:visible}
-  .ap-docs{padding:8px 12px 0}
-  .ap-stage{flex:none;height:min(62vh,620px);padding:10px 12px!important;align-items:center;overflow:hidden}
-  .ap-stage .st-canvas{border-radius:24px;box-shadow:0 12px 34px rgba(20,18,26,.18)}
-  .ap-play{position:static;transform:none;width:auto!important;margin:4px 12px 0;padding:6px;gap:6px;box-shadow:none;border-radius:14px}
-  .ap-play input[type=range]{min-width:0}
-  .ap-export{padding:10px 12px}
-  .ap-export span{max-width:120px;overflow:hidden;text-overflow:ellipsis}
-  .ap-tools{position:static;transform:none;flex-direction:row;align-self:center;justify-content:center;margin:8px auto 0;padding:4px;border-radius:14px;box-shadow:none}
-  .ap-tools hr{border-top:0;border-left:1px solid var(--ap-line);margin:6px 3px}
-  .ap-tools button{width:40px;height:40px}
-  .ap-panel{order:2;overflow:visible;padding:14px 12px 24px;border:0;gap:10px}
-  .ap-sechead{padding:14px}
-  /* popovers become bottom sheets */
-  .ap-prev,.ap-pop{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;transform:none!important;width:auto!important;max-height:80vh;border-radius:22px 22px 0 0;z-index:50;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -18px 50px rgba(20,18,40,.28)}
+  /* preview fills the screen */
+  .ap-main{order:1;flex:1;min-height:0!important;display:flex;flex-direction:column;overflow:hidden;position:relative}
+  .ap-docs{padding:6px 10px 0;gap:2px;scrollbar-width:none}.ap-docs::-webkit-scrollbar{display:none}
+  .ap-doc button{padding:9px 10px}
+  .ap-doc.on .ap-docmore{display:grid!important;place-items:center;width:30px;height:30px;border:0;background:none;border-radius:8px;color:var(--ap-muted);cursor:pointer;margin-right:2px}
+  .ap-doc .x{display:none}
+  .ap-docadd{width:38px;height:38px;display:grid;place-items:center}
+  .ap-stage{flex:1;min-height:0;height:auto;padding:10px 10px 8px!important;align-items:center;overflow:hidden}
+  .ap-stage .st-canvas{border-radius:22px;box-shadow:0 10px 30px rgba(20,18,26,.16)}
+  .ap-play,.ap-tools{display:none!important}
+  /* bottom dock */
+  .ap-dock{display:flex!important;align-items:center;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--ap-panel);border-top:1px solid var(--ap-line);flex-shrink:0}
+  .ap-dk{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid var(--ap-line);border-radius:13px;background:var(--ap-panel);color:var(--ap-ink)!important;cursor:pointer;padding:0}
+  .ap-dk svg{width:20px;height:20px}
+  .ap-dk.on{border-color:var(--brand);color:var(--brand)!important;background:var(--soft)}
+  .ap-dkplay{color:var(--brand)!important}
+  .ap-dkedit,.ap-dkexp{display:flex;gap:6px;width:auto;padding:0 14px;font-weight:650;font-size:14px!important}
+  .ap-dkedit{background:var(--soft);border-color:transparent;color:var(--brand)!important}
+  .ap-dkexp{margin-left:auto;background:var(--brand);border-color:var(--brand);color:#fff!important}
+  html.ap-darkui .ap-dkedit{background:#2E2546;color:#C4B5FD!important}
+  .ap-hint{display:block!important;position:absolute;right:70px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:6;border:0;border-radius:99px;padding:7px 12px;background:var(--ap-ink);color:var(--ap-panel)!important;font-size:12.5px!important;font-weight:600;box-shadow:0 8px 20px rgba(0,0,0,.2);cursor:pointer;animation:apHint .3s ease}
+  .ap-hint[hidden]{display:none!important}
+  .ap-hint:after{content:"";position:absolute;right:22px;bottom:-5px;width:10px;height:10px;background:inherit;transform:rotate(45deg)}
+  @keyframes apHint{from{opacity:0;transform:translateY(6px)}}
+  /* backdrop */
+  .ap-scrim{display:block!important;position:fixed;inset:0;z-index:44;background:rgba(15,12,25,.38);animation:apFade .2s}
+  .ap-scrim[hidden]{display:none!important}
+  @keyframes apFade{from{opacity:0}}
+  /* editor + composer bottom sheet */
+  .ap-sheet{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;z-index:46;max-height:min(88dvh,760px);height:min(88dvh,760px);background:var(--ap-bg);border-radius:22px 22px 0 0;box-shadow:0 -18px 50px rgba(20,18,40,.25);transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
+  .ap.m-edit .ap-sheet,.ap.m-add .ap-sheet{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  .ap.m-add .ap-sheet{height:auto}
+  .ap-shhead{display:flex!important;align-items:center;gap:6px;padding:16px 12px 8px;position:relative;background:var(--ap-panel);border-radius:22px 22px 0 0;border-bottom:1px solid var(--ap-line)}
+  .ap-grip{position:absolute;left:50%;top:6px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--ap-line)}
+  .ap-shlogo{display:flex}.ap-shlogo svg{width:32px;height:32px}
+  .ap-shtitle{flex:1;font-size:16px;margin-left:4px}
+  .ap-shbtn{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--ap-line);border-radius:12px;background:var(--ap-panel);cursor:pointer;color:var(--ap-ink)!important;padding:0}
+  .ap-shbtn svg{width:19px;height:19px}
+  .ap-sheet .ap-panel{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 16px;border:0;gap:10px;background:var(--ap-bg)}
+  .ap-shfoot{display:flex!important;align-items:center;gap:4px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--ap-panel);border-top:1px solid var(--ap-line)}
+  .ap-shf{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:58px;padding:6px 4px;border:0;border-radius:12px;background:none;cursor:pointer;font-size:11.5px!important;color:var(--ap-muted)!important}
+  .ap-shf svg{width:20px;height:20px}
+  .ap-shgo{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;height:46px;margin-left:6px;border:0;border-radius:13px;background:var(--brand);color:#fff!important;font-weight:650;font-size:15px!important;cursor:pointer}
+  .ap-shadd{display:none}
+  .ap.m-add .ap-shf,.ap.m-add .ap-shgo:not(.ap-shadd){display:none}
+  .ap.m-add .ap-shadd{display:flex;margin:0}
+  .ap.m-add .ap-shhead .ap-shbtn:not([data-act=m-close]),.ap.m-add .ap-shlogo{display:none}
+  /* composer-only view of the panel for "Add message" */
+  .ap.m-add .ap-panel>*:not(.ap-sec:has([data-sec=messages])){display:none}
+  .ap.m-add .ap-sec{border:0;background:none}
+  .ap.m-add .ap-sechead,.ap.m-add .ap-msgs,.ap.m-add .ap-row-end,.ap.m-add .ap-compose>.ap-seg-full{display:none}
+  .ap.m-add .ap-secbody{padding:0}
+  .ap.m-add .ap-compose{border:0;padding:0;background:none;gap:12px}
+  .ap.m-add .ap-sendas{order:-1;flex-direction:column;align-items:stretch;gap:6px}
+  .ap.m-add .ap-sendas .ap-seg button{min-height:44px;font-size:15px!important}
+  .ap.m-add .ap-compose textarea{min-height:96px}
+  /* video, preview, history, menus: bottom sheets */
+  .ap-prev,.ap-pop,.ap-msheet{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;transform:none!important;width:auto!important;max-height:85dvh;border-radius:22px 22px 0 0;z-index:50;box-shadow:0 -18px 50px rgba(20,18,40,.28);animation:apUp .26s cubic-bezier(.2,.8,.2,1)}
+  @keyframes apUp{from{transform:translateY(100%)!important}}
+  .ap-prev{padding-bottom:env(safe-area-inset-bottom)}
+  .ap-prevhead{position:relative;padding-top:20px}
   .ap-prevhead:before{content:"";position:absolute;left:50%;top:7px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--ap-line)}
-  .ap-prevhead{position:relative;padding-top:18px}
-  .ap-pop{padding:20px 16px calc(16px + env(safe-area-inset-bottom))}
-  /* floating Preview / Edit switch */
-  .ap-fab{display:flex;position:fixed;right:14px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:39;align-items:center;gap:7px;height:46px;padding:0 18px 0 15px;border:0;border-radius:23px;background:var(--brand);color:#fff!important;font-weight:650;font-size:14.5px!important;box-shadow:0 12px 28px rgba(109,40,217,.42);cursor:pointer}
-  .ap-fab svg{width:18px;height:18px}
+  .ap-pop{padding:20px 16px calc(16px + env(safe-area-inset-bottom));z-index:55}
+  .ap-msheet{display:flex!important;flex-direction:column;background:var(--ap-panel);padding:8px 10px calc(12px + env(safe-area-inset-bottom));overflow-y:auto}
+  .ap-msheet[hidden]{display:none!important}
+  .ap-mhead{display:flex;align-items:center;justify-content:center;position:relative;padding:8px 4px 10px;margin-bottom:4px;border-bottom:1px solid var(--ap-line)}
+  .ap-mhead b{font-size:16px}.ap-mhead .ap-shbtn{position:absolute;right:2px;top:2px;border:0}
+  .ap-msheet>button,.ap-msheet>a{display:flex;align-items:center;gap:12px;width:100%;padding:13px 12px;border:0;border-radius:12px;background:none;font-size:15.5px!important;color:var(--ap-ink)!important;text-decoration:none;text-align:left;cursor:pointer}
+  .ap-msheet>button:active,.ap-msheet>a:active{background:var(--ap-soft)}
+  .ap-msheet svg{width:20px;height:20px;color:var(--ap-muted)}
+  .ap-msheet .danger,.ap-msheet .danger svg{color:#DC2626!important}
+  .ap-msheet .flip{display:flex;transform:scaleX(-1)}
+  .ap-msheet hr{border:0;border-top:1px solid var(--ap-line);margin:6px 0}
   /* comfortable touch targets, no iOS zoom on focus */
   .ap input,.ap textarea,.ap select{font-size:16px!important}
   .ap-chips button{min-height:40px;padding:8px 12px}
   .ap-types button{min-height:62px}
   .ap-seg button,.ap-seg2 button{min-height:40px}
   .ap-ico{width:40px;height:40px}
-  .ap-body .st-toast{top:calc(10px + env(safe-area-inset-top))}
-  .ap-viewonly .ap-rail{display:none!important}.ap.ap-viewonly{padding-bottom:0}
+  .ap-sechead{padding:14px}
+  .ap-body .st-toast{top:calc(10px + env(safe-area-inset-top));z-index:80}
+  .ap-viewonly .ap-dock,.ap-viewonly .ap-docmore{display:none!important}
 }
-@media(max-width:420px){
-  .ap-time,.ap-div{display:none}
-  .ap-export span{display:none}
-  .ap-types{gap:5px}.ap-types button{font-size:11px!important}
-}
+@media(max-width:360px){.ap-dk{width:40px;height:40px}.ap-dock{gap:4px;padding-left:8px;padding-right:8px}.ap-dkedit,.ap-dkexp{padding:0 10px}}
+@media(max-width:980px){.ap-dock{gap:5px;padding-left:10px;padding-right:10px}.ap-dk{width:42px;height:44px}.ap-dkedit{width:auto;padding:0 12px}.ap-dkexp{flex:1 1 auto;min-width:0;width:auto;justify-content:center;padding:0 10px;max-width:130px}}
+@media(max-width:980px){.ap-sheet .ap-panel{order:0}.ap-shhead{order:-1}.ap-shfoot{order:1}.ap.m-add .ap-sheet .ap-panel{flex:0 1 auto}}

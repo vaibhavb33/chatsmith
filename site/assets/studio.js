@@ -3271,6 +3271,7 @@ async function play(from = 0) {
   if (isPost(st)) return;
   await preload(st);
   ui.playing = true; if (ui.tab === 'Video' && !APP) renderBody();
+  if (APP) syncDock();
   root.querySelectorAll('[data-act="play"]').forEach((b) => { if (b.classList.contains('ap-playbtn')) b.innerHTML = ICONS.pause; else b.textContent = '■ Stop'; });
   const tl = timeline(st);
   if (from >= tl.total - 50) from = 0;
@@ -3288,6 +3289,7 @@ function stopPlay(ended = false) {
   cancelAnimationFrame(raf); stopSfx();
   if (!ui.playing) return;
   ui.playing = false;
+  if (APP) syncDock();
   root.querySelectorAll('[data-act="play"]').forEach((b) => { if (b.classList.contains('ap-playbtn')) b.innerHTML = ICONS.play; else b.textContent = b.closest('.st-bar') ? '▶ Play' : '▶ Preview'; });
   if (APP && !ended) return; // keep the paused frame on screen
   preview();
@@ -3355,7 +3357,22 @@ function appShell() {
     <button type="button" class="ap-railbtn" data-act="ui-theme" title="Light / dark interface">${ICONS.moon}<span>Theme</span></button>
     <a class="ap-railbtn" href="/" title="Back to Chatsmith">${ICONS.back}<span>Site</span></a>
   </nav>
-  <aside class="ap-panel st-body" aria-label="Editor panel"></aside>
+  <div class="ap-sheet" role="dialog" aria-label="Editor">
+    <div class="ap-shhead"><span class="ap-grip" aria-hidden="true"></span>
+      <a class="ap-shlogo" href="/" title="Chatsmith home">${logo}</a><b class="ap-shtitle" data-ui="shtitle">Editor</b>
+      <button type="button" class="ap-shbtn" data-act="lang-pop" aria-label="App language">${ICONS.globe}</button>
+      <button type="button" class="ap-shbtn" data-act="ui-theme" aria-label="Light / dark interface">${ICONS.moon}</button>
+      <button type="button" class="ap-shbtn" data-act="m-menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button type="button" class="ap-shbtn" data-act="m-close" aria-label="Close editor">${ICONS.x}</button></div>
+    <aside class="ap-panel st-body" aria-label="Editor panel"></aside>
+    <div class="ap-shfoot">
+      <button type="button" class="ap-shf" data-act="doc-save">${ICONS.save}<span>Save</span></button>
+      <button type="button" class="ap-shf" data-act="history">${ICONS.history}<span>History</span></button>
+      <button type="button" class="ap-shf" data-view="projects">${ICONS.projects}<span>Projects</span></button>
+      <button type="button" class="ap-shgo" data-act="m-close">${ICONS.eye}<span>Preview</span></button>
+      <button type="button" class="ap-shgo ap-shadd" data-act="m-addsend">${ICONS.send || ICONS.plus}<span>Add to chat</span></button>
+    </div>
+  </div>
   <section class="ap-main">
     <div class="ap-docs" role="tablist" aria-label="Open documents"></div>
     <div class="ap-stage"><canvas class="st-canvas" role="img" aria-label="Live mockup preview"></canvas></div>
@@ -3384,8 +3401,32 @@ function appShell() {
       <button type="button" class="ap-ico" data-act="png" title="Download PNG">${ICONS.camera}</button>
       <button type="button" class="ap-export" data-act="export-main">${ICONS.export}<span></span></button>
     </div>
+    <button type="button" class="ap-hint" data-act="m-hint" hidden>Psst. Lights out? 🌙</button>
+    <nav class="ap-dock" aria-label="Editor actions">
+      <button type="button" class="ap-dk ap-dkedit" data-act="m-edit" aria-label="Edit content">${ICONS.pencil}<span>Edit</span></button>
+      <button type="button" class="ap-dk" data-act="m-add" aria-label="Add message">${ICONS.plus}</button>
+      <button type="button" class="ap-dk ap-dkplay" data-act="m-play" aria-label="Play preview">${ICONS.play}</button>
+      <button type="button" class="ap-dk" data-act="vid-pop" aria-label="Video">${ICONS.film}</button>
+      <button type="button" class="ap-dk" data-act="prev-pop" aria-label="Preview appearance">${ICONS.sliders}</button>
+      <button type="button" class="ap-dk ap-dkexp" data-act="m-export" aria-label="Export">${ICONS.export}<span>Export</span></button>
+    </nav>
   </section>
-</div><button type="button" class="ap-fab" data-act="fab" aria-label="Show preview">${ICONS.eye}<span>Preview</span></button><div class="st-toast" role="status" aria-live="polite"></div>`;
+  <div class="ap-scrim" data-act="m-closeall" hidden></div>
+  <div class="ap-msheet ap-mmenu" role="dialog" aria-label="Menu" hidden><div class="ap-mhead"><b>Menu</b><button type="button" class="ap-shbtn" data-act="m-closeall" aria-label="Close">${ICONS.x}</button></div>
+    <button type="button" data-view="projects">${ICONS.projects}<span>My projects</span></button>
+    <button type="button" data-view="gallery">${ICONS.gallery}<span>Templates &amp; gallery</span></button>
+    <button type="button" data-view="library">${ICONS.library}<span>Character library</span></button>
+    <button type="button" data-act="share">${ICONS.share}<span>Copy share link</span></button>
+    <button type="button" data-act="share-preview">${ICONS.eye}<span>Share view-only preview</span></button>
+    <button type="button" data-install hidden>${ICONS.export}<span>Install app</span></button>
+    <hr><a href="/">${ICONS.back}<span>Chatsmith home</span></a><a href="/about/#contact">${ICONS.share}<span>Suggest an idea</span></a><a href="/terms/">${ICONS.file}<span>Terms of service</span></a><a href="/privacy/">${ICONS.file}<span>Privacy policy</span></a></div>
+  <div class="ap-msheet ap-mdoc" role="dialog" aria-label="View actions" hidden><div class="ap-mhead"><b data-ui="mdoctitle">View</b><button type="button" class="ap-shbtn" data-act="m-closeall" aria-label="Close">${ICONS.x}</button></div>
+    <button type="button" data-act="doc-rename">${ICONS.pencil}<span>Rename view</span></button>
+    <button type="button" data-act="doc-dup">${ICONS.copy}<span>Duplicate view</span></button>
+    <button type="button" data-act="doc-move" data-k="-1">${ICONS.back}<span>Move earlier</span></button>
+    <button type="button" data-act="doc-move" data-k="1"><span class="flip">${ICONS.back}</span><span>Move later</span></button>
+    <button type="button" class="danger" data-act="doc-del">${ICONS.trash}<span>Delete view</span></button></div>
+</div><div class="st-toast" role="status" aria-live="polite"></div>`;
 }
 const fmtT = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const docTitle = (d) => d.name || docName(d.state || {});
@@ -3411,7 +3452,7 @@ function appRenderAll() {
 }
 function renderDocs() {
   root.querySelector('.ap-docs').innerHTML = docs.map((d, i) => `<div class="ap-doc ${i === active ? 'on' : ''}" role="tab" aria-selected="${i === active}"><button type="button" data-act="doc-open" data-k="${i}" title="Double-click to rename">${esc(i === active ? (d.name || docName(st)) : docTitle(d))}</button>${docs.length > 1 ? `<button type="button" class="x" data-act="doc-close" data-k="${i}" aria-label="Close document">${ICONS.x}</button>` : ''}</div>`).join('')
-    + `<button type="button" class="ap-docadd" data-act="doc-new" title="New document">${ICONS.plus}</button>`;
+    + `<button type="button" class="ap-docmore" data-act="m-docmenu" aria-label="View actions"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><button type="button" class="ap-docadd" data-act="doc-new" title="New document" aria-label="Add view">${ICONS.plus}</button>`;
 }
 function appAfterRender() {
   const lbl = root.querySelector('.ap-export span'); if (lbl) lbl.textContent = `Export “${docs[active].name || docName(st)}”`;
@@ -3771,8 +3812,35 @@ async function addImageFiles(files) {
 }
 function afterAdd() { renderBody(); const l = root.querySelector('.ap-msgs'); if (l) l.scrollTop = l.scrollHeight; root.querySelector('[data-ui="compose"]')?.focus(); }
 
+/* phone layout: full-screen preview, bottom dock, bottom sheets */
+const isMobile = () => matchMedia('(max-width: 980px)').matches;
+let popGuard = false;
+function mPush() { if (!history.state?.msheet) history.pushState({ msheet: 1 }, ''); }
+function mAnyOpen() { const a = root.querySelector('.ap'); return a.classList.contains('m-edit') || a.classList.contains('m-add') || [...root.querySelectorAll('.ap-prev,.ap-msheet,.ap-pop')].some((x) => !x.hidden); }
+function mScrim() { const sc = root.querySelector('.ap-scrim'); if (sc) sc.hidden = !(isMobile() && mAnyOpen()); document.documentElement.classList.toggle('m-lock', isMobile() && mAnyOpen()); }
+function mSheet(mode, keepHistory = false) {
+  const a = root.querySelector('.ap');
+  a.classList.toggle('m-edit', mode === 'edit'); a.classList.toggle('m-add', mode === 'add');
+  const t = root.querySelector('[data-ui="shtitle"]'); if (t) t.textContent = mode === 'add' ? 'New message' : { projects: 'Projects', gallery: 'Gallery', library: 'Library', export: 'Export' }[ui.view] || 'Editor';
+  if (mode) { root.querySelectorAll('.ap-prev').forEach((x) => (x.hidden = true)); root.querySelectorAll('[data-act="prev-pop"],[data-act="vid-pop"]').forEach((x) => x.classList.remove('on')); mPush(); root.querySelector('.ap-panel').scrollTop = 0; }
+  else if (!keepHistory && history.state?.msheet && !mAnyOpen()) { popGuard = true; history.back(); }
+  mScrim();
+}
+function mCloseMenus() { root.querySelectorAll('.ap-msheet').forEach((x) => (x.hidden = true)); }
+function mOpen(sel) { mCloseMenus(); root.querySelector(sel).hidden = false; mPush(); mScrim(); }
+function mCloseAll(fromPop = false) {
+  const a = root.querySelector('.ap'); a.classList.remove('m-edit', 'm-add');
+  mCloseMenus(); root.querySelectorAll('.ap-prev,.ap-pop,.ap-lang').forEach((x) => (x.hidden = true));
+  root.querySelectorAll('[data-act="prev-pop"],[data-act="vid-pop"]').forEach((x) => x.classList.remove('on'));
+  if (!fromPop && history.state?.msheet) { popGuard = true; history.back(); }
+  mScrim();
+}
+function syncDock() {
+  const d = root.querySelector('.ap-dkplay'); if (!d) return;
+  d.innerHTML = ui.playing ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 5.5v13l9-6.5zM16.5 5h2.5v14h-2.5z"/></svg>' : ICONS.play; d.setAttribute('aria-label', ui.playing ? 'Jump to end frame' : 'Play preview'); d.classList.toggle('on', !!ui.playing);
+}
 async function appClick(b) {
-  if (b.dataset.view) { stopPlay(); ui.view = b.dataset.view; appRenderAll(); return true; }
+  if (b.dataset.view) { stopPlay(); ui.view = b.dataset.view; appRenderAll(); if (isMobile()) { mCloseMenus(); mSheet('edit'); } return true; }
   const act = b.dataset.act; if (!act) return false;
   const k = b.dataset.k;
   switch (act) {
@@ -3824,7 +3892,30 @@ async function appClick(b) {
     }
     case 'proj-load': { const p = LS.get('cs_projects', [])[+k]; if (p) { newDoc(p.state, p.name); toast(`Opened “${p.name}”`); } return true; }
     case 'share': shareLink(); return true;
-    case 'fab': { const m = matchMedia('(max-width: 980px)').matches; if (!m) return true; if (b.dataset.to === 'edit') root.querySelector('.ap-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); return true; }
+    case 'm-edit': ui.view = 'editor'; appRenderAll(); mSheet('edit'); return true;
+    case 'm-export': stopPlay(); ui.view = 'export'; appRenderAll(); mSheet('edit'); return true;
+    case 'm-add': {
+      if (isPost(st)) { ui.view = 'editor'; appRenderAll(); mSheet('edit'); return true; }
+      stopPlay(); ui.view = 'editor'; ui.open.messages = true; ui.compose = 'write'; if (ui.ctype === 'more') ui.ctype = 'text'; appRenderAll(); mSheet('add');
+      setTimeout(() => root.querySelector('[data-ui="compose"]')?.focus(), 260); return true;
+    }
+    case 'm-addsend': {
+      if (ui.ctype === 'text' || ui.ctype === 'sticker') {
+        if (!addFromCompose(ui.ctype)) { toast('Type a message first'); root.querySelector('[data-ui="compose"]')?.focus(); return true; }
+        renderBody(); schedule(); toast('Message added');
+      }
+      mSheet(null); return true;
+    }
+    case 'm-play': if (ui.playing) { stopPlay(); preview(); const tl = timeline(st); appTick(tl.total, tl.total); } else play(0); return true;
+    case 'm-close': mSheet(null); return true;
+    case 'm-closeall': mCloseAll(); return true;
+    case 'm-menu': mOpen('.ap-mmenu'); return true;
+    case 'm-docmenu': root.querySelector('[data-ui="mdoctitle"]').textContent = docTitle({ ...docs[active], state: st }); mOpen('.ap-mdoc'); return true;
+    case 'm-hint': LS.set('cs_hint_dark', 1); b.hidden = true; st.dark = !st.dark; renderBody(); renderPrev(); schedule(); toast(st.dark ? 'Dark mode on' : 'Dark mode off'); return true;
+    case 'doc-rename': { mCloseAll(); const name = prompt('Rename view', docTitle({ ...docs[active], state: st })); if (name != null) { docs[active].name = name.trim(); renderDocs(); schedule(); } return true; }
+    case 'doc-dup': { mCloseAll(); const name = docTitle({ ...docs[active], state: st }) + ' copy'; docs[active].state = st; docs.splice(active + 1, 0, { id: uid(), name, state: JSON.parse(JSON.stringify(st)) }); switchDoc(active + 1, false); toast('View duplicated'); return true; }
+    case 'doc-move': { const j = active + +k; if (j < 0 || j >= docs.length) { toast(+k < 0 ? 'Already first' : 'Already last'); return true; } docs[active].state = st; [docs[active], docs[j]] = [docs[j], docs[active]]; active = j; renderDocs(); schedule(); return true; }
+    case 'doc-del': { if (docs.length < 2) { toast('This is the only view'); return true; } mCloseAll(); closeDoc(active); return true; }
     case 'share-preview': shareLink(true); return true;
     case 'doc-fresh': {
       if (!confirm('Start fresh? This clears the current document (you can undo).')) return true;
@@ -3842,9 +3933,10 @@ async function appClick(b) {
     case 'more-plat': ui.morePlat = !ui.morePlat; renderBody(); return true;
     case 'prev-pop': case 'vid-pop': {
       const p = root.querySelector(act === 'vid-pop' ? '.ap-vid' : '.ap-prev:not(.ap-vid)'), o = root.querySelector(act === 'vid-pop' ? '.ap-prev:not(.ap-vid)' : '.ap-vid');
-      p.hidden = !p.hidden; o.hidden = true; root.querySelectorAll('[data-act="prev-pop"],[data-act="vid-pop"]').forEach((x) => x.classList.toggle('on', x === b && !p.hidden)); renderPrev(); return true;
+      p.hidden = !p.hidden; o.hidden = true; root.querySelectorAll('[data-act="prev-pop"],[data-act="vid-pop"]').forEach((x) => x.classList.toggle('on', x.dataset.act === act && !p.hidden)); renderPrev();
+      if (isMobile()) { if (!p.hidden) { mSheet(null, true); mPush(); } mScrim(); } return true;
     }
-    case 'prev-close': root.querySelectorAll('.ap-prev').forEach((x) => (x.hidden = true)); root.querySelectorAll('[data-act="prev-pop"],[data-act="vid-pop"]').forEach((x) => x.classList.remove('on')); return true;
+    case 'prev-close': root.querySelectorAll('.ap-prev').forEach((x) => (x.hidden = true)); root.querySelectorAll('[data-act="prev-pop"],[data-act="vid-pop"]').forEach((x) => x.classList.remove('on')); mScrim(); return true;
     case 'vid-end': stopPlay(); preview(); { const tl = timeline(st); appTick(tl.total, tl.total); } return true;
     case 'vid-restart': stopPlay(); play(0); return true;
     case 'vid-full': { const el = root.querySelector('.ap-stage'); if (document.fullscreenElement) document.exitFullscreen(); else el?.requestFullscreen?.(); return true; }
@@ -3858,7 +3950,6 @@ async function appClick(b) {
 
 if (APP) {
   document.documentElement.classList.toggle('ap-darkui', !!LS.get('cs_darkui', false));
-  if ('IntersectionObserver' in window) { const fab = root.querySelector('.ap-fab'), stg = root.querySelector('.ap-stage'); new IntersectionObserver(([e]) => { const vis = e.isIntersecting; fab.dataset.to = vis ? 'edit' : 'preview'; fab.innerHTML = vis ? ICONS.pencil + '<span>Edit</span>' : ICONS.eye + '<span>Preview</span>'; fab.setAttribute('aria-label', vis ? 'Go to the editor' : 'Show preview'); }, { threshold: 0.35 }).observe(stg); }
   let i18nQ = 0; new MutationObserver(() => { if (uiLang === 'en' || i18nQ) return; i18nQ = setTimeout(() => { i18nQ = 0; i18n(root); }, 0); }).observe(root, { childList: true, subtree: true });
   if (uiLang !== 'en') setTimeout(() => setLang(uiLang), 0);
   document.addEventListener('click', (e) => { const m = root.querySelector('.ap-lang'); if (m && !m.hidden && !e.target.closest('.ap-lang,[data-act="lang-pop"]')) m.hidden = true; });
@@ -3910,7 +4001,11 @@ if (APP) {
     const i = +b.dataset.k, name = prompt('Rename document', docTitle(i === active ? { ...docs[i], state: st } : docs[i]));
     if (name != null) { docs[i].name = name.trim(); renderDocs(); schedule(); }
   });
-  window.addEventListener('resize', () => schedule());
+  window.addEventListener('resize', () => { schedule(); mScrim(); });
+  root.querySelector('.ap-scrim')?.addEventListener('click', () => mCloseAll());
+  window.addEventListener('popstate', () => { if (popGuard) { popGuard = false; return; } if (mAnyOpen()) mCloseAll(true); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isMobile() && mAnyOpen()) mCloseAll(); });
+  { const h = root.querySelector('.ap-hint'); if (h && !LS.get('cs_hint_dark', 0) && !st.dark) { setTimeout(() => { if (!mAnyOpen()) h.hidden = false; }, 2500); setTimeout(() => { h.hidden = true; }, 14000); } }
   if (location.hash.startsWith('#p=')) {
     unpackState(location.hash.slice(3)).then((sv) => { newDoc(sv, 'Shared preview'); root.querySelector('.ap')?.classList.add('ap-viewonly'); const b = document.createElement('div'); b.className = 'ap-viewbar'; b.innerHTML = '<span>Shared preview · view only</span><button type="button" class="btn btn-sm">Open in editor</button>'; b.querySelector('button').onclick = () => { root.querySelector('.ap').classList.remove('ap-viewonly'); b.remove(); }; root.querySelector('.ap-main')?.prepend(b); }).catch(() => toast('That preview link is broken'));
   }
