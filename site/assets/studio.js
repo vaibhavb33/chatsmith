@@ -373,6 +373,7 @@ const ICONS = (() => {
     gallery: s('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
     library: s('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 0 1 0 6M18.5 14.5c1.6.8 2.5 2.7 2.5 5.5"/>'),
     export: s('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),
+    rupee: s('<circle cx="12" cy="12" r="9"/><path d="M8.5 7.5h7M8.5 10.5h7M11 7.5c2.6 0 2.6 6 0 6H9l4.5 4"/>'),
     moon: s('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>'),
     back: s('<path d="m15 18-6-6 6-6"/>'),
     plus: s('<path d="M12 5v14M5 12h14"/>'),
@@ -1117,7 +1118,7 @@ function hdrSpec(ctx, s, T, c, H, hp, sub, hy, left, f) {
 /* WhatsApp only shows its payments (₹) button in India: show it when the browser's time zone is India */
 const IN_INDIA = (() => { try { return /^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch { return false; } })();
 function drawInputSpec(ctx, s, T, c, y, SH, f, I) {
-  if (I.payIN && IN_INDIA) I = { ...I, right: ['pay', ...(I.right || [])] };
+  if (I.payIN && (s.show?.pay ?? IN_INDIA)) I = { ...I, right: ['pay', ...(I.right || [])] };
   const G = !!I.glass, text = f.input || '', bar = !!I.toolbar;
   const cy = bar ? y + 28 : y + T.inputH / 2;
   ctx.fillStyle = G ? chatBgAt(s, T, c, 1) : c.input; ctx.fillRect(0, y, W, SH - y);
@@ -3969,7 +3970,7 @@ function previewControls(withDark = true) {
     <p class="ap-lbl">Background</p><div class="ap-bgs">${BGS.map((c) => `<button type="button" data-act="setv" data-k="out.bg" data-v="${c}" style="background:${c}" class="${O.bg === c ? 'on' : ''}" aria-label="Background ${c}"></button>`).join('')}<input type="color" data-k="out.bg" value="${toHex(O.bg)}" aria-label="Custom background"></div>`;
   }
   h += `<p class="ap-lbl">Appearance</p><div class="ap-togs">${withDark ? tog('dark', 'Dark mode', st.dark, 'moon') : ''}`;
-  if (chat) h += tog('show.status', 'Status bar', S.status, 'signal') + tog('show.messagesOnly', 'Messages only', S.messagesOnly, 'list') + tog('show.dates', 'Conversation date', S.dates, 'cal') + tog('show.times', 'Message times', S.times, 'clock');
+  if (chat) h += tog('show.status', 'Status bar', S.status, 'signal') + tog('show.messagesOnly', 'Messages only', S.messagesOnly, 'list') + tog('show.dates', 'Conversation date', S.dates, 'cal') + tog('show.times', 'Message times', S.times, 'clock') + (PB(st) === 'whatsapp' && st.os !== 'android' ? tog('show.pay', 'Payments button (₹)', S.pay ?? IN_INDIA, 'rupee') : '');
   return h + '</div>';
 }
 /* date, clock and phone status settings */
