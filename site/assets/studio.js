@@ -2798,6 +2798,7 @@ if (APP) {
   docs = LS.get('cs_docs', []) || [];
   if (!docs.length) docs = [{ id: uid(), name: '', state: LS.get('cs_state_v1') || defaultState(PLATFORM) }];
   active = clamp(LS.get('cs_docs_active', 0) | 0, 0, docs.length - 1);
+  { const imp = QS.get('from') === 'embed' && LS.get('cs_import', null); if (imp && imp.platform) { docs.push({ id: uid(), name: '', state: imp }); active = docs.length - 1; LS.set('cs_import', null); } }
   st = merge(docs[active].state, docs[active].state?.platform || PLATFORM);
   if (ALLP.includes(QS.get('platform'))) st.platform = QS.get('platform');
   { const qm = QS.get('mode'); const qk = KINDS.find((k) => k[0] === qm); if (qk && modeOf(st) !== qm) st.platform = qk[2][0]; }
@@ -2900,6 +2901,7 @@ function preview(f = {}) {
     const availW = Math.max(240, stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
     const k = Math.min(1.6, availW / w, (f.long || st.longShot) && !social ? 10 : availH / h);
     canvas.style.width = `${Math.round(w * k)}px`; canvas.style.maxWidth = '';
+    if (window.mPeek) window.mPeek();
   } else { canvas.style.width = `${w}px`; canvas.style.maxWidth = '100%'; }
 }
 /* undo / redo history (app) */
@@ -4276,15 +4278,19 @@ function qePlace() {
   const vv = window.visualViewport, vh = vv ? vv.height : window.innerHeight;
   const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
   card.style.bottom = kb + 'px';
-  card.style.maxHeight = Math.round(Math.max(280, Math.min(vh - 84, vh * (kb ? 0.92 : 0.72)))) + 'px';
-  const r = qeHitRect();
+  const r = qeHitRect(), vTop = vv ? vv.offsetTop : 0;
+  /* with the keyboard up, the sheet shrinks so the bubble being edited stays in view above it */
+  const room = kb && r ? vh - Math.min(r.height, vh * 0.3) - 66 : 0;
+  card.classList.toggle('kb', !!kb);
+  card.style.maxHeight = Math.round(kb ? Math.max(170, Math.min(room, vh * 0.92)) : Math.max(280, Math.min(vh - 84, vh * 0.72))) + 'px';
   if (!r) { spot.hidden = true; cv.style.transform = ''; ui.qe.shift = 0; return; }
   const cur = (() => { const t = getComputedStyle(cv).transform; return t && t !== 'none' ? new DOMMatrix(t).m42 : 0; })();
   const base = r.top - cur, sheetTop = window.innerHeight - kb - card.offsetHeight;
   let shift = 0;
   const want = sheetTop - 16;
   if (base + r.height > want) shift = want - (base + r.height);
-  if (base + shift < 64) shift = 64 - base;
+  const minTop = kb ? vTop + 46 : 64;
+  if (base + shift < minTop) shift = minTop - base;
   shift = Math.min(0, Math.round(shift));
   ui.qe.shift = shift;
   cv.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
@@ -4597,6 +4603,42 @@ if (APP) {
     qe.addEventListener('change', (e) => { const el = e.target.closest('[data-qe]'); if (!el) return; e.stopPropagation(); if (el.type === 'file') qeFile(el); });
     qe.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.tagName === 'INPUT') { e.preventDefault(); qeAction('qe-save'); } }); }
   window.addEventListener('resize', () => { if (ui.qe) qePlace(); });
+  /* mobile editor: while the keyboard is up, keep a live strip of the phone in view above the sheet */
+  { let fullH = window.innerHeight;
+    const pk = document.createElement('div'); pk.className = 'ap-peek'; pk.hidden = true; pk.setAttribute('aria-hidden', 'true'); pk.innerHTML = '<canvas></canvas>';
+    root.querySelector('.ap').appendChild(pk);
+    const target = () => {
+      const a = document.activeElement, hits = canvas._hits || [];
+      const mi = a?.closest('[data-mi]')?.dataset.mi;
+      if (mi != null) { const m = st.messages[+mi]; const h = m && hits.filter((x) => (x.kind === 'msg' || x.kind === 'date') && String(x.id) === String(m.id)).pop(); if (h) return h; }
+      if (a?.closest('.ap-sec')?.querySelector('[data-sec="contact"]')) return hits.find((x) => x.kind === 'contact') || { y: 0, h: 0 };
+      return null;
+    };
+    window.mPeek = () => {
+      const a = root.querySelector('.ap'), sheet = root.querySelector('.ap-sheet'), vv = window.visualViewport;
+      if (!vv) return;
+      if (!document.activeElement || !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) fullH = Math.max(fullH, window.innerHeight);
+      const el = document.activeElement, typing = el && sheet.contains(el) && /^(INPUT|TEXTAREA)$/.test(el.tagName) && !/^(checkbox|radio|range|color|file|button)$/.test(el.type);
+      const kbOpen = vv.height < fullH * 0.8;
+      const on = isMobile() && !ui.qe && (a.classList.contains('m-edit') || a.classList.contains('m-add')) && typing && kbOpen && !isPost(st);
+      a.classList.toggle('m-kb', on);
+      if (!on) { if (!pk.hidden) { pk.hidden = true; sheet.style.bottom = sheet.style.height = sheet.style.maxHeight = ''; } return; }
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop), vh = vv.height;
+      const ph = Math.round(clamp(vh * 0.38, 120, 240)), pw = Math.min(vv.width - 20, 380);
+      const wasHidden = pk.hidden; pk.hidden = false;
+      if (wasHidden) requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }));
+      Object.assign(pk.style, { top: vv.offsetTop + 8 + 'px', height: ph + 'px', width: pw + 'px' });
+      sheet.style.bottom = kb + 'px'; sheet.style.height = sheet.style.maxHeight = Math.max(160, vh - ph - 18) + 'px';
+      const pc = pk.firstChild, d = window.devicePixelRatio || 1;
+      pc.width = Math.round(pw * d); pc.height = Math.round(ph * d);
+      const g = pc.getContext('2d'), sw = canvas.width, sh = Math.min(canvas.height, ph * sw / pw);
+      const t = target(), cy = t ? t.y + t.h / 2 : canvas.height;
+      const sy = clamp(cy - sh / 2, 0, canvas.height - sh);
+      g.clearRect(0, 0, pc.width, pc.height); g.drawImage(canvas, 0, sy, sw, sh, 0, 0, pc.width, sh * pc.width / sw);
+    };
+    const later = () => requestAnimationFrame(() => window.mPeek());
+    root.addEventListener('focusin', later); root.addEventListener('focusout', () => setTimeout(later, 60));
+    visualViewport?.addEventListener('resize', later); visualViewport?.addEventListener('scroll', later); }
   { const tip = root.querySelector('.ap-qetip'); if (tip && isMobile() && !LS.get('cs_qe_tip', 0)) tip.hidden = false; }
   window.addEventListener('popstate', () => { if (popGuard) { popGuard = false; return; } if (mAnyOpen()) mCloseAll(true); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (ui.tour || !root.querySelector('.ap-wl').hidden)) { mCloseAll(); return; } if (e.key === 'Escape' && isMobile() && mAnyOpen()) mCloseAll(); });
@@ -4618,6 +4660,25 @@ if (APP) {
   if (location.hash.startsWith('#s=')) {
     unpackState(location.hash.slice(3)).then((s) => { newDoc(s, 'Shared chat'); history.replaceState(null, '', location.pathname + location.search); toast('Opened shared document'); }).catch(() => toast('That share link is broken'));
   }
+}
+
+if (!APP) {
+  canvas.style.cursor = 'pointer';
+  canvas.addEventListener('click', () => {
+    if (ui.playing || document.querySelector('.cs-pop')) return;
+    const pop = document.createElement('div');
+    pop.className = 'cs-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-labelledby', 'cs-pop-t');
+    const href = '/app/?platform=' + encodeURIComponent(st.platform) + '&from=embed';
+    pop.innerHTML = '<div class="cs-pop-card"><span class="cs-pop-ic">' + ICONS.pencil + '</span><b id="cs-pop-t">Edit this in the studio</b>'
+      + '<p>Tap any message, name, photo or time to change it, add messages and download the picture or video.</p>'
+      + '<a class="btn btn-primary cs-pop-go" href="' + href + '">Open studio →</a><button type="button" class="cs-pop-x">Not now</button></div>';
+    const close = () => { pop.remove(); document.removeEventListener('keydown', esc1); };
+    const esc1 = (e) => { if (e.key === 'Escape') close(); };
+    pop.addEventListener('click', (e) => { if (e.target === pop || e.target.closest('.cs-pop-x')) close(); });
+    pop.querySelector('.cs-pop-go').addEventListener('click', () => LS.set('cs_import', JSON.parse(JSON.stringify(st))));
+    document.addEventListener('keydown', esc1);
+    document.body.appendChild(pop); pop.querySelector('.cs-pop-go').focus();
+  });
 }
 
 renderAll();
