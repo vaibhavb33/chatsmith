@@ -898,3 +898,10 @@ html.ap-darkui .ci-line [data-act=char-save]{background:#2E2546}
 @keyframes csPopBg{from{opacity:0}}
 @keyframes csPopIn{from{transform:translateY(24px);opacity:0}}
 @media(max-width:980px){.ap.m-kb .ap-shfoot{display:none!important}}
+@media(max-width:980px){
+  .ap-qe.kb{border-radius:20px 20px 0 0;transition:none;animation:none}
+  .qe-peek{flex-shrink:0;margin:10px 12px 0;border-radius:14px;overflow:hidden;background:#000;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+  .qe-peek canvas{display:block;width:100%;height:100%}
+  .ap-qe.kb .qe-head{padding-top:6px;padding-bottom:6px}
+  .ap-qe.kb .qe-grip{display:none}
+}

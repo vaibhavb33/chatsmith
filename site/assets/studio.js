@@ -4272,12 +4272,45 @@ function qeHitRect() {
   const hit = (cv._hits || []).filter((h) => h.kind === ui.qe.kind && String(h.id) === String(ui.qe.id)).pop();
   return hit ? { left: r.left + hit.x * k, top: r.top + hit.y * k, width: hit.w * k, height: hit.h * k } : null;
 }
+/* on-screen keyboard: the visual viewport shrinks well below the page height while a text field has focus */
+let KB_FULL = window.innerHeight;
+function kbState() {
+  const vv = window.visualViewport, el = document.activeElement;
+  const typing = !!el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && !/^(checkbox|radio|range|color|file|button)$/.test(el.type);
+  if (!typing) KB_FULL = Math.max(KB_FULL, window.innerHeight);
+  if (!vv) return { open: false, top: 0, h: window.innerHeight };
+  return { open: typing && vv.height < KB_FULL * 0.8, top: vv.offsetTop, h: vv.height };
+}
+/* draw a live crop of the phone, centred on a hit box, into a small canvas */
+function peekDraw(pc, cssW, cssH, hit) {
+  const d = window.devicePixelRatio || 1; pc.width = Math.round(cssW * d); pc.height = Math.round(cssH * d);
+  const g = pc.getContext('2d'), sw = canvas.width, sh = Math.min(canvas.height, cssH * sw / cssW);
+  const cy = hit ? hit.y + hit.h / 2 : canvas.height, sy = clamp(cy - sh / 2, 0, canvas.height - sh);
+  g.clearRect(0, 0, pc.width, pc.height); g.drawImage(canvas, 0, sy, sw, sh, 0, 0, pc.width, sh * pc.width / sw);
+}
 function qePlace() {
   if (!ui.qe) return;
   const card = root.querySelector('.ap-qe'), spot = root.querySelector('.ap-qespot'), cv = root.querySelector('.st-canvas');
+  const K = kbState();
+  if (K.open) {
+    /* keyboard up: pin the card to the visible area and show the bubble live inside it */
+    card.classList.add('kb'); spot.hidden = true; cv.style.transform = ''; ui.qe.shift = 0;
+    const hit = (cv._hits || []).filter((h) => h.kind === ui.qe.kind && String(h.id) === String(ui.qe.id)).pop();
+    let pk = card.querySelector('.qe-peek');
+    if (hit) {
+      if (!pk) { pk = document.createElement('div'); pk.className = 'qe-peek'; pk.setAttribute('aria-hidden', 'true'); pk.innerHTML = '<canvas></canvas>'; card.prepend(pk); }
+      const pw = Math.max(200, card.clientWidth - 24), k = pw / cv.width, ph = Math.round(clamp(hit.h * k + 20, 56, Math.min(150, K.h * 0.28)));
+      pk.style.height = ph + 'px'; peekDraw(pk.firstChild, pw, ph, hit);
+    } else pk?.remove();
+    card.style.maxHeight = Math.round(K.h - 10) + 'px';
+    card.style.setProperty('bottom', 'auto', 'important');
+    card.style.setProperty('top', Math.round(K.top + K.h - Math.min(card.offsetHeight, K.h - 10)) + 'px', 'important');
+    return;
+  }
+  card.querySelector('.qe-peek')?.remove(); card.style.removeProperty('top');
   const vv = window.visualViewport, vh = vv ? vv.height : window.innerHeight;
   const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
-  card.style.bottom = kb + 'px';
+  card.style.setProperty('bottom', kb + 'px');
   const r = qeHitRect(), vTop = vv ? vv.offsetTop : 0;
   /* with the keyboard up, the sheet shrinks so the bubble being edited stays in view above it */
   const room = kb && r ? vh - Math.min(r.height, vh * 0.3) - 66 : 0;
@@ -4604,7 +4637,7 @@ if (APP) {
     qe.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.tagName === 'INPUT') { e.preventDefault(); qeAction('qe-save'); } }); }
   window.addEventListener('resize', () => { if (ui.qe) qePlace(); });
   /* mobile editor: while the keyboard is up, keep a live strip of the phone in view above the sheet */
-  { let fullH = window.innerHeight;
+  {
     const pk = document.createElement('div'); pk.className = 'ap-peek'; pk.hidden = true; pk.setAttribute('aria-hidden', 'true'); pk.innerHTML = '<canvas></canvas>';
     root.querySelector('.ap').appendChild(pk);
     const target = () => {
@@ -4617,26 +4650,19 @@ if (APP) {
     window.mPeek = () => {
       const a = root.querySelector('.ap'), sheet = root.querySelector('.ap-sheet'), vv = window.visualViewport;
       if (!vv) return;
-      if (!document.activeElement || !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) fullH = Math.max(fullH, window.innerHeight);
-      const el = document.activeElement, typing = el && sheet.contains(el) && /^(INPUT|TEXTAREA)$/.test(el.tagName) && !/^(checkbox|radio|range|color|file|button)$/.test(el.type);
-      const kbOpen = vv.height < fullH * 0.8;
-      const on = isMobile() && !ui.qe && (a.classList.contains('m-edit') || a.classList.contains('m-add')) && typing && kbOpen && !isPost(st);
+      const K = kbState(), el = document.activeElement;
+      const on = isMobile() && !ui.qe && (a.classList.contains('m-edit') || a.classList.contains('m-add')) && K.open && sheet.contains(el) && !isPost(st);
       a.classList.toggle('m-kb', on);
-      if (!on) { if (!pk.hidden) { pk.hidden = true; sheet.style.bottom = sheet.style.height = sheet.style.maxHeight = ''; } return; }
-      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop), vh = vv.height;
+      if (!on) { if (!pk.hidden) { pk.hidden = true; sheet.style.top = sheet.style.bottom = sheet.style.height = sheet.style.maxHeight = ''; } return; }
+      const vh = K.h;
       const ph = Math.round(clamp(vh * 0.38, 120, 240)), pw = Math.min(vv.width - 20, 380);
       const wasHidden = pk.hidden; pk.hidden = false;
       if (wasHidden) requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }));
-      Object.assign(pk.style, { top: vv.offsetTop + 8 + 'px', height: ph + 'px', width: pw + 'px' });
-      sheet.style.bottom = kb + 'px'; sheet.style.height = sheet.style.maxHeight = Math.max(160, vh - ph - 18) + 'px';
-      const pc = pk.firstChild, d = window.devicePixelRatio || 1;
-      pc.width = Math.round(pw * d); pc.height = Math.round(ph * d);
-      const g = pc.getContext('2d'), sw = canvas.width, sh = Math.min(canvas.height, ph * sw / pw);
-      const t = target(), cy = t ? t.y + t.h / 2 : canvas.height;
-      const sy = clamp(cy - sh / 2, 0, canvas.height - sh);
-      g.clearRect(0, 0, pc.width, pc.height); g.drawImage(canvas, 0, sy, sw, sh, 0, 0, pc.width, sh * pc.width / sw);
+      Object.assign(pk.style, { top: K.top + 8 + 'px', height: ph + 'px', width: pw + 'px' });
+      Object.assign(sheet.style, { top: K.top + ph + 16 + 'px', bottom: 'auto' }); sheet.style.height = sheet.style.maxHeight = Math.max(160, vh - ph - 16) + 'px';
+      peekDraw(pk.firstChild, pw, ph, target());
     };
-    const later = () => requestAnimationFrame(() => window.mPeek());
+    const later = () => { const go = () => { window.mPeek(); if (ui.qe) qePlace(); }; requestAnimationFrame(go); [120, 350, 700].forEach((t) => setTimeout(go, t)); };
     root.addEventListener('focusin', later); root.addEventListener('focusout', () => setTimeout(later, 60));
     visualViewport?.addEventListener('resize', later); visualViewport?.addEventListener('scroll', later); }
   { const tip = root.querySelector('.ap-qetip'); if (tip && isMobile() && !LS.get('cs_qe_tip', 0)) tip.hidden = false; }
