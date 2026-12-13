@@ -113,7 +113,7 @@ const SPEC = {
   viber: { hdr: { back: 'arrow', av: 36, ic: 'accent', right: ['phone', 'video'] }, inp: { left: ['plus'], ph: 'Type a message…', inside: ['smile'], right: ['micA'], plane: 1 } },
   hinge: { hdr: { back: 'arrow', center: 'name', right: ['dots'] }, inp: { ph: 'Send a message', send: 'text', label: 'Send', sendAlways: 1, fh: 42 } },
 };
-Object.assign(SPEC.whatsapp, { doodle: ['rgba(120,100,70,.13)', 'rgba(255,255,255,.045)'] }); SPEC.whatsapp.hdr = { ...SPEC.whatsapp.hdr, pill: 1, av: 34 };
+Object.assign(SPEC.whatsapp, { doodle: ['rgba(140,118,84,.2)', 'rgba(255,255,255,.06)'] }); SPEC.whatsapp.hdr = { ...SPEC.whatsapp.hdr, pill: 1, av: 34 };
 Object.assign(SPEC.telegram, { doodle: ['rgba(60,110,40,.16)', 'rgba(255,255,255,.04)'] });
 SPEC.instagram = { ...SPEC.instagram, hdr: { glass: 1, pill: 1, av: 34, nameF: `700 15px ${FONT}`, right: ['phone', 'video'] }, hdrA: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 } };
 Object.assign(SPEC.line, { style: 'side', avTop: 34, nameAlways: 1, timeOut: 1, readOut: 'Read', avatarIn: false, time12: 0 });
@@ -638,29 +638,53 @@ const bareH = (s) => Math.max(120, Math.ceil(chatLayout(s, s.messages.length).to
 const DOODLE = {};
 function doodleTile(col) {
   if (DOODLE[col]) return DOODLE[col];
-  const k = 2, S = 180, cv = document.createElement('canvas'); cv.width = cv.height = S * k;
-  const g = cv.getContext('2d'); g.scale(k, k); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.3; g.lineCap = 'round'; g.lineJoin = 'round';
-  const at = (x, y, r, fn) => { g.save(); g.translate(x, y); g.rotate(r); g.beginPath(); fn(); g.stroke(); g.restore(); };
+  const k = 2, S = 300, cv = document.createElement('canvas'); cv.width = cv.height = S * k;
+  const g = cv.getContext('2d'); g.scale(k, k); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.15; g.lineCap = 'round'; g.lineJoin = 'round';
+  const C = (x, y, r) => { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); };
+  const R = (x, y, w, h, r) => { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const L = (...p) => { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); };
   const shapes = [
-    () => { g.moveTo(0, 4); g.bezierCurveTo(-8, -3, -4, -9, 0, -4); g.bezierCurveTo(4, -9, 8, -3, 0, 4); },
-    () => { for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.5708, b = a + 0.6283; g.lineTo(Math.cos(a) * 7, Math.sin(a) * 7); g.lineTo(Math.cos(b) * 3, Math.sin(b) * 3); } g.closePath(); },
-    () => { g.arc(0, 0, 6, 0, 7); g.moveTo(-2.5, -1); g.arc(-2.5, -1.5, 0.4, 0, 7); g.moveTo(2.9, -1.5); g.arc(2.5, -1.5, 0.4, 0, 7); g.moveTo(-3, 1.5); g.quadraticCurveTo(0, 4.5, 3, 1.5); },
-    () => { g.moveTo(-7, -4); g.quadraticCurveTo(-7, -7, -4, -7); g.lineTo(5, -7); g.quadraticCurveTo(8, -7, 8, -4); g.lineTo(8, 1); g.quadraticCurveTo(8, 4, 5, 4); g.lineTo(-1, 4); g.lineTo(-5, 7); g.lineTo(-4, 4); g.quadraticCurveTo(-7, 4, -7, 1); g.closePath(); },
-    () => { g.moveTo(-2, 5); g.lineTo(-2, -6); g.lineTo(6, -8); g.lineTo(6, 3); g.moveTo(-2, 5); g.arc(-4, 5, 2, 0, 7); g.moveTo(8, 3); g.arc(4, 3, 2, 0, 7); },
-    () => { g.moveTo(-8, 3); g.quadraticCurveTo(-9, -3, -3, -3); g.quadraticCurveTo(-1, -8, 4, -5); g.quadraticCurveTo(9, -5, 8, 1); g.quadraticCurveTo(9, 4, 5, 4); g.lineTo(-6, 4); },
-    () => { g.arc(0, 0, 3, 0, 7); for (let i = 0; i < 8; i++) { const a = i * 0.785; g.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); g.lineTo(Math.cos(a) * 8, Math.sin(a) * 8); } },
-    () => { g.rect(-7, -5, 14, 10); g.moveTo(-7, -5); g.lineTo(0, 1); g.lineTo(7, -5); },
-    () => { g.moveTo(-6, 6); g.lineTo(6, -6); g.moveTo(-2, -6); g.lineTo(6, -6); g.lineTo(6, 2); },
-    () => { g.arc(0, 2, 5, 0, 7); g.moveTo(0, -3); g.quadraticCurveTo(2, -7, 5, -7); },
-    () => { g.moveTo(-6, -2); g.lineTo(6, -2); g.lineTo(4, 7); g.lineTo(-4, 7); g.closePath(); g.moveTo(-3, -2); g.quadraticCurveTo(-3, -7, 0, -7); g.quadraticCurveTo(3, -7, 3, -2); },
-    () => { g.moveTo(-7, 0); g.quadraticCurveTo(-3.5, -6, 0, 0); g.quadraticCurveTo(3.5, 6, 7, 0); },
+    () => { g.moveTo(0, 5); g.bezierCurveTo(-9, -2, -5, -10, 0, -4); g.bezierCurveTo(5, -10, 9, -2, 0, 5); },                      // heart
+    () => { for (let i = 0; i < 5; i++) { const q = i * 1.2566 - 1.5708, w = q + 0.6283; g.lineTo(Math.cos(q) * 8, Math.sin(q) * 8); g.lineTo(Math.cos(w) * 3.4, Math.sin(w) * 3.4); } g.closePath(); }, // star
+    () => { C(0, 0, 8); C(-3, -2, 0.6); C(3, -2, 0.6); g.moveTo(-4, 2); g.quadraticCurveTo(0, 6, 4, 2); },                          // smiley
+    () => { R(-9, -7, 18, 12, 4); L(-3, 5, -6, 9, 0, 5); },                                                                         // chat bubble
+    () => { L(-2, 6, -2, -7, 7, -9, 7, 4); C(-4.5, 6, 2.5); C(4.5, 4, 2.5); },                                                       // music note
+    () => { g.moveTo(-9, 4); g.quadraticCurveTo(-11, -3, -4, -3); g.quadraticCurveTo(-1, -9, 5, -5); g.quadraticCurveTo(11, -5, 10, 1); g.quadraticCurveTo(11, 4, 6, 4); g.lineTo(-9, 4); }, // cloud
+    () => { C(0, 0, 3.5); for (let i = 0; i < 8; i++) { const q = i * 0.785; g.moveTo(Math.cos(q) * 6, Math.sin(q) * 6); g.lineTo(Math.cos(q) * 9, Math.sin(q) * 9); } }, // sun
+    () => { R(-9, -6, 18, 12, 2); L(-9, -6, 0, 1, 9, -6); },                                                                        // envelope
+    () => { C(0, 2, 6); g.moveTo(0, -4); g.quadraticCurveTo(2, -9, 6, -8); },                                                        // apple / cherry
+    () => { L(-7, -3, 7, -3, 5, 8, -5, 8); g.closePath(); g.moveTo(7, -1); g.quadraticCurveTo(11, 0, 9, 4); g.lineTo(6, 4); },        // cup
+    () => { g.moveTo(-9, 0); g.quadraticCurveTo(-4.5, -7, 0, 0); g.quadraticCurveTo(4.5, 7, 9, 0); },                                // wave
+    () => { R(-10, -7, 20, 14, 3); C(0, 0, 4); R(3, -10, 5, 3, 1); },                                                                 // camera
+    () => { C(0, -2, 6); L(-3, 4, -3, 8, 3, 8, 3, 4); L(-2, 10, 2, 10); },                                                            // light bulb
+    () => { g.moveTo(-10, 0); g.quadraticCurveTo(0, -12, 10, 0); g.lineTo(-10, 0); L(0, 0, 0, 9); g.moveTo(0, 9); g.quadraticCurveTo(0, 11, -2.5, 10); }, // umbrella
+    () => { L(-7, 6, -7, -2, -4, -8, -1, -3, 1, -3, 4, -8, 7, -2, 7, 6); g.closePath(); C(-3, 1, 0.6); C(3, 1, 0.6); L(-1, 3.5, 1, 3.5); }, // cat face
+    () => { R(-10, -5, 20, 10, 5); C(-5, 0, 1.5); L(4, -2, 4, 2); L(2, 0, 6, 0); },                                                   // game pad
+    () => { L(-8, 8, 6, -6, 8, -4, -6, 10, -9, 10, -8, 8); L(5, -5, 7, -3); },                                                         // pencil
+    () => { R(-8, -3, 16, 11, 1); R(-9, -7, 18, 4, 1); L(0, -7, 0, 8); g.moveTo(0, -7); g.quadraticCurveTo(-6, -12, -3, -7); g.moveTo(0, -7); g.quadraticCurveTo(6, -12, 3, -7); }, // gift
+    () => { g.moveTo(0, 4); g.bezierCurveTo(-8, 2, -7, -10, 0, -10); g.bezierCurveTo(7, -10, 8, 2, 0, 4); g.moveTo(0, 4); g.quadraticCurveTo(-2, 8, 1, 11); }, // balloon
+    () => { g.moveTo(-8, 8); g.quadraticCurveTo(-8, -8, 8, -8); g.quadraticCurveTo(8, 8, -8, 8); L(-8, 8, 4, -4); },                 // leaf
+    () => { for (let i = 0; i < 5; i++) { const q = i * 1.2566; C(Math.cos(q) * 4.5, Math.sin(q) * 4.5, 3); } C(0, 0, 1.5); },     // flower
+    () => { L(-9, 5, -9, -5, -4, 0, 0, -8, 4, 0, 9, -5, 9, 5); g.closePath(); },                                                      // crown
+    () => { R(-3, -9, 6, 18, 3); L(-3, 0, -7, 0, -7, -5); L(3, 2, 7, 2, 7, -3); },                                                     // cactus
+    () => { g.moveTo(0, -10); g.quadraticCurveTo(7, -4, 5, 6); L(5, 6, -5, 6); g.quadraticCurveTo(-7, -4, 0, -10); C(0, -2, 2); L(-5, 6, -8, 10, -3, 8); L(5, 6, 8, 10, 3, 8); }, // rocket
+    () => { L(-8, -8, 8, -8, 8, 8, -8, 8); g.closePath(); L(-8, -3, 8, -3); L(-3, -8, -3, 8); L(3, -8, 3, 8); },                       // grid / calendar
+    () => { C(0, 0, 8); L(0, -5, 0, 0, 4, 2); },                                                                                       // clock
+    () => { L(-8, 2, -3, 7, 8, -6); },                                                                                                 // tick
+    () => { C(0, 0, 1.6); },                                                                                                           // dot
+    () => { L(-5, -9, 2, -1, -3, -1, 4, 9); },                                                                                         // zap
+    () => { R(-6, -9, 12, 18, 3); L(-2, 6, 2, 6); },                                                                                    // phone
+    () => { C(-4, 0, 4); C(4, 0, 4); L(-8, 0, -11, -1); L(8, 0, 11, -1); },                                                             // glasses
+    () => { g.moveTo(-9, 3); g.quadraticCurveTo(-9, -7, 0, -7); g.quadraticCurveTo(9, -7, 9, 3); L(-10, 3, 10, 3); L(-6, 3, -6, 7, 6, 7, 6, 3); }, // burger / bun
   ];
-  let seed = 7; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  for (let row = 0; row < 6; row++) for (let colI = 0; colI < 6; colI++) {
-    const x = colI * 30 + (row % 2 ? 15 : 0) + (rnd() - 0.5) * 8, y = row * 30 + 15 + (rnd() - 0.5) * 8;
-    const fn = shapes[Math.floor(rnd() * shapes.length)];
-    for (const dx of [0, -S, S]) for (const dy of [0, -S, S]) at(x + dx, y + dy, (rnd() - 0.5) * 1.2, fn);
+  let seed = 11; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  const N = 15, step = S / N;
+  for (let row = 0; row < N; row++) for (let colI = 0; colI < N; colI++) {
+    const x = colI * step + step / 2 + (row % 2 ? step / 2 : 0) + (rnd() - 0.5) * step * 0.35, y = row * step + step / 2 + (rnd() - 0.5) * step * 0.35;
+    const fn = shapes[Math.floor(rnd() * shapes.length)], sc = 0.62 + rnd() * 0.42, rot = (rnd() - 0.5) * 1.4;
+    for (const dx of [0, -S, S]) for (const dy of [0, -S, S]) { g.save(); g.translate(x + dx, y + dy); g.rotate(rot); g.scale(sc, sc); g.lineWidth = 1 / sc; g.beginPath(); fn(); g.stroke(); g.restore(); }
   }
+  for (let i = 0; i < 70; i++) { const x = rnd() * S, y = rnd() * S, kind = rnd(); for (const dx of [0, -S, S]) for (const dy of [0, -S, S]) { g.beginPath(); if (kind < 0.5) g.arc(x + dx, y + dy, 1.1, 0, 7); else if (kind < 0.8) { g.arc(x + dx, y + dy, 2.4, 0, 7); } else { g.moveTo(x + dx - 2.5, y + dy); g.lineTo(x + dx + 2.5, y + dy); g.moveTo(x + dx, y + dy - 2.5); g.lineTo(x + dx, y + dy + 2.5); } kind < 0.5 ? g.fill() : g.stroke(); } }
   return (DOODLE[col] = cv);
 }
 function drawChat(ctx, s, f = {}) {
