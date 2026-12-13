@@ -3853,7 +3853,7 @@ function contactBody() {
         <div class="ci-row"><input type="text" data-k="subtitle" value="${esc(st.subtitle)}" placeholder="${st.group ? 'Auto: member names' : 'online, last seen…'}" aria-label="Status"><button type="button" class="ci-btn" data-view="library" title="Choose a saved contact" aria-label="Choose a saved contact">${ICONS.library}</button></div>
       </div>
     </div>
-    <div class="ci-line">${fC('verified', 'Verified badge', st.verified)}<button type="button" class="link" data-act="char-save">Save as character</button></div>
+    <div class="ci-line">${fC('verified', 'Verified badge', st.verified)}<button type="button" class="link" data-act="char-save">${ICONS.library}<span>Save as character</span></button></div>
     ${people}
     <div class="ci-me">${av('meAvatar', st.meAvatar, 'data-file="meAvatar"', 'mini-file', 'Upload your photo')}<input type="text" data-k="meName" value="${esc(st.meName)}" placeholder="Your name" aria-label="Your name"><small>Your photo</small></div>
     <div class="ci-unread"><span>Unread messages <small>badge on the back button</small></span><div class="ap-step"><button type="button" data-act="unread" data-d="-1" aria-label="Decrease unread messages">${ICONS.minus}</button><input type="number" min="0" max="999" data-k="unread" data-num value="${+st.unread || 0}" aria-label="Unread messages"><button type="button" data-act="unread" data-d="1" aria-label="Increase unread messages">${ICONS.plus}</button></div></div>`;

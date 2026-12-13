@@ -860,3 +860,19 @@ html.ap-darkui .wl-ic{background:#2E2546;color:#C4B5FD}
 @media(max-width:760px){.start-card{padding:14px}.start-ic{width:40px;height:40px;border-radius:11px;margin-bottom:4px}.start-ic svg{width:21px;height:21px}.start-go{padding:7px 12px;font-size:13px;margin-top:8px}.start-card i{display:inline}.start-card[data-k=chat]::after{top:10px;right:10px;font-size:10px;padding:3px 7px}}
 @media(max-width:980px){.wl-ic{width:40px;height:40px;border-radius:11px}.wl-ic svg{width:21px;height:21px}.wl-grid button{min-height:0}}
 @media(max-width:380px){.start-card[data-k=chat]::after{display:none}}
+
+/* ───────── studio: link buttons + contact card fixes ───────── */
+.ap .link{font-size:13px;font-weight:600;color:var(--brand);padding:4px 6px;border-radius:8px;line-height:1.3}
+.ap .link:hover{background:var(--soft)}
+html.ap-darkui .ap .link{color:#C4B5FD}
+html.ap-darkui .ap .link:hover{background:#2E2546}
+.ap .link.danger{color:#DC2626}
+.ci-av,.mini-file,.ci-me{--upc:var(--brand)}
+.ci-line{flex-wrap:wrap;row-gap:6px}
+.ci-line .f-check{margin:0;min-width:0}
+.ci-line [data-act=char-save]{display:inline-flex;align-items:center;gap:6px;background:var(--soft);padding:7px 12px;border-radius:999px;white-space:nowrap}
+.ci-line [data-act=char-save]:hover{background:#E9E2FF}
+html.ap-darkui .ci-line [data-act=char-save]{background:#2E2546}
+.ci-card,.ci-fields,.ci-row,.ci-me{min-width:0}
+.ci-row input,.ci-me input{min-width:0}
+.ap-fx .link{font-size:13px}
