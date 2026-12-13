@@ -122,10 +122,17 @@ Object.assign(SPEC.wechat, { style: 'tri', radius: 5, avTop: 40, avSq: 5, avMe: 
 Object.assign(SPEC.discord, { intro: 1 });
 for (const [k, v] of Object.entries(SPEC)) if (THEMES[k]) Object.assign(THEMES[k], v);
 Object.assign(THEMES.discord.dark, { bg: '#1A1A1E', header: '#1A1A1E', input: '#1A1A1E', field: '#26262C', line: '#2A2A30' });
-const TH = (st) => THEMES[st.platform] || THEMES.whatsapp;
+/* WhatsApp on iOS (2025-26): bottom tails, larger bubbles, near-black dark mode, plain typing bar with a green mic */
+THEMES.whatsapp.ios = { style: 'ios', radius: 18, fs: 18, px: 12, py: 10, side: 12, gap: 4, groupGap: 12, metaFs: 12.5, headerH: 60,
+  hdr: { glass: 1, pill: 1, av: 40, nameF: `600 17px ${FONT}`, subF: `13px ${FONT}`, right: ['video', 'phone'], gap: 48 },
+  inp: { left: ['plus'], ph: '', fh: 36, inside: ['sticker'], right: ['camera', 'micG'], plane: 1, line: false, ic: 'headerText', inIc: 'headerText' },
+  doodle: ['rgba(150,132,104,.13)', 'rgba(255,255,255,.075)'],
+  light: { quoteOut: 'rgba(0,0,0,.06)', quoteIn: 'rgba(0,0,0,.05)' },
+  dark: { bg: '#0A0A0A', header: '#121212', headerText: '#FFFFFF', sub: '#8E8E93', icon: '#FFFFFF', out: '#144D37', outText: '#FFFFFF', in: '#222423', inText: '#FFFFFF', metaOut: 'rgba(255,255,255,.5)', metaIn: 'rgba(255,255,255,.5)', meta: '#8E8E93', line: '#1C1C1C', input: '#121212', field: '#292929', placeholder: '#8E8E93', datePill: 'rgba(28,28,28,.92)', dateText: '#8E8E93', reactBg: '#222423', send: '#31B861', quoteOut: '#0E3D2B', quoteIn: '#191B1A' } };
+const TH = (st) => { const t = THEMES[st.platform] || THEMES.whatsapp; return st.os !== 'android' && t.ios ? (t._ios ||= { ...t, ...t.ios, light: { ...t.light, ...t.ios.light }, dark: { ...t.dark, ...t.ios.dark } }) : t; };
 const PB = (s) => THEMES[s.platform]?.base || s.platform;
 const PAL = (st) => {
-  const base = THEMES[st.platform][st.dark ? 'dark' : 'light'];
+  const base = TH(st)[st.dark ? 'dark' : 'light'];
   const o = st.colors || {};
   const out = { ...base };
   for (const k of ['out', 'outText', 'in', 'inText']) if (o[k]) out[k] = o[k];
@@ -546,7 +553,7 @@ function bubbleLayout(s, msgs, T) {
     if (grpName && !T.nameInside) { it.nameAbove = true; y += 17; }
     if (T.reactTop && m.reaction) y += 12;
     const maxText = maxB - px * 2;
-    const metaW = T.timeInside ? measure(`11px ${FONT}`, m.time) + (it.mine && T.ticks ? 19 : 0) + 10 : 0;
+    const metaW = T.timeInside ? measure(`${T.metaFs || 11}px ${FONT}`, m.time) + (it.mine && T.ticks ? 19 : 0) + 10 : 0;
     let nameW = 0, nameH = 0;
     if (grpName && T.nameInside) { it.nameInside = true; nameW = measure(`600 13px ${FONT}`, person(s, m).name) + 4; nameH = 18; }
     if (m.quote && m.type !== 'sticker' && !(m.type === 'text' && T.jumbo && isJumbo(m.text))) {
@@ -784,14 +791,14 @@ function gifBadge(ctx, x, y) {
   txt(ctx, 'GIF', x + 17, y + 10.5, `800 11px ${FONT}`, '#fff', 'center');
 }
 const lightInk = (col) => { const h = toHex(col); if (!/^#/.test(String(col)) && !/^#/.test(h)) return false; const n = parseInt(h.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 160; };
-function drawQuote(ctx, s, q, x, y, w, h, textC, c) {
+function drawQuote(ctx, s, q, x, y, w, h, textC, c, qbg) {
   const onLight = !lightInk(textC);
-  ctx.save(); rr(ctx, x, y, w, h, 7); ctx.clip();
-  ctx.fillStyle = onLight ? (s.dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.055)') : 'rgba(255,255,255,.2)'; ctx.fillRect(x, y, w, h);
-  const bar = onLight ? (q.color || c.accent || '#06CF9C') : textC;
+  ctx.save(); rr(ctx, x, y, w, h, qbg ? 10 : 7); ctx.clip();
+  ctx.fillStyle = qbg || qbg || (onLight ? (s.dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.055)') : 'rgba(255,255,255,.2)'); ctx.fillRect(x, y, w, h);
+  const bar = qbg || onLight ? (q.color || c.accent || '#06CF9C') : textC;
   ctx.fillStyle = bar; ctx.fillRect(x, y, 4, h); ctx.restore();
-  txt(ctx, fit(`600 13px ${FONT}`, q.name, w - 20), x + 12, y + 15, `600 13px ${FONT}`, onLight ? bar : textC);
-  txt(ctx, fit(`13px ${FONT}`, q.snip, w - 20), x + 12, y + 33, `13px ${FONT}`, onLight ? (c.meta || '#667781') : textC);
+  txt(ctx, fit(`600 13px ${FONT}`, q.name, w - 20), x + 12, y + 15, `600 13px ${FONT}`, qbg || onLight ? bar : textC);
+  txt(ctx, fit(`13px ${FONT}`, q.snip, w - 20), x + 12, y + 33, `13px ${FONT}`, qbg ? (s.dark ? 'rgba(255,255,255,.72)' : c.meta) : onLight ? (c.meta || '#667781') : textC);
 }
 function drawItem(ctx, s, it, T, c, grad) {
   const m = it.m;
@@ -809,13 +816,13 @@ function drawItem(ctx, s, it, T, c, grad) {
   if (!it.bubbleless) bubble(ctx, it, T, mine ? grad || c.out : c.in);
   let cy = by + (it.nameInside ? 18 : 0) + (it.qh || 0);
   if (it.nameInside) txt(ctx, fit(`600 13px ${FONT}`, p.name, bw - T.px * 2), bx + T.px, by + T.py + 7, `600 13px ${FONT}`, p.color || c.accent);
-  if (it.qh) drawQuote(ctx, s, m.quote, bx + 4, by + it.qTop + 4, bw - 8, it.qh - 6, textC, c);
+  if (it.qh) drawQuote(ctx, s, m.quote, bx + 4, by + it.qTop + 4, bw - 8, it.qh - 6, textC, c, mine ? c.quoteOut : c.quoteIn);
   if (it.editedY) txt(ctx, 'Edited', mine ? bx + bw - 4 : bx + 4, it.editedY + (m.reaction && !T.reactTop ? 0 : 0), `${PB(s) === 'imessage' ? 500 : 400} 11.5px ${FONT}`, PB(s) === 'imessage' ? c.accent : c.meta, mine ? 'right' : 'left');
   const meta = (x, y, onImg) => {
     if (!T.timeInside) return;
     let xr = x;
     if (mine && T.ticks) { ticks(ctx, xr, y, m.status, onImg ? '#fff' : c.tick, onImg ? '#fff' : metaC); xr -= 19; }
-    txt(ctx, m.time, xr, y, `11px ${FONT}`, onImg ? '#fff' : metaC, 'right');
+    txt(ctx, m.time, xr, y, `${T.metaFs || 11}px ${FONT}`, onImg ? '#fff' : metaC, 'right');
   };
   if (m.type === 'text') {
     if (it.jumbo) {
@@ -1016,8 +1023,8 @@ const pickSpec = (s, a, andr) => s.os === 'android' ? (andr || (a && !a.glass ? 
 const chatBgAt = (s, T, c, end) => (T.bgGrad && !s.dark ? T.bgGrad[end ? 1 : 0] : c.bg);
 function glass(ctx, s, x, y, w, h, r) {
   ctx.save(); ctx.shadowColor = s.dark ? 'rgba(0,0,0,.5)' : 'rgba(0,0,0,.13)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 3;
-  ctx.fillStyle = s.dark ? 'rgba(46,46,50,.82)' : 'rgba(255,255,255,.86)'; rr(ctx, x, y, w, h, r); ctx.fill(); ctx.restore();
-  ctx.strokeStyle = s.dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,1)'; ctx.lineWidth = 1; rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, Math.max(0, r - 0.5)); ctx.stroke();
+  ctx.fillStyle = s.dark ? 'rgba(26,26,28,.9)' : 'rgba(255,255,255,.86)'; rr(ctx, x, y, w, h, r); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = s.dark ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,1)'; ctx.lineWidth = 1; rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, Math.max(0, r - 0.5)); ctx.stroke();
 }
 const GL = {
   arrowL(ctx, x, y, c) { stroke(ctx, [[x + 9, y], [x - 8, y]], c, 2.2); stroke(ctx, [[x - 1, y - 7], [x - 8, y], [x - 1, y + 7]], c, 2.2); },
@@ -1036,6 +1043,7 @@ const GL = {
   flag(ctx, x, y, c) { stroke(ctx, [[x - 7, y + 10], [x - 7, y - 9]], c, 2); ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(x - 7, y - 9); ctx.lineTo(x + 8, y - 9); ctx.lineTo(x + 4, y - 4); ctx.lineTo(x + 8, y + 1); ctx.lineTo(x - 7, y + 1); ctx.stroke(); },
   thumb(ctx, x, y) { txt(ctx, '👍', x, y + 1, `22px ${FONT}`, '#000', 'center'); },
   huddle(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y + 1, 8, Math.PI, 0); ctx.stroke(); ctx.fillStyle = c; rr(ctx, x - 10, y + 1, 5, 8, 2); ctx.fill(); rr(ctx, x + 5, y + 1, 5, 8, 2); ctx.fill(); },
+  micG(ctx, x, y) { ctx.fillStyle = '#31B861'; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill(); ctx.save(); ctx.translate(x, y + 1); ctx.scale(0.8, 0.8); IC.mic(ctx, 0, 0, '#06140C'); ctx.restore(); },
   voice(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; [3, 7].forEach((r) => { ctx.beginPath(); ctx.arc(x - 4, y, r, -0.9, 0.9); ctx.stroke(); }); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x - 4, y, 1.4, 0, 7); ctx.fill(); },
 };
 function icon(ctx, s, c, name, x, y, col) {
@@ -1068,7 +1076,7 @@ function hdrSpec(ctx, s, T, c, H, hp, sub, hy, left, f) {
   if (H.avRight) { avatar(ctx, hp, W - 10 - H.avRight, rowY - H.avRight / 2, H.avRight); rx -= H.avRight + 8; }
   else if (G && R.length) {
     if (stack) { for (let i = R.length - 1; i >= 0; i--) { glass(ctx, s, rx - 44, rowY - 22, 44, 44, 22); icon(ctx, s, c, R[i], rx - 22, rowY, ink); rx -= 52; } }
-    else { const gw = R.length * 42 + 6; glass(ctx, s, rx - gw, rowY - 22, gw, 44, 22); R.forEach((n, i) => icon(ctx, s, c, n, rx - gw + 24 + i * 42, rowY, ink)); rx -= gw + 8; }
+    else { const gp = H.gap || 42, gw = R.length * gp + 6; glass(ctx, s, rx - gw, rowY - 22, gw, 44, 22); R.forEach((n, i) => icon(ctx, s, c, n, rx - gw + 3 + gp / 2 + i * gp, rowY, ink)); rx -= gw + 8; }
   } else for (let i = R.length - 1; i >= 0; i--) { icon(ctx, s, c, R[i], rx - 14, rowY, ink); rx -= 40; }
   const nf = H.nameF || `600 16px ${FONT}`;
   if (stack) {
@@ -1088,7 +1096,7 @@ function hdrSpec(ctx, s, T, c, H, hp, sub, hy, left, f) {
     if (sub && H.sub !== false) txt(ctx, fit(`12px ${FONT}`, sub, mw), W / 2, hy + 10, `12px ${FONT}`, c.sub, 'center');
   } else {
     if (G && H.pill) {
-      const nf2 = H.nameF || `600 16px ${FONT}`, sf2 = `12px ${FONT}`, mw = rx - x - H.av - 40;
+      const nf2 = H.nameF || `600 16px ${FONT}`, sf2 = H.subF || `12px ${FONT}`, mw = rx - x - H.av - 40;
       const nm = fit(nf2, s.title, mw), sb = sub ? fit(sf2, sub, mw) : '', tw = Math.max(measure(nf2, nm) + (s.verified ? 18 : 0), sb ? measure(sf2, sb) : 0);
       glass(ctx, s, x, hy - 22, H.av + tw + 26, 44, 22); avatar(ctx, hp, x + 4, hy - H.av / 2, H.av);
       const nx = x + H.av + 12; txt(ctx, nm, nx, sb ? hy - 7 : hy, nf2, c.headerText);
@@ -1125,7 +1133,7 @@ function drawInputSpec(ctx, s, T, c, y, SH, f, I) {
     else { const r = G ? 21 : 19; ctx.fillStyle = on ? accent : c.field; ctx.beginPath(); ctx.arc(rx - r, cy, r, 0, 7); ctx.fill(); const ac = on ? '#FFFFFF' : c.placeholder; if (I.plane) IC.send(ctx, rx - r + 1, cy + 1, ac); else { stroke(ctx, [[rx - r, cy + 7], [rx - r, cy - 7]], ac, 2.4); stroke(ctx, [[rx - r - 6, cy - 1], [rx - r, cy - 7], [rx - r + 6, cy - 1]], ac, 2.4); } rx -= 2 * r + 8; }
   } else if (!bar) for (const n of [...(I.right || [])].reverse()) {
     if (G) { glass(ctx, s, rx - 42, cy - 21, 42, 42, 21); icon(ctx, s, c, n, rx - 21, cy, c.headerText); rx -= 48; }
-    else { const w = /[FA]$/.test(n) ? 42 : 34; icon(ctx, s, c, n, rx - w / 2, cy, ink); rx -= w + 2; }
+    else { const w = /[FAG]$/.test(n) ? 42 : 34; icon(ctx, s, c, n, rx - w / 2, cy, ink); rx -= w + 2; }
   }
   const fx = lx, fw = rx - fx - (G ? 0 : 2);
   if (G) glass(ctx, s, fx, cy - fh / 2, fw, fh, fr);
