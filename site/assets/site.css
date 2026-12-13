@@ -919,3 +919,17 @@ html.ap-darkui .ci-line [data-act=char-save]{background:#2E2546}
   .qe-del{flex:none}
   .qe-ic:hover{background:var(--ap-soft)}
 }
+/* ───────── entertainment disclaimer ───────── */
+.ent-note{max-width:720px;margin:14px auto 0;padding:12px 16px;border:1px solid #E9E2FF;background:#F8F5FF;border-radius:14px;font-size:13px;line-height:1.5;color:#4B4766;text-align:center}
+.ent-note strong{color:#14112A}
+.ent-note a{color:var(--brand);font-weight:600;white-space:nowrap}
+.ap .ent-note{margin:4px 0 12px;text-align:left;font-size:12.5px}
+html.ap-darkui .ap .ent-note{background:#221C33;border-color:#3A2F55;color:#C9C3DC}
+html.ap-darkui .ap .ent-note strong{color:#fff}
+html.ap-darkui .ap .ent-note a{color:#C4B5FD}
+.ft-legal{margin-top:28px;padding:16px 18px;border:1px solid var(--line,#E7E5EE);border-radius:14px;background:rgba(109,40,217,.035);font-size:12.5px;line-height:1.6;color:var(--muted)}
+.ft-legal b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink,#14112A);margin-bottom:6px}
+.ft-legal p{margin:0 0 6px}.ft-legal p:last-child{margin:0}
+.ft .ft-legal + small{margin-top:14px}
+.wl-legal{margin:10px 0 0;font-size:12px;color:var(--ap-muted,#6B6880);text-align:center}
+.wl-legal a{color:var(--brand);font-weight:600}

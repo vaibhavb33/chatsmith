@@ -2868,7 +2868,7 @@ root.innerHTML = APP ? appShell() : `
       <button type="button" class="btn" data-act="copy">Copy</button>
       <button type="button" class="btn st-chat-only" data-act="play">▶ Play</button>
     </div>
-    <p class="st-note">Rendered on your device — nothing is uploaded. Not affiliated with any app shown.</p>
+    <p class="st-note">For entertainment purposes only · rendered on your device, nothing is uploaded · not affiliated with any app shown.</p>
   </div>
 </div><div class="st-toast" role="status" aria-live="polite"></div>`;
 const $ = (q) => root.querySelector(q);
@@ -3748,6 +3748,7 @@ function appShell() {
     <span class="ap-grip" aria-hidden="true"></span>
     <div class="wl-head"><div><h2 id="apwl-title">What do you want to make?</h2><p>Pick one to start — you can switch any time.</p></div><button type="button" class="ap-shbtn" data-act="wl-close" aria-label="Close">${ICONS.x}</button></div>
     <div class="wl-grid">${START_INTENTS.map(([k, t, d, ic]) => '<button type="button" data-act="wl-pick" data-k="' + k + '"><span class="wl-ic">' + START_IC[k] + '</span><b>' + t + '</b><small>' + d + '</small><span class="wl-go">Start →</span></button>').join('')}</div>
+    <p class="wl-legal">For entertainment purposes only. Everything you make here is a fictional mockup. <a href="/acceptable-use/" target="_blank" rel="noopener">Acceptable use</a></p>
     <div class="wl-foot"><button type="button" class="wl-tour" data-act="tour">${ICONS.eye}<span>Show me around (30 sec)</span></button><button type="button" class="link" data-act="wl-close">Just explore</button></div>
   </div></div>
   <div class="ap-tour" hidden><div class="tour-spot"></div><div class="tour-tip" role="dialog" aria-live="polite"></div></div>
@@ -4071,6 +4072,7 @@ function panelExport() {
       <div class="add-row"><button type="button" class="btn btn-sm btn-primary" data-act="png">⬇ Download PNG</button><button type="button" class="btn btn-sm" data-act="copy">Copy image</button>${post && (st.post.images || []).length > 1 ? '<button type="button" class="btn btn-sm" data-act="slides-zip">⬇ All slides (ZIP)</button>' : ''}</div>
     </div>
     ${post ? '' : panelVideo()}
+    <p class="ent-note" role="note"><strong>For entertainment purposes only.</strong> Your export is a fictional mockup. Don't present it as a real conversation or use it to mislead, impersonate, harass or defraud anyone. <a href="/acceptable-use/" target="_blank" rel="noopener">Acceptable use</a></p>
     <div class="sec"><h4>Share</h4><p class="hint">Creates a link that opens this document in the studio. Large photos are left out to keep links short.</p><button type="button" class="btn btn-sm" data-act="share">Copy share link</button></div></div>`;
 }
 

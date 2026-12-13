@@ -387,7 +387,7 @@ export const pages = [
   { type: 'page', slug: 'terms', nav: 'Terms',
     kw: { primary: 'chatsmith terms', intent: 'Navigational', vol: 'L', kd: 'Low', secondary: [], longtail: [] },
     title: 'Terms of Use | Chatsmith', desc: 'Terms for using the free Chatsmith chat mockup studio.', h1: 'Terms of Use',
-    body: '<p>Chatsmith is provided free and “as is”, without warranties. You own the content you create and are responsible for using it lawfully and in line with our <a href="/acceptable-use/">acceptable use policy</a>.</p><p>All trademarks belong to their owners. Chatsmith is not affiliated with any messaging or social media platform.</p>' },
+    body: '<p><strong>Entertainment purposes only.</strong> Chatsmith is designed for entertainment, parody, storytelling, design and education. Everything created with it is a fictional mockup and does not depict real conversations, people or events. You must not present your mockups as genuine or use them to deceive, defame, harass or impersonate anyone, or for fraud or any other unlawful purpose.</p><p>Chatsmith is provided free and “as is”, without warranties. You own the content you create and are responsible for using it lawfully and in line with our <a href="/acceptable-use/">acceptable use policy</a>.</p><p>All trademarks belong to their owners. Chatsmith is not affiliated with any messaging or social media platform.</p>' },
 ];
 
 pages.push({ type: 'app', slug: 'app', nav: 'Studio', noindex: true,

@@ -77,7 +77,8 @@ ${main}
     <div><h4>Posts, comments & video</h4><ul>${['instagram-post-generator', 'tweet-generator', 'instagram-comment-generator', 'tiktok-comment-generator', 'youtube-comment-generator', 'chat-video-maker', 'texting-story-maker'].map((s) => `<li><a href="${path(s)}">${bySlug[s].nav}</a></li>`).join('')}<li><a href="/generators/">All generators</a></li></ul></div>
     <div><h4>Company</h4><ul>${['pricing', 'about', 'acceptable-use', 'privacy', 'terms'].map((s) => `<li><a href="${path(s)}">${bySlug[s].nav}</a></li>`).join('')}</ul></div>
   </div>
-  <small>© ${new Date().getFullYear()} ${BRAND}. Not affiliated with WhatsApp, Meta, Instagram, Apple, Telegram, Discord or X. Product names are used only to describe mockup styles. Please use mockups responsibly.</small>
+  <div class="ft-legal" role="note"><b>Disclaimer</b><p>${BRAND} is provided for entertainment purposes only. All chats, posts, comments and videos created with it are fictional mockups and do not depict real conversations, people or events. You may not use ${BRAND} to deceive, defame, harass or impersonate anyone, or for fraud or any other unlawful purpose. You are solely responsible for the content you create and how you share it.</p><p>${BRAND} is an independent tool and is not affiliated with, endorsed by or sponsored by WhatsApp, Meta, Instagram, Apple, Telegram, Discord, X or any other company whose style it shows. All trademarks belong to their respective owners.</p></div>
+  <small>© ${new Date().getFullYear()} ${BRAND}. For entertainment purposes only.</small>
 </div></footer>
 <a class="m-cta" href="/app/?platform=whatsapp&amp;mode=chat" aria-hidden="true" tabindex="-1"><span>Make your own chat — free</span><b>Open studio →</b></a>
 ${p.studio ? `<script src="/assets/studio.js?v=${VER}" defer></script>` : ''}
@@ -89,6 +90,8 @@ ${p.studio ? `<script src="/assets/studio.js?v=${VER}" defer></script>` : ''}
 
 const crumbsHtml = (p) => `<nav class="crumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li>${p.type === 'tool' ? '<li><a href="/generators/">Generators</a></li>' : ''}<li aria-current="page">${esc(p.nav)}</li></ol></nav>`;
 const studioDiv = (p) => `<div id="studio" data-platform="${p.platform}"${p.tab ? ` data-start-tab="${p.tab}"` : ''}${p.group ? ' data-group="1"' : ''}><noscript><p>The ${BRAND} editor needs JavaScript. Everything runs locally in your browser.</p></noscript></div>`;
+const NOTE_SHORT = `<strong>For entertainment purposes only.</strong> Everything made with ${BRAND} is a fictional mockup, not a real conversation, post or person. Please don't use it to mislead, impersonate, harass or defraud anyone. <a href="/acceptable-use/">Acceptable use</a>`;
+const noteBox = `<p class="ent-note" role="note">${NOTE_SHORT}</p>`;
 const badges = `<ul class="badges"><li>100% free</li><li>No watermark</li><li>No sign-up</li><li>Nothing uploaded</li></ul>`;
 const faqHtml = (faqs, title) => `<section class="faq"><div class="wrap"><h2>${title}</h2>${faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section>`;
 const faqLd = (faqs) => ld({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
@@ -114,7 +117,7 @@ function toolPage(p) {
   p.studio = true;
   const kwName = p.kw.primary.replace(/^fake /, '');
   const main = `${crumbsHtml(p)}
-<div class="wrap"><div class="hero"><h1>${esc(p.h1)}</h1><p class="lead">${esc(p.lead)}</p>${badges}</div>${studioDiv(p)}<p class="disclaimer"><a href="/app/?platform=${p.platform}&amp;mode=${p.kind === 'comments' ? 'comments' : ['igpost', 'xpost'].includes(p.platform) ? 'post' : 'chat'}"><strong>Open in the full-screen studio →</strong></a></p><p class="disclaimer">For parody, storytelling, design and education. Don't use mockups to deceive — <a href="/acceptable-use/">acceptable use</a>.</p></div>
+<div class="wrap"><div class="hero"><h1>${esc(p.h1)}</h1><p class="lead">${esc(p.lead)}</p>${badges}</div>${studioDiv(p)}<p class="disclaimer"><a href="/app/?platform=${p.platform}&amp;mode=${p.kind === 'comments' ? 'comments' : ['igpost', 'xpost'].includes(p.platform) ? 'post' : 'chat'}"><strong>Open in the full-screen studio →</strong></a></p>${noteBox}</div>
 <section><div class="wrap"><h2>How to make ${esc(howTo(p))}</h2><p class="sub">${STEPN[p.steps.length] || p.steps.length} quick steps — no download, no account.</p><ol class="steps">${p.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div></section>
 <section><div class="wrap"><h2>${esc(p.nav)} generator features — all free</h2><p class="sub">Everything other ${esc(kwName)} tools put behind a paywall is included.</p><div class="grid">${p.features.map(([h, d]) => `<div class="card"><h3>${esc(h)}</h3><p>${esc(d)}</p></div>`).join('')}</div></div></section>
 <section><div class="wrap"><h2>What people use it for</h2><ul class="uses">${p.uses.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>
@@ -150,7 +153,7 @@ function homePage(p) {
     ['Private by design', 'Rendering happens on your device. Nothing is uploaded.'],
   ];
   const main = `<div class="wrap"><div class="hero"><h1><span class="grad">Fake Chat Generator</span> for Screenshots, Posts & Chat Videos</h1><p class="lead">${esc(p.lead)}</p>${badges}
-${startGrid}</div><div class="try-head"><h2>Or try it right here</h2><p class="sub">Edit the chat below — changes show instantly. <a href="/generators/">Browse all ${toolPages.length} generators →</a></p></div>${studioDiv(p)}</div>
+${startGrid}</div><div class="try-head"><h2>Or try it right here</h2><p class="sub">Edit the chat below — changes show instantly. <a href="/generators/">Browse all ${toolPages.length} generators →</a></p></div>${studioDiv(p)}${noteBox}</div>
 <section><div class="wrap"><div class="stats"><div><b>8</b><span>app styles</span></div><div><b>4K</b><span>video export</span></div><div><b>4×</b><span>PNG export</span></div><div><b>$0</b><span>every feature</span></div></div></div></section>
 <section><div class="wrap"><h2>Everything a fake message generator should do — free</h2><p class="sub">No “Pro” plan. Video, AI-style script help, carousels, batch export and libraries are included for everyone.</p><div class="grid">${feats.map(([h, d]) => `<div class="card"><h3>${h}</h3><p>${d}</p></div>`).join('')}</div></div></section>
 <section><div class="wrap"><h2>How to make a fake text conversation</h2><ol class="steps"><li>Pick an app style: WhatsApp, iMessage, Instagram, Messenger, Telegram or Discord.</li><li>Set the contact name, photo and status, then write the messages.</li><li>Add photos, voice notes, reactions, ticks and read receipts.</li><li>Download a PNG or export an animated chat video.</li></ol></div></section>
