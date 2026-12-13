@@ -113,7 +113,7 @@ const SPEC = {
   viber: { hdr: { back: 'arrow', av: 36, ic: 'accent', right: ['phone', 'video'] }, inp: { left: ['plus'], ph: 'Type a message…', inside: ['smile'], right: ['micA'], plane: 1 } },
   hinge: { hdr: { back: 'arrow', center: 'name', right: ['dots'] }, inp: { ph: 'Send a message', send: 'text', label: 'Send', sendAlways: 1, fh: 42 } },
 };
-Object.assign(SPEC.whatsapp, { doodle: ['rgba(140,118,84,.2)', 'rgba(255,255,255,.06)'] }); SPEC.whatsapp.hdr = { ...SPEC.whatsapp.hdr, pill: 1, av: 34 };
+Object.assign(SPEC.whatsapp, { doodle: ['rgba(150,132,104,.13)', 'rgba(255,255,255,.045)'] }); SPEC.whatsapp.hdr = { ...SPEC.whatsapp.hdr, pill: 1, av: 34 };
 Object.assign(SPEC.telegram, { doodle: ['rgba(60,110,40,.16)', 'rgba(255,255,255,.04)'] });
 SPEC.instagram = { ...SPEC.instagram, hdr: { glass: 1, pill: 1, av: 34, nameF: `700 15px ${FONT}`, right: ['phone', 'video'] }, hdrA: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 } };
 Object.assign(SPEC.line, { style: 'side', avTop: 34, nameAlways: 1, timeOut: 1, readOut: 'Read', avatarIn: false, time12: 0 });
@@ -678,13 +678,13 @@ function doodleTile(col) {
     () => { g.moveTo(-9, 3); g.quadraticCurveTo(-9, -7, 0, -7); g.quadraticCurveTo(9, -7, 9, 3); L(-10, 3, 10, 3); L(-6, 3, -6, 7, 6, 7, 6, 3); }, // burger / bun
   ];
   let seed = 11; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  const N = 15, step = S / N;
+  const N = 25, step = S / N;
   for (let row = 0; row < N; row++) for (let colI = 0; colI < N; colI++) {
     const x = colI * step + step / 2 + (row % 2 ? step / 2 : 0) + (rnd() - 0.5) * step * 0.35, y = row * step + step / 2 + (rnd() - 0.5) * step * 0.35;
-    const fn = shapes[Math.floor(rnd() * shapes.length)], sc = 0.62 + rnd() * 0.42, rot = (rnd() - 0.5) * 1.4;
-    for (const dx of [0, -S, S]) for (const dy of [0, -S, S]) { g.save(); g.translate(x + dx, y + dy); g.rotate(rot); g.scale(sc, sc); g.lineWidth = 1 / sc; g.beginPath(); fn(); g.stroke(); g.restore(); }
+    const fn = shapes[Math.floor(rnd() * shapes.length)], sc = 0.36 + rnd() * 0.2, rot = (rnd() - 0.5) * 1.4;
+    for (const dx of [0, -S, S]) for (const dy of [0, -S, S]) { g.save(); g.translate(x + dx, y + dy); g.rotate(rot); g.scale(sc, sc); g.lineWidth = 0.85 / sc; g.beginPath(); fn(); g.stroke(); g.restore(); }
   }
-  for (let i = 0; i < 70; i++) { const x = rnd() * S, y = rnd() * S, kind = rnd(); for (const dx of [0, -S, S]) for (const dy of [0, -S, S]) { g.beginPath(); if (kind < 0.5) g.arc(x + dx, y + dy, 1.1, 0, 7); else if (kind < 0.8) { g.arc(x + dx, y + dy, 2.4, 0, 7); } else { g.moveTo(x + dx - 2.5, y + dy); g.lineTo(x + dx + 2.5, y + dy); g.moveTo(x + dx, y + dy - 2.5); g.lineTo(x + dx, y + dy + 2.5); } kind < 0.5 ? g.fill() : g.stroke(); } }
+  for (let i = 0; i < 110; i++) { const x = rnd() * S, y = rnd() * S, kind = rnd(); for (const dx of [0, -S, S]) for (const dy of [0, -S, S]) { g.beginPath(); if (kind < 0.5) g.arc(x + dx, y + dy, 1.1, 0, 7); else if (kind < 0.8) { g.arc(x + dx, y + dy, 2.4, 0, 7); } else { g.moveTo(x + dx - 2.5, y + dy); g.lineTo(x + dx + 2.5, y + dy); g.moveTo(x + dx, y + dy - 2.5); g.lineTo(x + dx, y + dy + 2.5); } kind < 0.5 ? g.fill() : g.stroke(); } }
   return (DOODLE[col] = cv);
 }
 function drawChat(ctx, s, f = {}) {
