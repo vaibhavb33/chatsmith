@@ -4356,8 +4356,8 @@ function qeRender() {
   if (q.kind === 'compose') {
     icon = ICONS.chat; title = 'New message'; more = false; saveAct = 'qe-add'; saveLabel = 'Add message';
     const opts = st.group ? [...st.people.map((p) => [p.id, p.name]), ['me', st.meName || 'You']] : [['them', st.title || 'Them'], ['me', st.meName || 'You']];
-    body = qeField('Message', '<textarea data-qe="draft" rows="2" placeholder="Type a message…" enterkeyhint="send">' + esc(q.draft || '') + '</textarea>')
-      + '<div class="qe-f"><span>Sent by</span>' + qeSeg('side', opts, q.side === 'me' ? 'me' : st.group ? q.side : 'them') + '</div>'
+    body = '<div class="qe-f"><span>Sent by</span>' + qeSeg('side', opts, q.side === 'me' ? 'me' : st.group ? q.side : 'them') + '</div>'
+      + qeField('Message', '<textarea data-qe="draft" rows="2" placeholder="Type a message…" enterkeyhint="send">' + esc(q.draft || '') + '</textarea>')
       + '<p class="qe-hint">Press Enter to add it. It shows in the typing bar while you write.</p>';
   } else if (q.kind === 'status') {
     const part = q.id, b = clamp(+st.battery || 0, 0, 100), sig = clamp(st.signal == null ? 100 : +st.signal, 0, 100), bars = sig <= 0 ? 0 : Math.max(1, Math.ceil(sig / 25));
