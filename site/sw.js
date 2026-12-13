@@ -1,7 +1,7 @@
 /* Chatsmith service worker: works offline after the first visit. */
-const VERSION = 'mxlgrwvj';
+const VERSION = 'mxlh5f13';
 const CACHE = `chatsmith-${VERSION}`;
-const CORE = ['/', '/app/', '/generators/', '/texting-story-maker/', '/chat-video-maker/', '/404.html', '/site.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/assets/site.css?v=mxlgrwvj', '/assets/studio.js?v=mxlgrwvj', '/assets/pwa.js?v=mxlgrwvj'];
+const CORE = ['/', '/app/', '/generators/', '/texting-story-maker/', '/chat-video-maker/', '/404.html', '/site.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/assets/site.css?v=mxlh5f13', '/assets/studio.js?v=mxlh5f13', '/assets/pwa.js?v=mxlh5f13'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('chatsmith-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

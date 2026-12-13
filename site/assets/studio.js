@@ -69,7 +69,7 @@ Object.assign(THEMES, {
   gmessages: mkTheme('instagram', { ph: 'RCS message', outGrad: null, radius: 20, light: { accent: '#0B57D0', out: '#D3E3FD', outText: '#041E49', metaOut: '#44474F', in: '#E9EEF6', inText: '#1F1F1F', field: '#E9EEF6', bg: '#FFFFFF', send: '#0B57D0' }, dark: { accent: '#A8C7FA', out: '#0842A0', outText: '#D3E3FD', in: '#303030', bg: '#131314', header: '#131314', input: '#131314' } }),
   signal: mkTheme('messenger', { ph: 'Signal message', radius: 18, light: { accent: '#2C6BED', out: '#2C6BED', in: '#E9E9E9', icon: '#3B3B3B', send: '#2C6BED' }, dark: { accent: '#2C6BED', out: '#2C6BED', in: '#3B3B3B', bg: '#121212', header: '#121212', input: '#121212' } }),
   metabiz: mkTheme('messenger', { ph: 'Reply in Messenger…', light: { accent: '#0866FF', out: '#0866FF', in: '#E4E6EB', icon: '#0866FF', send: '#0866FF', bg: '#F0F2F5' } }),
-  line: mkTheme('messenger', { ph: 'Aa', radius: 20, light: { bg: '#8DA9D3', header: '#FFFFFF', accent: '#06C755', icon: '#111111', out: '#86E25C', outText: '#111111', metaOut: '#FFFFFF', in: '#FFFFFF', send: '#06C755', dateText: '#FFFFFF' }, dark: { bg: '#1E2733', out: '#4FB82E', outText: '#FFFFFF', in: '#2D3846', accent: '#06C755' } }),
+  line: mkTheme('messenger', { ph: 'Aa', radius: 20, light: { bg: '#B4C6E0', header: '#FFFFFF', accent: '#06C755', icon: '#111111', out: '#86E25C', outText: '#111111', metaOut: '#FFFFFF', in: '#FFFFFF', send: '#06C755', dateText: '#FFFFFF' }, dark: { bg: '#1E2733', out: '#4FB82E', outText: '#FFFFFF', in: '#2D3846', accent: '#06C755' } }),
   kakaotalk: mkTheme('messenger', { ph: '', radius: 14, light: { bg: '#B2C7D9', header: '#B2C7D9', headerText: '#191919', icon: '#191919', accent: '#3C1E1E', out: '#FEE500', outText: '#191919', metaOut: '#556677', in: '#FFFFFF', line: '#A3B8CA', send: '#FEE500', dateText: '#4E5C68' }, dark: { bg: '#1C1C1E', header: '#1C1C1E', out: '#FEE500', outText: '#191919', in: '#2C2C2E', accent: '#FEE500' } }),
   tinder: mkTheme('instagram', { ph: 'Type a message', outGrad: null, light: { accent: '#FD267A', out: '#2F8CFF', in: '#F0F2F4', send: '#FD267A' }, dark: { accent: '#FD267A', out: '#2F8CFF', in: '#2A2D33', bg: '#111418', header: '#111418', input: '#111418' } }),
   bumble: mkTheme('instagram', { ph: 'Aa', outGrad: null, light: { accent: '#FFC629', icon: '#000000', out: '#FFC629', outText: '#000000', metaOut: '#5A4500', in: '#F2F2F2', send: '#FFC629' }, dark: { out: '#FFC629', outText: '#000000', accent: '#FFC629' } }),
@@ -113,6 +113,13 @@ const SPEC = {
   viber: { hdr: { back: 'arrow', av: 36, ic: 'accent', right: ['phone', 'video'] }, inp: { left: ['plus'], ph: 'Type a message…', inside: ['smile'], right: ['micA'], plane: 1 } },
   hinge: { hdr: { back: 'arrow', center: 'name', right: ['dots'] }, inp: { ph: 'Send a message', send: 'text', label: 'Send', sendAlways: 1, fh: 42 } },
 };
+Object.assign(SPEC.whatsapp, { doodle: ['rgba(120,100,70,.13)', 'rgba(255,255,255,.045)'] }); SPEC.whatsapp.hdr = { ...SPEC.whatsapp.hdr, pill: 1, av: 34 };
+Object.assign(SPEC.telegram, { doodle: ['rgba(60,110,40,.16)', 'rgba(255,255,255,.04)'] });
+SPEC.instagram = { ...SPEC.instagram, hdr: { glass: 1, pill: 1, av: 34, nameF: `700 15px ${FONT}`, right: ['phone', 'video'] }, hdrA: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 } };
+Object.assign(SPEC.line, { style: 'side', avTop: 34, nameAlways: 1, timeOut: 1, readOut: 'Read', avatarIn: false, time12: 0 });
+Object.assign(SPEC.kakaotalk, { style: 'side', avTop: 38, avSq: 14, nameAlways: 1, timeOut: 1, unreadOne: 1, avatarIn: false });
+Object.assign(SPEC.wechat, { style: 'tri', radius: 5, avTop: 40, avSq: 5, avMe: 1, timeOut: 'none', avatarIn: false });
+Object.assign(SPEC.discord, { intro: 1 });
 for (const [k, v] of Object.entries(SPEC)) if (THEMES[k]) Object.assign(THEMES[k], v);
 Object.assign(THEMES.discord.dark, { bg: '#1A1A1E', header: '#1A1A1E', input: '#1A1A1E', field: '#26262C', line: '#2A2A30' });
 const TH = (st) => THEMES[st.platform] || THEMES.whatsapp;
@@ -418,9 +425,9 @@ function ticks(ctx, xr, y, status, color, grey) {
   stroke(ctx, [[xr - 15, y], [xr - 11.5, y + 3.5], [xr - 5.5, y - 3.5]], c, 1.5);
   if (status !== 'sent') stroke(ctx, [[xr - 8, y + 2.5], [xr - 7, y + 3.5], [xr - 1, y - 3.5]], c, 1.5);
 }
-function avatar(ctx, p, x, y, size) {
+function avatar(ctx, p, x, y, size, sq) {
   const im = getImg(p?.avatar);
-  ctx.save(); ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2, 0, 7); ctx.closePath();
+  ctx.save(); if (sq != null) rr(ctx, x, y, size, size, sq); else { ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2, 0, 7); ctx.closePath(); }
   if (im) { ctx.clip(); cover(ctx, im, x, y, size, size); }
   else {
     ctx.fillStyle = p?.color || '#A1A1AA'; ctx.fill();
@@ -519,8 +526,8 @@ function chatLayout(s, n) {
 function bubbleLayout(s, msgs, T) {
   const items = [];
   const fs = T.fs, lh = Math.round(fs * 1.3), px = T.px, py = T.py;
-  const avSpace = T.avatarIn ? 36 : 0;
-  const maxB = Math.round((W - avSpace) * T.maxW);
+  const avSpace = T.avatarIn ? 36 : T.avTop ? T.avTop + 8 : 0, avMe = T.avMe ? T.avTop + 8 : 0;
+  const maxB = Math.round((W - avSpace - avMe - (T.timeOut ? 52 : 0)) * T.maxW + (T.timeOut ? 30 : 0));
   const same = (a, b) => a && b && a.type !== 'date' && b.type !== 'date' && a.from === b.from && (a.from === 'me' || !s.group || a.pid === b.pid);
   let lastMe = -1;
   msgs.forEach((m, i) => { if (m.from === 'me' && m.type !== 'date') lastMe = i; });
@@ -535,7 +542,7 @@ function bubbleLayout(s, msgs, T) {
     }
     y += it.first ? (i ? T.groupGap : 0) : T.gap;
     it.top = y;
-    const grpName = s.group && !it.mine && it.first;
+    const grpName = (s.group || T.nameAlways) && !it.mine && it.first;
     if (grpName && !T.nameInside) { it.nameAbove = true; y += 17; }
     if (T.reactTop && m.reaction) y += 12;
     const maxText = maxB - px * 2;
@@ -582,18 +589,21 @@ function bubbleLayout(s, msgs, T) {
       bw = Math.max(Math.min(236, maxB), Math.ceil(nameW) + px * 2); bh = 58 + nameH;
     }
     it.bw = bw; it.bh = bh;
-    it.bx = it.mine ? W - T.side - bw : T.side + avSpace;
+    it.bx = it.mine ? W - T.side - avMe - bw : T.side + avSpace;
+    if (T.avTop && it.first && (!it.mine || T.avMe)) it.avTop = true;
     it.by = y; y += bh;
     if (m.reaction && !T.reactTop) y += 16;
     if (m.edited && !T.timeInside && m.type !== 'date') { it.editedY = y + 9; y += 17; }
     if (it.mine && T.receipt && i === lastMe && i === msgs.length - 1) { it.receipt = receiptText(s, m); if (it.receipt) y += 18; }
     it.avatar = T.avatarIn && !it.mine && it.last;
+    if (it.avTop && y < it.top + T.avTop) y = it.top + T.avTop;
     items.push(it);
   });
   return { items, total: y + 8 };
 }
 function flatLayout(s, msgs) {
-  const items = []; let y = 6;
+  const items = []; let y = 6, intro = null;
+  if (TH(s).intro && !s.group) { intro = { y: 18 }; y += 176; }
   const tx = TH(s).snap ? 20 : 72, maxT = W - tx - 14;
   msgs.forEach((m, i) => {
     const prev = msgs[i - 1];
@@ -615,7 +625,7 @@ function flatLayout(s, msgs) {
     if (m.reaction) { it.reactY = y + 4; y += 30; }
     items.push(it);
   });
-  return { items, total: y + 10 };
+  return { items, total: y + 10, intro };
 }
 
 /* ───────────────────────── chat drawing ───────────────────────── */
@@ -625,6 +635,34 @@ function screenH(s, long) {
   return Math.max(H, Math.ceil(SB + T.headerH + L.total + T.inputH + HOME + 6));
 }
 const bareH = (s) => Math.max(120, Math.ceil(chatLayout(s, s.messages.length).total + 10));
+const DOODLE = {};
+function doodleTile(col) {
+  if (DOODLE[col]) return DOODLE[col];
+  const k = 2, S = 180, cv = document.createElement('canvas'); cv.width = cv.height = S * k;
+  const g = cv.getContext('2d'); g.scale(k, k); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.3; g.lineCap = 'round'; g.lineJoin = 'round';
+  const at = (x, y, r, fn) => { g.save(); g.translate(x, y); g.rotate(r); g.beginPath(); fn(); g.stroke(); g.restore(); };
+  const shapes = [
+    () => { g.moveTo(0, 4); g.bezierCurveTo(-8, -3, -4, -9, 0, -4); g.bezierCurveTo(4, -9, 8, -3, 0, 4); },
+    () => { for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.5708, b = a + 0.6283; g.lineTo(Math.cos(a) * 7, Math.sin(a) * 7); g.lineTo(Math.cos(b) * 3, Math.sin(b) * 3); } g.closePath(); },
+    () => { g.arc(0, 0, 6, 0, 7); g.moveTo(-2.5, -1); g.arc(-2.5, -1.5, 0.4, 0, 7); g.moveTo(2.9, -1.5); g.arc(2.5, -1.5, 0.4, 0, 7); g.moveTo(-3, 1.5); g.quadraticCurveTo(0, 4.5, 3, 1.5); },
+    () => { g.moveTo(-7, -4); g.quadraticCurveTo(-7, -7, -4, -7); g.lineTo(5, -7); g.quadraticCurveTo(8, -7, 8, -4); g.lineTo(8, 1); g.quadraticCurveTo(8, 4, 5, 4); g.lineTo(-1, 4); g.lineTo(-5, 7); g.lineTo(-4, 4); g.quadraticCurveTo(-7, 4, -7, 1); g.closePath(); },
+    () => { g.moveTo(-2, 5); g.lineTo(-2, -6); g.lineTo(6, -8); g.lineTo(6, 3); g.moveTo(-2, 5); g.arc(-4, 5, 2, 0, 7); g.moveTo(8, 3); g.arc(4, 3, 2, 0, 7); },
+    () => { g.moveTo(-8, 3); g.quadraticCurveTo(-9, -3, -3, -3); g.quadraticCurveTo(-1, -8, 4, -5); g.quadraticCurveTo(9, -5, 8, 1); g.quadraticCurveTo(9, 4, 5, 4); g.lineTo(-6, 4); },
+    () => { g.arc(0, 0, 3, 0, 7); for (let i = 0; i < 8; i++) { const a = i * 0.785; g.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); g.lineTo(Math.cos(a) * 8, Math.sin(a) * 8); } },
+    () => { g.rect(-7, -5, 14, 10); g.moveTo(-7, -5); g.lineTo(0, 1); g.lineTo(7, -5); },
+    () => { g.moveTo(-6, 6); g.lineTo(6, -6); g.moveTo(-2, -6); g.lineTo(6, -6); g.lineTo(6, 2); },
+    () => { g.arc(0, 2, 5, 0, 7); g.moveTo(0, -3); g.quadraticCurveTo(2, -7, 5, -7); },
+    () => { g.moveTo(-6, -2); g.lineTo(6, -2); g.lineTo(4, 7); g.lineTo(-4, 7); g.closePath(); g.moveTo(-3, -2); g.quadraticCurveTo(-3, -7, 0, -7); g.quadraticCurveTo(3, -7, 3, -2); },
+    () => { g.moveTo(-7, 0); g.quadraticCurveTo(-3.5, -6, 0, 0); g.quadraticCurveTo(3.5, 6, 7, 0); },
+  ];
+  let seed = 7; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  for (let row = 0; row < 6; row++) for (let colI = 0; colI < 6; colI++) {
+    const x = colI * 30 + (row % 2 ? 15 : 0) + (rnd() - 0.5) * 8, y = row * 30 + 15 + (rnd() - 0.5) * 8;
+    const fn = shapes[Math.floor(rnd() * shapes.length)];
+    for (const dx of [0, -S, S]) for (const dy of [0, -S, S]) at(x + dx, y + dy, (rnd() - 0.5) * 1.2, fn);
+  }
+  return (DOODLE[col] = cv);
+}
 function drawChat(ctx, s, f = {}) {
   const T = TH(s), c = PAL(s), bare = !!f.bare;
   const n = f.n == null ? s.messages.length : f.n;
@@ -633,6 +671,7 @@ function drawChat(ctx, s, f = {}) {
   if (T.bgGrad && !s.dark) { const g = ctx.createLinearGradient(0, top, W * 0.6, inTop); g.addColorStop(0, T.bgGrad[0]); g.addColorStop(1, T.bgGrad[1]); ctx.fillStyle = g; } else ctx.fillStyle = c.bg;
   ctx.fillRect(0, 0, W, SH);
   const wp = getImg(s.wallpaper);
+  if (!wp && T.doodle && !bare && s.doodle !== false) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, SH); ctx.clip(); ctx.fillStyle = ctx.createPattern(doodleTile(s.dark ? T.doodle[1] : T.doodle[0]), 'repeat'); ctx.fillRect(0, 0, W, SH); ctx.restore(); }
   if (wp) { ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, inTop - top); ctx.clip(); cover(ctx, wp, 0, top, W, inTop - top); ctx.restore(); }
   const L = chatLayout(s, n);
   const tb = f.typing && T.typing === 'bubble';
@@ -663,6 +702,7 @@ function drawChat(ctx, s, f = {}) {
       if (fx === 'gentle' && f.appear < 1) ctx.globalAlpha = 0.3 + 0.7 * f.appear;
     } else if (idx === L.items.length - 1 && f.appear != null && f.appear < 1) { const p = ease(f.appear); ctx.globalAlpha = p; ctx.translate(0, (1 - p) * 16); }
     if (T.flat) (T.snap ? drawSnapItem : drawFlatItem)(ctx, s, it, c); else drawItem(ctx, s, it, T, c, grad);
+    if (idx === 0 && L.intro) drawIntro(ctx, s, c, L.intro.y);
     ctx.restore();
   });
   if (tb) drawTypingBubble(ctx, s, T, c, L.total + 2, f.t);
@@ -693,6 +733,15 @@ function bubble(ctx, it, T, fill) {
       const ex = mine ? x + w : x, sg = mine ? 1 : -1;
       ctx.beginPath(); ctx.moveTo(ex - sg * 6, y); ctx.lineTo(ex + sg * 8, y); ctx.quadraticCurveTo(ex + sg * 3, y + 3, ex, y + 11); ctx.lineTo(ex - sg * 6, y + 11); ctx.closePath(); ctx.fill();
     }
+  } else if (T.style === 'side') {
+    rr(ctx, x, y, w, h, r); ctx.fill();
+    if (it.first) {
+      const ex = mine ? x + w : x, sg = mine ? 1 : -1, ty = y + (T.tailY || 10);
+      ctx.beginPath(); ctx.moveTo(ex - sg * 4, ty - 5); ctx.quadraticCurveTo(ex + sg * 3, ty - 4, ex + sg * 7, ty - 7); ctx.quadraticCurveTo(ex + sg * 4, ty + 2, ex - sg * 2, ty + 6); ctx.closePath(); ctx.fill();
+    }
+  } else if (T.style === 'tri') {
+    rr(ctx, x, y, w, h, r); ctx.fill();
+    if (it.first) { const ex = mine ? x + w : x, sg = mine ? 1 : -1, ty = y + Math.min(20, h / 2); ctx.beginPath(); ctx.moveTo(ex - sg, ty - 6); ctx.lineTo(ex + sg * 6, ty); ctx.lineTo(ex - sg, ty + 6); ctx.closePath(); ctx.fill(); }
   } else if (T.style === 'ios') {
     rr(ctx, x, y, w, h, r); ctx.fill();
     if (it.last) {
@@ -732,7 +781,7 @@ function drawItem(ctx, s, it, T, c, grad) {
   const fs = T.fs, lh = Math.round(fs * 1.3);
   const textC = mine ? c.outText : c.inText;
   const metaC = mine ? c.metaOut : c.metaIn;
-  if (it.nameAbove) txt(ctx, p.name, bx + 12, it.top + 7, `12px ${FONT}`, c.meta);
+  if (it.nameAbove) txt(ctx, p.name, bx + (T.avTop ? 2 : 12), it.top + 7, `${T.avTop ? '13px' : '12px'} ${FONT}`, c.nameC || c.meta);
   if (!it.bubbleless) bubble(ctx, it, T, mine ? grad || c.out : c.in);
   let cy = by + (it.nameInside ? 18 : 0) + (it.qh || 0);
   if (it.nameInside) txt(ctx, fit(`600 13px ${FONT}`, p.name, bw - T.px * 2), bx + T.px, by + T.py + 7, `600 13px ${FONT}`, p.color || c.accent);
@@ -814,6 +863,13 @@ function drawItem(ctx, s, it, T, c, grad) {
     }
   }
   if (it.avatar) avatar(ctx, p, T.side, by + bh - 28, 28);
+  if (it.avTop) { const me = mine ? { name: s.meName || 'You', avatar: s.meAvatar, color: '#8E8E93' } : p; avatar(ctx, me, mine ? W - T.side - T.avTop : T.side, it.top, T.avTop, T.avSq); }
+  if (T.timeOut && m.type !== 'date' && it.last !== false) {
+    const tf = `10.5px ${FONT}`, tx = mine ? bx - 6 : bx + bw + 6, al = mine ? 'right' : 'left', ty = by + bh - 6 + (m.reaction && !T.reactTop ? 0 : 0);
+    if (m.time && T.timeOut !== 'none') txt(ctx, T.time12 ? fmt12(m.time) : m.time, tx, ty, tf, c.metaOut2 || c.meta, al);
+    if (mine && T.readOut && m.status === 'read') txt(ctx, T.readOut, tx, ty - 13, tf, c.metaOut2 || c.meta, al);
+    if (mine && T.unreadOne && m.status !== 'read') txt(ctx, '1', tx, ty - 13, `700 11px ${FONT}`, '#E6B400', al);
+  }
   if (it.receipt) txt(ctx, it.receipt, bx + bw - 2, by + bh + (m.reaction && !T.reactTop ? 16 : 0) + 11, `${PB(s) === 'imessage' ? 600 : 400} 11.5px ${FONT}`, c.meta, 'right');
 }
 function drawFlatItem(ctx, s, it, c) {
@@ -1007,6 +1063,15 @@ function hdrSpec(ctx, s, T, c, H, hp, sub, hy, left, f) {
     txt(ctx, fit(nf, s.title, mw), W / 2, sub && H.sub !== false ? hy - 8 : hy, nf, c.headerText, 'center');
     if (sub && H.sub !== false) txt(ctx, fit(`12px ${FONT}`, sub, mw), W / 2, hy + 10, `12px ${FONT}`, c.sub, 'center');
   } else {
+    if (G && H.pill) {
+      const nf2 = H.nameF || `600 16px ${FONT}`, sf2 = `12px ${FONT}`, mw = rx - x - H.av - 40;
+      const nm = fit(nf2, s.title, mw), sb = sub ? fit(sf2, sub, mw) : '', tw = Math.max(measure(nf2, nm) + (s.verified ? 18 : 0), sb ? measure(sf2, sb) : 0);
+      glass(ctx, s, x, hy - 22, H.av + tw + 26, 44, 22); avatar(ctx, hp, x + 4, hy - H.av / 2, H.av);
+      const nx = x + H.av + 12; txt(ctx, nm, nx, sb ? hy - 7 : hy, nf2, c.headerText);
+      if (s.verified) IC.badge(ctx, nx + measure(nf2, nm) + 10, sb ? hy - 7 : hy, 6.5, PB(s) === 'whatsapp' ? '#25D366' : '#0095F6');
+      if (sb) txt(ctx, sb, nx, hy + 10, sf2, f.typing && T.typing === 'header' ? c.accent : c.sub);
+      return;
+    }
     if (H.av) {
       avatar(ctx, hp, x + 2, hy - H.av / 2, H.av);
       if (H.dot && /active|online/i.test(sub || '')) { ctx.fillStyle = '#31A24C'; ctx.strokeStyle = G ? c.bg : c.header; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x + 2 + H.av - 4, hy + H.av / 2 - 4, 5.5, 0, 7); ctx.fill(); ctx.stroke(); }
@@ -1066,6 +1131,14 @@ function drawInputSpec(ctx, s, T, c, y, SH, f, I) {
   ctx.fillStyle = c.headerText; ctx.globalAlpha = s.os === 'android' ? 0.6 : 0.9;
   if (s.os === 'android') rr(ctx, W / 2 - 54, SH - 11, 108, 4, 2); else rr(ctx, W / 2 - 67, SH - 13, 134, 5, 3);
   ctx.fill(); ctx.globalAlpha = 1;
+}
+function drawIntro(ctx, s, c, y) {
+  const p = { name: s.title, avatar: s.avatar, color: s.people[0]?.color };
+  avatar(ctx, p, 16, y, 76);
+  txt(ctx, fit(`800 24px ${FONT}`, s.title, W - 32), 16, y + 98, `800 24px ${FONT}`, c.headerText);
+  const handle = (s.handle || s.title).toLowerCase().replace(/\s+/g, '.');
+  txt(ctx, handle, 16, y + 124, `500 15px ${FONT}`, c.sub);
+  txt(ctx, fit(`14px ${FONT}`, `This is the beginning of your direct message history with ${s.title}.`, W - 32), 16, y + 148, `14px ${FONT}`, c.meta);
 }
 function drawSnapItem(ctx, s, it, c) {
   if (it.date) { drawFlatItem(ctx, s, it, c); return; }
