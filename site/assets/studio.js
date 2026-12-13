@@ -7,6 +7,14 @@ if (!root) return;
 /* ───────────────────────── constants ───────────────────────── */
 const W = 390, SB = 47, HOME = 34;
 /* tap-to-edit hit map, filled only while the live preview draws */
+const START_INTENTS = [
+  ['chat', 'Chat screenshot', 'WhatsApp, iMessage, Instagram + 20 more', '💬'],
+  ['video', 'Animated chat video', 'Messages pop in with typing and sound', '🎬'],
+  ['story', 'Texting story', 'Start from a ready-made script', '📖'],
+  ['post', 'Social media post', 'Instagram, X, TikTok, Reddit…', '🖼️'],
+  ['comments', 'Comments and replies', 'Instagram, TikTok, YouTube, X…', '💭'],
+  ['aichat', 'AI chat, email and more', 'Assistant chats, Gmail, profiles', '✨'],
+];
 let HIT = null;
 function hitAdd(ctx, kind, id, x, y, w, h) {
   if (!HIT || w <= 0 || h <= 0) return;
@@ -3375,6 +3383,7 @@ function appShell() {
     ${[['editor', 'Editor'], ['projects', 'Projects'], ['gallery', 'Gallery'], ['library', 'Library'], ['export', 'Export']].map(([v, l]) => `<button type="button" class="ap-railbtn" data-view="${v}">${ICONS[v]}<span>${l}</span></button>`).join('')}
     <span class="ap-sp"></span>
     <button type="button" class="ap-railbtn" data-install hidden title="Install Chatsmith as an app">${ICONS.export}<span>Install</span></button>
+    <button type="button" class="ap-railbtn" data-act="help" title="Help: what can I make, quick tour"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2h.01"/></svg><span>Help</span></button>
     <button type="button" class="ap-railbtn" data-act="lang-pop" title="App language">${ICONS.globe}<span>Language</span></button>
     <div class="ap-lang" role="menu" aria-label="App language" hidden>${LANGS.map(([k, l]) => `<button type="button" role="menuitemradio" data-act="set-lang" data-k="${k}">${l}</button>`).join('')}</div>
     <button type="button" class="ap-railbtn" data-act="ui-theme" title="Light / dark interface">${ICONS.moon}<span>Theme</span></button>
@@ -3438,7 +3447,16 @@ function appShell() {
   <div class="ap-scrim" data-act="m-closeall" hidden></div>
   <div class="ap-qespot" hidden></div>
   <div class="ap-qe" role="dialog" aria-modal="true" aria-labelledby="apqe-title" hidden></div>
+  <div class="ap-wl" hidden><div class="ap-wlcard" role="dialog" aria-modal="true" aria-labelledby="apwl-title">
+    <span class="ap-grip" aria-hidden="true"></span>
+    <div class="wl-head"><div><h2 id="apwl-title">What do you want to make?</h2><p>Pick one to start — you can switch any time.</p></div><button type="button" class="ap-shbtn" data-act="wl-close" aria-label="Close">${ICONS.x}</button></div>
+    <div class="wl-grid">${START_INTENTS.map(([k, t, d, ic]) => '<button type="button" data-act="wl-pick" data-k="' + k + '"><span class="wl-ic" aria-hidden="true">' + ic + '</span><b>' + t + '</b><small>' + d + '</small></button>').join('')}</div>
+    <div class="wl-foot"><button type="button" class="wl-tour" data-act="tour">${ICONS.eye}<span>Show me around (30 sec)</span></button><button type="button" class="link" data-act="wl-close">Just explore</button></div>
+  </div></div>
+  <div class="ap-tour" hidden><div class="tour-spot"></div><div class="tour-tip" role="dialog" aria-live="polite"></div></div>
   <div class="ap-msheet ap-mmenu" role="dialog" aria-label="Menu" hidden><div class="ap-mhead"><b>Menu</b><button type="button" class="ap-shbtn" data-act="m-closeall" aria-label="Close">${ICONS.x}</button></div>
+    <button type="button" data-act="help"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2h.01"/></svg><span>What can I make?</span></button>
+    <button type="button" data-act="tour">${ICONS.eye}<span>Take the quick tour</span></button>
     <button type="button" data-view="projects">${ICONS.projects}<span>My projects</span></button>
     <button type="button" data-view="gallery">${ICONS.gallery}<span>Templates &amp; gallery</span></button>
     <button type="button" data-view="library">${ICONS.library}<span>Character library</span></button>
@@ -3838,11 +3856,78 @@ async function addImageFiles(files) {
 }
 function afterAdd() { renderBody(); const l = root.querySelector('.ap-msgs'); if (l) l.scrollTop = l.scrollHeight; root.querySelector('[data-ui="compose"]')?.focus(); }
 
+/* onboarding: welcome picker, guided tour */
+const visibleEl = (sel) => [...root.querySelectorAll(sel)].find((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; });
+function setMode(k) {
+  const cur = modeOf(st);
+  if (k !== cur && KINDS.some((x) => x[0] === k)) { ui['last_' + cur] = st.platform; st.platform = ui['last_' + k] || KINDS.find((x) => x[0] === k)[2][0]; }
+  stopPlay(); ui.view = 'editor'; appRenderAll(); schedule();
+}
+function startIntent(k, fromWelcome = false) {
+  const mode = { video: 'chat', story: 'chat' }[k] || k;
+  setMode(mode);
+  if (k === 'video') { setTimeout(() => { const b = visibleEl('[data-act="vid-pop"]'); if (b) appClick(b); toast('Press Play to watch your chat as a video'); }, 250); return; }
+  if (k === 'story') { ui.view = 'gallery'; appRenderAll(); if (isMobile()) mSheet('edit'); toast('Pick a story to start from'); return; }
+  if (fromWelcome && !LS.get('cs_tour_done', 0)) setTimeout(() => tourStart(), 350);
+  else toast({ chat: 'Chat ready — edit anything', post: 'Post ready — edit anything', comments: 'Comments ready — edit anything', aichat: 'Pick a style under Format' }[k] || 'Ready');
+}
+function welcomeOpen() { mCloseAll(); const w = root.querySelector('.ap-wl'); w.hidden = false; LS.set('cs_welcomed', 1); mPush(); setTimeout(() => w.querySelector('[data-act="wl-pick"]')?.focus(), 50); }
+function welcomeClose(fromPop = false) { const w = root.querySelector('.ap-wl'); if (w.hidden) return; w.hidden = true; if (!fromPop && history.state?.msheet && !mAnyOpen()) { popGuard = true; history.back(); } }
+function tourSteps() {
+  const m = isMobile(), post = isPost(st);
+  const S = m ? [
+    ['.ap-stage .st-canvas', 'Tap anything to edit it', 'Messages, names, the time, the battery — tap it in the preview and change it right there.'],
+    ['.ap-dock [data-act="m-add"]', 'Add messages', 'Write a new message and choose who sends it.'],
+    ['.ap-dkedit', 'All the settings', 'Switch apps, change the contact, colours, dark mode and more.'],
+    ['.ap-dkplay', 'Play it as a video', 'Watch your chat animate with typing and sounds.'],
+    ['.ap-dkexp', 'Download', 'Save a PNG screenshot or an MP4 video. Free, no watermark.'],
+  ] : [
+    ['.ap-panel [data-sec="format"]', 'Pick the app and type', 'Chat, post, comments, AI chat and more — in 80+ app styles.'],
+    [post ? '.ap-panel .ap-sec:nth-child(2) .ap-sechead' : '.ap-panel [data-sec="messages"]', post ? 'Fill in the details' : 'Write your messages', post ? 'Author, text, photo, likes — everything is editable.' : 'Type a message, pick who sends it, and press Enter. Add photos, voice notes and reactions.'],
+    ['.ap-stage .st-canvas', 'Live preview', 'Every change shows here instantly.'],
+    ['.ap-play .ap-playbtn', 'Play it as a video', 'Watch it animate with typing and sounds. Timing lives under the film icon.'],
+    ['.ap-export', 'Download', 'Save a PNG screenshot or export an MP4 video. Free, no watermark.'],
+  ];
+  return S.filter(([sel]) => visibleEl(sel));
+}
+function tourStart() {
+  welcomeClose(); mCloseAll();
+  if (isMobile()) { LS.set('cs_qe_tip', 1); const t = root.querySelector('.ap-qetip'); if (t) t.hidden = true; }
+  ui.tour = { i: 0, steps: tourSteps() };
+  if (!ui.tour.steps.length) { ui.tour = null; return; }
+  root.querySelector('.ap-tour').hidden = false; mPush(); tourShow();
+}
+function tourEnd(fromPop = false) {
+  if (!ui.tour) return; ui.tour = null; LS.set('cs_tour_done', 1);
+  root.querySelector('.ap-tour').hidden = true;
+  if (!fromPop && history.state?.msheet && !mAnyOpen()) { popGuard = true; history.back(); }
+}
+function tourShow() {
+  const T = ui.tour; if (!T) return;
+  const [sel, h, p] = T.steps[T.i], el = visibleEl(sel); if (!el) { tourEnd(); return; }
+  const r = el.getBoundingClientRect(), pad = 6, vw = window.innerWidth, vh = window.innerHeight;
+  const spot = root.querySelector('.tour-spot'), tip = root.querySelector('.tour-tip');
+  Object.assign(spot.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+  const last = T.i === T.steps.length - 1;
+  tip.innerHTML = '<div class="tt-top"><span class="tt-n">' + (T.i + 1) + ' of ' + T.steps.length + '</span><button type="button" class="link" data-act="tour-end">Skip</button></div><h3>' + h + '</h3><p>' + p + '</p>'
+    + '<div class="tt-foot"><span class="tt-dots">' + T.steps.map((_, i) => '<i class="' + (i === T.i ? 'on' : '') + '"></i>').join('') + '</span>' + (T.i ? '<button type="button" class="btn" data-act="tour-prev">Back</button>' : '') + '<button type="button" class="btn btn-primary" data-act="' + (last ? 'tour-end' : 'tour-next') + '">' + (last ? 'Start creating' : 'Next') + '</button></div>';
+  tip.style.left = tip.style.top = tip.style.bottom = '';
+  const tw = Math.min(340, vw - 24); tip.style.width = tw + 'px';
+  const th = tip.offsetHeight, big = r.height > vh * 0.45;
+  let top;
+  if (big) top = Math.min(vh - th - 16, Math.max(16, r.top + r.height * 0.55));
+  else if (r.bottom + 14 + th < vh - 8) top = r.bottom + 14;
+  else top = Math.max(8, r.top - 14 - th);
+  let left = isMobile() ? (vw - tw) / 2 : Math.min(vw - tw - 12, Math.max(12, r.left + r.width / 2 - tw / 2));
+  if (!isMobile() && r.right + 16 + tw < vw && r.height > 200) { left = r.right + 16; top = Math.max(16, Math.min(vh - th - 16, r.top + 20)); }
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  tip.querySelector('.btn-primary')?.focus({ preventScroll: true });
+}
 /* phone layout: full-screen preview, bottom dock, bottom sheets */
 const isMobile = () => matchMedia('(max-width: 980px)').matches;
 let popGuard = false;
 function mPush() { if (!history.state?.msheet) history.pushState({ msheet: 1 }, ''); }
-function mAnyOpen() { const a = root.querySelector('.ap'); return !!ui.qe || a.classList.contains('m-edit') || a.classList.contains('m-add') || [...root.querySelectorAll('.ap-prev,.ap-msheet,.ap-pop')].some((x) => !x.hidden); }
+function mAnyOpen() { const a = root.querySelector('.ap'); return !!ui.qe || !!ui.tour || !root.querySelector('.ap-wl')?.hidden || a.classList.contains('m-edit') || a.classList.contains('m-add') || [...root.querySelectorAll('.ap-prev,.ap-msheet,.ap-pop')].some((x) => !x.hidden); }
 function mScrim() { const sc = root.querySelector('.ap-scrim'); if (sc) sc.hidden = !(isMobile() && mAnyOpen()); document.documentElement.classList.toggle('m-lock', isMobile() && mAnyOpen()); }
 function mSheet(mode, keepHistory = false) {
   const a = root.querySelector('.ap');
@@ -3855,6 +3940,8 @@ function mSheet(mode, keepHistory = false) {
 function mCloseMenus() { root.querySelectorAll('.ap-msheet').forEach((x) => (x.hidden = true)); }
 function mOpen(sel) { mCloseMenus(); root.querySelector(sel).hidden = false; mPush(); mScrim(); }
 function mCloseAll(fromPop = false) {
+  if (ui.tour) { tourEnd(fromPop); return; }
+  if (!root.querySelector('.ap-wl')?.hidden) { welcomeClose(fromPop); return; }
   if (ui.qe) { qeClose('cancel'); return; }
   const a = root.querySelector('.ap'); a.classList.remove('m-edit', 'm-add');
   mCloseMenus(); root.querySelectorAll('.ap-prev,.ap-pop,.ap-lang').forEach((x) => (x.hidden = true));
@@ -4079,6 +4166,13 @@ async function appClick(b) {
     }
     case 'proj-load': { const p = LS.get('cs_projects', [])[+k]; if (p) { newDoc(p.state, p.name); toast(`Opened “${p.name}”`); } return true; }
     case 'share': shareLink(); return true;
+    case 'help': mCloseMenus(); welcomeOpen(); return true;
+    case 'wl-close': welcomeClose(); return true;
+    case 'wl-pick': welcomeClose(); startIntent(k, true); return true;
+    case 'tour': mCloseMenus(); tourStart(); return true;
+    case 'tour-next': ui.tour.i++; tourShow(); return true;
+    case 'tour-prev': ui.tour.i = Math.max(0, ui.tour.i - 1); tourShow(); return true;
+    case 'tour-end': tourEnd(); toast('You’re all set — have fun!'); return true;
     case 'm-edit': ui.view = 'editor'; appRenderAll(); mSheet('edit'); return true;
     case 'm-export': stopPlay(); ui.view = 'export'; appRenderAll(); mSheet('edit'); return true;
     case 'm-add': {
@@ -4211,7 +4305,18 @@ if (APP) {
   window.addEventListener('resize', () => { if (ui.qe) qePlace(); });
   { const tip = root.querySelector('.ap-qetip'); if (tip && isMobile() && !LS.get('cs_qe_tip', 0)) tip.hidden = false; }
   window.addEventListener('popstate', () => { if (popGuard) { popGuard = false; return; } if (mAnyOpen()) mCloseAll(true); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isMobile() && mAnyOpen()) mCloseAll(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (ui.tour || !root.querySelector('.ap-wl').hidden)) { mCloseAll(); return; } if (e.key === 'Escape' && isMobile() && mAnyOpen()) mCloseAll(); });
+  root.querySelector('.ap-wl').addEventListener('click', (e) => { if (e.target.classList.contains('ap-wl')) welcomeClose(); });
+  root.querySelector('.ap-tour').addEventListener('click', (e) => { if (e.target.classList.contains('ap-tour')) tourEnd(); });
+  window.addEventListener('resize', () => { if (ui.tour) tourShow(); });
+  /* first visit: welcome picker, or a tour when the visitor came from a link that already chose */
+  setTimeout(() => {
+    if (root.querySelector('.ap.ap-viewonly') || location.hash.length > 3) return;
+    const start = QS.get('start');
+    if (start && START_INTENTS.some(([k]) => k === start)) { startIntent(start); if (!['video', 'story'].includes(start) && !LS.get('cs_tour_done', 0)) setTimeout(tourStart, 700); history.replaceState(history.state, '', location.pathname + location.search.replace(/([?&])start=[^&]*&?/, '$1').replace(/[?&]$/, '')); return; }
+    if (!LS.get('cs_welcomed', 0) && !QS.get('platform') && !QS.get('mode')) welcomeOpen();
+    else if (!LS.get('cs_tour_done', 0)) tourStart();
+  }, 500);
   { const h = root.querySelector('.ap-hint'); if (h && !LS.get('cs_hint_dark', 0) && !st.dark && LS.get('cs_qe_tip', 0)) { setTimeout(() => { if (!mAnyOpen()) h.hidden = false; }, 2500); setTimeout(() => { h.hidden = true; }, 14000); } }
   if (location.hash.startsWith('#p=')) {
     unpackState(location.hash.slice(3)).then((sv) => { newDoc(sv, 'Shared preview'); root.querySelector('.ap')?.classList.add('ap-viewonly'); const b = document.createElement('div'); b.className = 'ap-viewbar'; b.innerHTML = '<span>Shared preview · view only</span><button type="button" class="btn btn-sm">Open in editor</button>'; b.querySelector('button').onclick = () => { root.querySelector('.ap').classList.remove('ap-viewonly'); b.remove(); }; root.querySelector('.ap-main')?.prepend(b); }).catch(() => toast('That preview link is broken'));

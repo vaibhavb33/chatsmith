@@ -125,6 +125,17 @@ ${ctaBand}`;
   return layout(p, main, appLd(p, `${BRAND} ${p.h1}`) + faqLd(p.faqs));
 }
 
+const START = [
+  ['chat', 'Chat screenshot', 'WhatsApp, iMessage, Instagram and 20+ more apps', '/app/?mode=chat&start=chat', '💬'],
+  ['video', 'Animated chat video', 'Messages pop in with typing and sounds', '/app/?mode=chat&start=video', '🎬'],
+  ['story', 'Texting story', 'Start from a ready-made script', '/app/?mode=chat&start=story', '📖'],
+  ['post', 'Social media post', 'Instagram, X, TikTok, Reddit, LinkedIn…', '/app/?mode=post&start=post', '🖼️'],
+  ['comments', 'Comments and replies', 'Instagram, TikTok, YouTube, X…', '/app/?mode=comments&start=comments', '💭'],
+  ['aichat', 'AI chat, email and more', 'AI assistant chats, Gmail, inboxes, profiles', '/app/?mode=aichat&start=aichat', '✨'],
+];
+const startGrid = `<div class="start"><h2 class="start-h">What do you want to make?</h2>
+<div class="start-grid">${START.map(([k, t, d, href, ic]) => `<a class="start-card" href="${href.replace(/&/g, '&amp;')}" data-k="${k}"><span class="start-ic" aria-hidden="true">${ic}</span><b>${t}</b><small>${d}</small><i aria-hidden="true">→</i></a>`).join('')}</div>
+<ol class="start-steps"><li><b>1</b><span>Pick what to make</span></li><li><b>2</b><span>Tap anything to edit it</span></li><li><b>3</b><span>Download the image or video</span></li></ol></div>`;
 function homePage(p) {
   p.studio = true;
   const feats = [
@@ -138,7 +149,7 @@ function homePage(p) {
     ['Private by design', 'Rendering happens on your device. Nothing is uploaded.'],
   ];
   const main = `<div class="wrap"><div class="hero"><h1><span class="grad">Fake Chat Generator</span> for Screenshots, Posts & Chat Videos</h1><p class="lead">${esc(p.lead)}</p>${badges}
-<div class="pills">${toolPages.map((t) => `<a href="${path(t.slug)}">${esc(t.nav)}</a>`).join('')}</div></div>${studioDiv(p)}</div>
+${startGrid}</div><div class="try-head"><h2>Or try it right here</h2><p class="sub">Edit the chat below — changes show instantly. <a href="/generators/">Browse all ${toolPages.length} generators →</a></p></div>${studioDiv(p)}</div>
 <section><div class="wrap"><div class="stats"><div><b>8</b><span>app styles</span></div><div><b>4K</b><span>video export</span></div><div><b>4×</b><span>PNG export</span></div><div><b>$0</b><span>every feature</span></div></div></div></section>
 <section><div class="wrap"><h2>Everything a fake message generator should do — free</h2><p class="sub">No “Pro” plan. Video, AI-style script help, carousels, batch export and libraries are included for everyone.</p><div class="grid">${feats.map(([h, d]) => `<div class="card"><h3>${h}</h3><p>${d}</p></div>`).join('')}</div></div></section>
 <section><div class="wrap"><h2>How to make a fake text conversation</h2><ol class="steps"><li>Pick an app style: WhatsApp, iMessage, Instagram, Messenger, Telegram or Discord.</li><li>Set the contact name, photo and status, then write the messages.</li><li>Add photos, voice notes, reactions, ticks and read receipts.</li><li>Download a PNG or export an animated chat video.</li></ol></div></section>
