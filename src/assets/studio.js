@@ -125,7 +125,7 @@ Object.assign(THEMES.discord.dark, { bg: '#1A1A1E', header: '#1A1A1E', input: '#
 /* WhatsApp on iOS (2025-26): bottom tails, larger bubbles, near-black dark mode, plain typing bar with a green mic */
 THEMES.whatsapp.ios = { style: 'ios', radius: 18, fs: 18, px: 12, py: 10, side: 12, gap: 4, groupGap: 12, metaFs: 12.5, headerH: 60,
   hdr: { glass: 1, pill: 1, av: 40, nameF: `600 17px ${FONT}`, subF: `13px ${FONT}`, right: ['video', 'phone'], gap: 48 },
-  inp: { left: ['plus'], ph: '', fh: 36, inside: ['sticker'], right: ['camera', 'micG'], plane: 1, line: false, ic: 'headerText', inIc: 'headerText' },
+  inp: { left: ['plus'], ph: '', fh: 36, inside: ['sticker'], right: ['camera', 'micG'], payIN: 1, plane: 1, line: false, ic: 'headerText', inIc: 'headerText' },
   doodle: ['rgba(150,132,104,.13)', 'rgba(255,255,255,.075)'],
   light: { quoteOut: 'rgba(0,0,0,.06)', quoteIn: 'rgba(0,0,0,.05)' },
   dark: { bg: '#0A0A0A', header: '#121212', headerText: '#FFFFFF', sub: '#8E8E93', icon: '#FFFFFF', out: '#144D37', outText: '#FFFFFF', in: '#222423', inText: '#FFFFFF', metaOut: 'rgba(255,255,255,.5)', metaIn: 'rgba(255,255,255,.5)', meta: '#8E8E93', line: '#1C1C1C', input: '#121212', field: '#292929', placeholder: '#8E8E93', datePill: 'rgba(28,28,28,.92)', dateText: '#8E8E93', reactBg: '#222423', send: '#31B861', quoteOut: '#0E3D2B', quoteIn: '#191B1A' } };
@@ -1043,6 +1043,7 @@ const GL = {
   flag(ctx, x, y, c) { stroke(ctx, [[x - 7, y + 10], [x - 7, y - 9]], c, 2); ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(x - 7, y - 9); ctx.lineTo(x + 8, y - 9); ctx.lineTo(x + 4, y - 4); ctx.lineTo(x + 8, y + 1); ctx.lineTo(x - 7, y + 1); ctx.stroke(); },
   thumb(ctx, x, y) { txt(ctx, '👍', x, y + 1, `22px ${FONT}`, '#000', 'center'); },
   huddle(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y + 1, 8, Math.PI, 0); ctx.stroke(); ctx.fillStyle = c; rr(ctx, x - 10, y + 1, 5, 8, 2); ctx.fill(); rr(ctx, x + 5, y + 1, 5, 8, 2); ctx.fill(); },
+  pay(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.stroke(); txt(ctx, '\u20B9', x, y + 1, `600 13px ${FONT}`, c, 'center'); },
   micG(ctx, x, y) { ctx.fillStyle = '#31B861'; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill(); ctx.save(); ctx.translate(x, y + 1); ctx.scale(0.8, 0.8); IC.mic(ctx, 0, 0, '#06140C'); ctx.restore(); },
   voice(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; [3, 7].forEach((r) => { ctx.beginPath(); ctx.arc(x - 4, y, r, -0.9, 0.9); ctx.stroke(); }); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x - 4, y, 1.4, 0, 7); ctx.fill(); },
 };
@@ -1113,7 +1114,10 @@ function hdrSpec(ctx, s, T, c, H, hp, sub, hy, left, f) {
     if (H.chev) { const nw = measure(nf, fit(nf, s.title, rx - x - 30)); stroke(ctx, [[x + nw + 7, (sub ? hy - 8 : hy) - 4], [x + nw + 11, sub ? hy - 8 : hy], [x + nw + 7, (sub ? hy - 8 : hy) + 4]], c.sub, 1.8); }
   }
 }
+/* WhatsApp only shows its payments (₹) button in India: show it when the browser's time zone is India */
+const IN_INDIA = (() => { try { return /^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch { return false; } })();
 function drawInputSpec(ctx, s, T, c, y, SH, f, I) {
+  if (I.payIN && IN_INDIA) I = { ...I, right: ['pay', ...(I.right || [])] };
   const G = !!I.glass, text = f.input || '', bar = !!I.toolbar;
   const cy = bar ? y + 28 : y + T.inputH / 2;
   ctx.fillStyle = G ? chatBgAt(s, T, c, 1) : c.input; ctx.fillRect(0, y, W, SH - y);
