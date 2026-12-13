@@ -76,12 +76,45 @@ Object.assign(THEMES, {
   grindr: mkTheme('messenger', { ph: 'Say something…', light: { ...DARKS('#0A0A0A', '#000000', '#2A2A2A', '#1E1E1E'), accent: '#FFCB00', icon: '#FFFFFF', out: '#FFCB00', outText: '#000000', metaOut: '#4A3B00', send: '#FFCB00' }, dark: { accent: '#FFCB00', out: '#FFCB00', outText: '#000000' } }),
   wechat: mkTheme('messenger', { ph: '', radius: 6, maxW: 0.7, light: { bg: '#EDEDED', header: '#EDEDED', headerText: '#000000', icon: '#000000', accent: '#07C160', out: '#95EC69', outText: '#000000', metaOut: '#5B7F4A', in: '#FFFFFF', inText: '#000000', line: '#D6D6D6', input: '#F7F7F7', field: '#FFFFFF', send: '#07C160' }, dark: { bg: '#111111', header: '#191919', out: '#3EB575', outText: '#000000', in: '#2C2C2C', accent: '#07C160' } }),
   slack: mkTheme('discord', { ph: 'Message', light: { accent: '#1164A3', headerText: '#1D1C1D', inText: '#1D1C1D', field: '#FFFFFF', reactBg: '#E8F5FA' }, dark: { accent: '#1D9BD1', bg: '#1A1D21', header: '#1A1D21', input: '#1A1D21', field: '#222529' } }),
-  teams: mkTheme('discord', { ph: 'Type a message', light: { accent: '#5B5FC7', bg: '#F5F5F5', header: '#FFFFFF', field: '#FFFFFF', reactBg: '#E8EBFA' }, dark: { accent: '#7F85F5', bg: '#1F1F1F', header: '#292929', input: '#1F1F1F', field: '#292929' } }),
+  teams: mkTheme('messenger', { ph: 'Type a message', radius: 8, light: { accent: '#5B5FC7', send: '#5B5FC7', icon: '#424242', bg: '#F5F5F5', header: '#FFFFFF', input: '#FFFFFF', field: '#FFFFFF', fieldStroke: '#E0E0E0', out: '#E8EBFA', outText: '#242424', metaOut: '#616161', in: '#FFFFFF', inText: '#242424', reactBg: '#E8EBFA' }, dark: { accent: '#7F85F5', send: '#7F85F5', icon: '#D6D6D6', bg: '#1F1F1F', header: '#292929', input: '#1F1F1F', field: '#292929', out: '#2F2F4A', outText: '#FFFFFF', metaOut: '#ADADAD', in: '#292929', inText: '#FFFFFF' } }),
   bluesky: mkTheme('instagram', { ph: 'Write a message', outGrad: null, light: { accent: '#1083FE', out: '#1083FE', in: '#F1F3F5', send: '#1083FE' }, dark: { accent: '#1083FE', out: '#1083FE', in: '#1E2936', bg: '#161E27', header: '#161E27', input: '#161E27' } }),
   viber: mkTheme('messenger', { ph: 'Type a message…', light: { accent: '#7360F2', out: '#7360F2', in: '#F1F0F7', icon: '#7360F2', send: '#7360F2' }, dark: { accent: '#7360F2', out: '#7360F2', in: '#2B2A33' } }),
   hinge: mkTheme('instagram', { ph: 'Send a message', outGrad: null, light: { accent: '#3D2C4F', icon: '#000000', out: '#3D2C4F', in: '#F1EEEA', send: '#3D2C4F' }, dark: { accent: '#B89BD6', out: '#5C4378', in: '#2A2730' } }),
   androidold: mkTheme('messenger', { ph: 'Type message', radius: 4, light: { bg: '#F2F2F2', header: '#33B5E5', headerText: '#FFFFFF', sub: '#E3F6FD', icon: '#FFFFFF', accent: '#33B5E5', out: '#33B5E5', in: '#FFFFFF', line: '#2A9CC6', send: '#33B5E5' }, dark: { bg: '#111111', header: '#0099CC', out: '#0099CC', in: '#2B2B2B', accent: '#33B5E5' } }),
 });
+/* current app layouts: header (hdr) and typing bar (inp); hdrA/inpA are the Android versions */
+const SPEC = {
+  whatsapp: { radius: 12, hdr: { glass: 1, av: 38, right: ['video', 'phone'] }, inp: { glass: 1, left: ['plus'], ph: '', inside: ['sticker'], right: ['camera', 'mic'], plane: 1 },
+    hdrA: { back: 'arrow', av: 38, right: ['video', 'phone', 'dotsV'] }, inpA: { ph: 'Message', insideL: ['smile'], inside: ['clip', 'camera'], right: ['micA'], plane: 1, fh: 46, line: false } },
+  imessage: { hdr: { glass: 1, center: 'stack', av: 52, right: ['video'] }, inp: { glass: 1, left: ['plus'], ph: 'iMessage', inside: ['mic'], send: 'in' } },
+  telegram: { hdr: { glass: 1, center: 'capsule', avRight: 42 }, inp: { glass: 1, left: ['clip'], ph: 'Message', inside: ['sticker'], right: ['mic'] },
+    hdrA: { back: 'arrow', av: 40, right: ['dotsV'], bar: ['#517DA2', '#212D3B'], fg: '#FFFFFF', noLine: 1 }, inpA: { field: false, ph: 'Message', insideL: ['smile'], inside: ['clip'], right: ['mic'], send: 'plane' } },
+  xdm: { headerH: 92, hdr: { glass: 1, center: 'stack', av: 46, right: ['video'] }, inp: { glass: 1, left: ['plus'], ph: 'Message', inside: ['mic'], send: 'in' } },
+  instagram: { hdr: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 } },
+  tiktokdm: { hdr: { back: 'arrow', av: 36, dot: 1, nameF: `700 16px ${FONT}`, right: ['flag', 'dots'] }, inp: { ph: 'Send a message…', inside: ['at', 'smile', 'image'], plane: 1, fh: 42 } },
+  messenger: { hdr: { back: 'arrow', backC: 'accent', ic: 'accent', av: 36, dot: 1, right: ['phone', 'video'], noLine: 1 }, inp: { ic: 'accent', inIc: 'accent', left: ['plus', 'camera', 'image', 'mic'], ph: 'Message', inside: ['smile'], right: ['thumb'], send: 'plane', line: false } },
+  snapchat: { snap: 1, hdr: { back: 'chev', av: 34, nameF: `700 16px ${FONT}`, right: ['phone', 'video'] }, inp: { left: ['cameraF'], ph: 'Send a chat', inside: ['mic'], right: ['smile', 'sticker'], send: 'plane', fh: 40, line: false } },
+  discord: { hdr: { back: 'arrow', av: 28, dot: 1, chev: 1, nameF: `700 16px ${FONT}`, right: ['phone', 'video'] }, inp: { left: ['plusF', 'appsF', 'giftF'], ph: 'Message @{name}', inside: ['smile'], right: ['micF'], plane: 1, fh: 40, line: false } },
+  threadsdm: { hdr: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['info'], noLine: 1 } },
+  redditchat: { hdr: { back: 'arrow', av: 32, right: ['dots'] }, inp: { left: ['image'], ph: 'Message', send: 'plane', fh: 40 } },
+  linkedin: { inputH: 100, hdr: { back: 'arrow', av: 34, dot: 1, right: ['video', 'dots'] }, inp: { toolbar: ['image', 'clip', 'gif', 'smile'], ph: 'Write a message…', fr: 8, fh: 40, send: 'pill', label: 'Send' } },
+  gmessages: { hdr: { back: 'arrow', av: 36, right: ['video', 'dotsV'], noLine: 1 }, inp: { left: ['plusF'], ph: 'RCS message', inside: ['smile', 'image'], right: ['micF'], plane: 1, fh: 44, line: false } },
+  signal: { hdr: { back: 'arrow', av: 36, right: ['video', 'phone'] }, inp: { left: ['plus'], ph: 'Signal message', inside: ['sticker'], right: ['camera', 'mic'], plane: 1 } },
+  metabiz: { inputH: 100, hdr: { back: 'arrow', av: 36, right: ['dots'] }, inp: { toolbar: ['image', 'smile', 'clip', 'gif'], ph: 'Reply in Messenger…', fr: 10, fh: 40, stroke: 1, send: 'pill', label: 'Send' } },
+  line: { hdr: { back: 'chev', nameF: `700 17px ${FONT}`, right: ['search', 'phone', 'menu'] }, inp: { left: ['plus', 'camera', 'image'], ph: 'Aa', inside: ['smile'], right: ['mic'], send: 'plane' } },
+  kakaotalk: { hdr: { back: 'chev', nameF: `600 17px ${FONT}`, right: ['search', 'menu'], noLine: 1 }, inp: { left: ['plus'], ph: '', inside: ['smile'], right: ['hash'], send: 'rect', label: 'Send', fr: 18 } },
+  tinder: { headerH: 68, hdr: { back: 'arrow', center: 'stack', av: 36, right: ['shield', 'video'], backC: 'accent' }, inp: { left: ['gif'], ph: 'Type a message', send: 'text', label: 'SEND', sendAlways: 1, fh: 40 } },
+  bumble: { hdr: { back: 'arrow', av: 36, right: ['video', 'dots'] }, inp: { left: ['plus'], ph: 'Aa', inside: ['gif'], right: ['mic'] } },
+  grindr: { hdr: { back: 'arrow', av: 36, right: ['phone', 'dotsV'] }, inp: { left: ['camera'], ph: 'Say something…', right: ['image'], plane: 1 } },
+  wechat: { hdr: { back: 'chev', center: 'name', sub: false, nameF: `600 17px ${FONT}`, right: ['dots'] }, inp: { left: ['voiceO'], ph: '', fr: 6, fh: 40, right: ['smileO', 'plusO'], send: 'rect', label: 'Send' } },
+  slack: { inputH: 100, hdr: { back: 'arrow', av: 30, nameF: `700 16px ${FONT}`, right: ['huddle'] }, inp: { toolbar: ['plus', 'aa', 'smile', 'at', 'image', 'mic'], ph: 'Message {name}', fr: 10, fh: 40, stroke: 1, send: 'plane' } },
+  teams: { hdr: { back: 'arrow', av: 34, dot: 1, right: ['video', 'phone'] }, inp: { left: ['plus'], ph: 'Type a message', inside: ['smile'], right: ['mic'], send: 'plane', fr: 8, stroke: 1 } },
+  bluesky: { headerH: 66, hdr: { back: 'arrow', center: 'stack', av: 32, right: ['dots'] }, inp: { left: ['smile'], ph: 'Write a message', sendAlways: 1, fh: 42 } },
+  viber: { hdr: { back: 'arrow', av: 36, ic: 'accent', right: ['phone', 'video'] }, inp: { left: ['plus'], ph: 'Type a message…', inside: ['smile'], right: ['micA'], plane: 1 } },
+  hinge: { hdr: { back: 'arrow', center: 'name', right: ['dots'] }, inp: { ph: 'Send a message', send: 'text', label: 'Send', sendAlways: 1, fh: 42 } },
+};
+for (const [k, v] of Object.entries(SPEC)) if (THEMES[k]) Object.assign(THEMES[k], v);
+Object.assign(THEMES.discord.dark, { bg: '#1A1A1E', header: '#1A1A1E', input: '#1A1A1E', field: '#26262C', line: '#2A2A30' });
 const TH = (st) => THEMES[st.platform] || THEMES.whatsapp;
 const PB = (s) => THEMES[s.platform]?.base || s.platform;
 const PAL = (st) => {
@@ -561,7 +594,7 @@ function bubbleLayout(s, msgs, T) {
 }
 function flatLayout(s, msgs) {
   const items = []; let y = 6;
-  const tx = 72, maxT = W - tx - 14;
+  const tx = TH(s).snap ? 20 : 72, maxT = W - tx - 14;
   msgs.forEach((m, i) => {
     const prev = msgs[i - 1];
     const it = { m, mine: m.from === 'me' };
@@ -629,7 +662,7 @@ function drawChat(ctx, s, f = {}) {
       if (fx === 'loud' && f.appear < 1) { const sc = 1 + 0.25 * Math.sin(f.appear * Math.PI); ctx.translate(W / 2, it.y || 0); ctx.scale(sc, sc); ctx.translate(-W / 2, -(it.by || 0)); }
       if (fx === 'gentle' && f.appear < 1) ctx.globalAlpha = 0.3 + 0.7 * f.appear;
     } else if (idx === L.items.length - 1 && f.appear != null && f.appear < 1) { const p = ease(f.appear); ctx.globalAlpha = p; ctx.translate(0, (1 - p) * 16); }
-    if (T.flat) drawFlatItem(ctx, s, it, c); else drawItem(ctx, s, it, T, c, grad);
+    if (T.flat) (T.snap ? drawSnapItem : drawFlatItem)(ctx, s, it, c); else drawItem(ctx, s, it, T, c, grad);
     ctx.restore();
   });
   if (tb) drawTypingBubble(ctx, s, T, c, L.total + 2, f.t);
@@ -898,10 +931,158 @@ function statusBarAndroid(ctx, s, color) {
     ctx.globalAlpha = 1; ctx.beginPath(); ctx.moveTo(x - 1, y + 7); ctx.arc(x - 1, y + 7, 13 * Math.min(1, 0.35 + N.bars * 0.17), -Math.PI * 0.75, -Math.PI * 0.25); ctx.closePath(); ctx.fill(); ctx.restore();
   }
 }
+/* per-app chrome: each app describes its own header and typing bar (current app layouts) */
+const pickSpec = (s, a, andr) => s.os === 'android' ? (andr || (a && !a.glass ? a : null)) : (a || null);
+const chatBgAt = (s, T, c, end) => (T.bgGrad && !s.dark ? T.bgGrad[end ? 1 : 0] : c.bg);
+function glass(ctx, s, x, y, w, h, r) {
+  ctx.save(); ctx.shadowColor = s.dark ? 'rgba(0,0,0,.5)' : 'rgba(0,0,0,.13)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 3;
+  ctx.fillStyle = s.dark ? 'rgba(46,46,50,.82)' : 'rgba(255,255,255,.86)'; rr(ctx, x, y, w, h, r); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = s.dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,1)'; ctx.lineWidth = 1; rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, Math.max(0, r - 0.5)); ctx.stroke();
+}
+const GL = {
+  arrowL(ctx, x, y, c) { stroke(ctx, [[x + 9, y], [x - 8, y]], c, 2.2); stroke(ctx, [[x - 1, y - 7], [x - 8, y], [x - 1, y + 7]], c, 2.2); },
+  search(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x - 2, y - 2, 7, 0, 7); ctx.stroke(); stroke(ctx, [[x + 3, y + 3], [x + 8, y + 8]], c, 2.2); },
+  menu(ctx, x, y, c) { [-6, 0, 6].forEach((d) => stroke(ctx, [[x - 9, y + d], [x + 9, y + d]], c, 2)); },
+  dotsV(ctx, x, y, c) { ctx.fillStyle = c; [-6, 0, 6].forEach((d) => { ctx.beginPath(); ctx.arc(x, y + d, 2, 0, 7); ctx.fill(); }); },
+  info(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.stroke(); stroke(ctx, [[x, y - 1], [x, y + 5]], c, 2); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y - 5, 1.4, 0, 7); ctx.fill(); },
+  shield(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x, y - 10); ctx.lineTo(x + 8, y - 7); ctx.lineTo(x + 8, y); ctx.quadraticCurveTo(x + 7, y + 7, x, y + 10); ctx.quadraticCurveTo(x - 7, y + 7, x - 8, y); ctx.lineTo(x - 8, y - 7); ctx.closePath(); ctx.stroke(); },
+  sticker(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - 9, y - 6); ctx.quadraticCurveTo(x - 9, y - 9, x - 6, y - 9); ctx.lineTo(x + 6, y - 9); ctx.quadraticCurveTo(x + 9, y - 9, x + 9, y - 6); ctx.lineTo(x + 9, y + 1); ctx.lineTo(x + 1, y + 9); ctx.lineTo(x - 6, y + 9); ctx.quadraticCurveTo(x - 9, y + 9, x - 9, y + 6); ctx.closePath(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 9, y + 1); ctx.lineTo(x + 4, y + 1); ctx.quadraticCurveTo(x + 1, y + 1, x + 1, y + 4); ctx.lineTo(x + 1, y + 9); ctx.stroke(); },
+  gif(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; rr(ctx, x - 12, y - 8, 24, 16, 4); ctx.stroke(); txt(ctx, 'GIF', x, y + 0.5, `800 8.5px ${FONT}`, c, 'center'); },
+  hash(ctx, x, y, c) { txt(ctx, '#', x, y + 1, `500 21px ${FONT}`, c, 'center'); },
+  at(ctx, x, y, c) { txt(ctx, '@', x, y + 1, `500 19px ${FONT}`, c, 'center'); },
+  aa(ctx, x, y, c) { txt(ctx, 'Aa', x, y + 1, `600 15px ${FONT}`, c, 'center'); },
+  gift(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; rr(ctx, x - 8, y - 3, 16, 11, 2); ctx.stroke(); rr(ctx, x - 9, y - 7, 18, 4, 1.5); ctx.stroke(); stroke(ctx, [[x, y - 7], [x, y + 8]], c, 1.8); },
+  apps(ctx, x, y, c) { ctx.fillStyle = c; [[-5, -5], [3, -5], [-5, 3], [3, 3]].forEach(([a, b]) => { rr(ctx, x + a - 1, y + b - 1, 6, 6, 2); ctx.fill(); }); },
+  flag(ctx, x, y, c) { stroke(ctx, [[x - 7, y + 10], [x - 7, y - 9]], c, 2); ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(x - 7, y - 9); ctx.lineTo(x + 8, y - 9); ctx.lineTo(x + 4, y - 4); ctx.lineTo(x + 8, y + 1); ctx.lineTo(x - 7, y + 1); ctx.stroke(); },
+  thumb(ctx, x, y) { txt(ctx, '👍', x, y + 1, `22px ${FONT}`, '#000', 'center'); },
+  huddle(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y + 1, 8, Math.PI, 0); ctx.stroke(); ctx.fillStyle = c; rr(ctx, x - 10, y + 1, 5, 8, 2); ctx.fill(); rr(ctx, x + 5, y + 1, 5, 8, 2); ctx.fill(); },
+  voice(ctx, x, y, c) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; [3, 7].forEach((r) => { ctx.beginPath(); ctx.arc(x - 4, y, r, -0.9, 0.9); ctx.stroke(); }); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x - 4, y, 1.4, 0, 7); ctx.fill(); },
+};
+function icon(ctx, s, c, name, x, y, col) {
+  let mode = '', n = name; const last = name.slice(-1);
+  if (/[FAO]/.test(last) && name.length > 1 && name !== 'aa') { mode = last; n = name.slice(0, -1); }
+  if (mode === 'F') { ctx.fillStyle = c.field; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.fill(); }
+  if (mode === 'A') { ctx.fillStyle = c.send || c.accent; ctx.beginPath(); ctx.arc(x, y, 19, 0, 7); ctx.fill(); col = '#FFFFFF'; }
+  if (mode === 'O') { ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.stroke(); }
+  const sc = mode === 'O' ? 0.72 : 1;
+  if (sc !== 1) { ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y); }
+  if (n === 'plus') IC.plus(ctx, x, y, col, 8);
+  else if (n === 'back') IC.back(ctx, x - 3, y, col);
+  else if (n === 'video') IC.video(ctx, x - 10, y, col);
+  else if (n === 'phone') IC.phone(ctx, x - 9, y, col);
+  else if (n === 'send') IC.send(ctx, x, y, col);
+  else if (IC[n] && ['camera', 'mic', 'smile', 'image', 'clip', 'dots'].includes(n)) IC[n](ctx, x, y, col);
+  else if (GL[n]) GL[n](ctx, x, y, col);
+  if (sc !== 1) ctx.restore();
+}
+function hdrSpec(ctx, s, T, c, H, hp, sub, hy, left, f) {
+  const G = !!H.glass, ink = G ? c.headerText : c[H.ic || 'icon'], bk = G ? c.headerText : c[H.backC || H.ic || 'icon'];
+  const unN = parseInt(s.unread, 10), un = unN > 0 ? (unN > 99 ? '99+' : String(unN)) : '';
+  const stack = H.center === 'stack', rowY = G && stack ? SB + 28 : hy;
+  let x = G ? 10 : 10;
+  if (H.back !== 'none') {
+    if (G) { const uf = `600 15px ${FONT}`, bw = 44 + (un ? measure(uf, un) + 4 : 0); glass(ctx, s, x, rowY - 22, bw, 44, 22); IC.back(ctx, x + 15, rowY, bk); if (un) txt(ctx, un, x + 30, rowY, uf, bk); hitAdd(ctx, 'unread', '', x, rowY - 22, bw, 44); x += bw + 8; }
+    else { if (H.back === 'arrow') GL.arrowL(ctx, x + 12, rowY, bk); else IC.back(ctx, x + 4, rowY, bk); x += 30; if (H.backText) { txt(ctx, H.backText, x - 6, rowY, `17px ${FONT}`, bk); x += measure(`17px ${FONT}`, H.backText) + 4; } }
+  }
+  let rx = W - 10; const R = H.right || [];
+  if (H.avRight) { avatar(ctx, hp, W - 10 - H.avRight, rowY - H.avRight / 2, H.avRight); rx -= H.avRight + 8; }
+  else if (G && R.length) {
+    if (stack) { for (let i = R.length - 1; i >= 0; i--) { glass(ctx, s, rx - 44, rowY - 22, 44, 44, 22); icon(ctx, s, c, R[i], rx - 22, rowY, ink); rx -= 52; } }
+    else { const gw = R.length * 42 + 6; glass(ctx, s, rx - gw, rowY - 22, gw, 44, 22); R.forEach((n, i) => icon(ctx, s, c, n, rx - gw + 24 + i * 42, rowY, ink)); rx -= gw + 8; }
+  } else for (let i = R.length - 1; i >= 0; i--) { icon(ctx, s, c, R[i], rx - 14, rowY, ink); rx -= 40; }
+  const nf = H.nameF || `600 16px ${FONT}`;
+  if (stack) {
+    const av = H.av || 40; avatar(ctx, hp, W / 2 - av / 2, SB + (G ? 2 : 3), av);
+    const sf = `${G ? 600 : 600} 13px ${FONT}`, nm = fit(sf, s.title, 200), nw = measure(sf, nm), ny = SB + av + (G ? 18 : 13);
+    if (G) { glass(ctx, s, W / 2 - nw / 2 - 14, ny - 13, nw + 34, 26, 13); stroke(ctx, [[W / 2 + nw / 2 + 5, ny - 3.5], [W / 2 + nw / 2 + 8.5, ny], [W / 2 + nw / 2 + 5, ny + 3.5]], c.sub, 1.6); }
+    txt(ctx, nm, W / 2 - (G ? 3 : 0), ny, sf, c.headerText, 'center');
+    if (s.verified) IC.badge(ctx, W / 2 + nw / 2 + (G ? 18 : 10), ny, 6, '#1D9BF0');
+  } else if (H.center === 'capsule') {
+    const nm = fit(nf, s.title, 190), sw = sub ? measure(`12.5px ${FONT}`, fit(`12.5px ${FONT}`, sub, 190)) : 0, cw = Math.min(rx - x - 8, Math.max(measure(nf, nm), sw) + 40);
+    if (G) glass(ctx, s, W / 2 - cw / 2, hy - 22, cw, 44, 22);
+    txt(ctx, nm, W / 2, sub ? hy - 8 : hy, nf, c.headerText, 'center');
+    if (sub) txt(ctx, fit(`12.5px ${FONT}`, sub, 190), W / 2, hy + 10, `12.5px ${FONT}`, f.typing && T.typing === 'header' ? c.accent : c.sub, 'center');
+  } else if (H.center === 'name') {
+    const mw = Math.min(W - 2 * Math.max(x, W - rx) - 8, 240);
+    txt(ctx, fit(nf, s.title, mw), W / 2, sub && H.sub !== false ? hy - 8 : hy, nf, c.headerText, 'center');
+    if (sub && H.sub !== false) txt(ctx, fit(`12px ${FONT}`, sub, mw), W / 2, hy + 10, `12px ${FONT}`, c.sub, 'center');
+  } else {
+    if (H.av) {
+      avatar(ctx, hp, x + 2, hy - H.av / 2, H.av);
+      if (H.dot && /active|online/i.test(sub || '')) { ctx.fillStyle = '#31A24C'; ctx.strokeStyle = G ? c.bg : c.header; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x + 2 + H.av - 4, hy + H.av / 2 - 4, 5.5, 0, 7); ctx.fill(); ctx.stroke(); }
+      x += H.av + 12;
+    }
+    left(x, rx - x - (H.chev ? 24 : 6), nf);
+    if (H.chev) { const nw = measure(nf, fit(nf, s.title, rx - x - 30)); stroke(ctx, [[x + nw + 7, (sub ? hy - 8 : hy) - 4], [x + nw + 11, sub ? hy - 8 : hy], [x + nw + 7, (sub ? hy - 8 : hy) + 4]], c.sub, 1.8); }
+  }
+}
+function drawInputSpec(ctx, s, T, c, y, SH, f, I) {
+  const G = !!I.glass, text = f.input || '', bar = !!I.toolbar;
+  const cy = bar ? y + 28 : y + T.inputH / 2;
+  ctx.fillStyle = G ? chatBgAt(s, T, c, 1) : c.input; ctx.fillRect(0, y, W, SH - y);
+  if (!G && I.line !== false) { ctx.fillStyle = c.line; ctx.fillRect(0, y, W, 0.5); }
+  const fh = I.fh || (G ? 42 : 38), fr = I.fr ?? fh / 2, ink = c[I.ic || 'icon'], accent = c.send || c.accent;
+  let lx = 10;
+  (I.left || []).forEach((n) => { if (G) { glass(ctx, s, lx, cy - 21, 42, 42, 21); icon(ctx, s, c, n, lx + 21, cy, c.headerText); lx += 48; } else { icon(ctx, s, c, n, lx + 16, cy, ink); lx += /[FA]$/.test(n) ? 42 : 34; } });
+  if (!(I.left || []).length) lx = 12; else if (!G) lx += 4;
+  let rx = W - 10;
+  const sendNow = !bar && I.send !== 'in' && (text || I.sendAlways);
+  const label = I.label || 'Send';
+  if (sendNow) {
+    const on = !!text, col = on ? accent : c.placeholder;
+    if (I.send === 'text') { const lf = `700 15px ${FONT}`; txt(ctx, label, rx - 4, cy, lf, col, 'right'); rx -= measure(lf, label) + 16; }
+    else if (I.send === 'rect') { const lf = `600 14px ${FONT}`, bw = measure(lf, label) + 24; ctx.fillStyle = accent; rr(ctx, rx - bw, cy - 17, bw, 34, 6); ctx.fill(); txt(ctx, label, rx - bw / 2, cy, lf, c.sendText || (accent === '#FEE500' ? '#191919' : '#FFFFFF'), 'center'); rx -= bw + 8; }
+    else if (I.send === 'plane') { IC.send(ctx, rx - 16, cy, col); rx -= 38; }
+    else { const r = G ? 21 : 19; ctx.fillStyle = on ? accent : c.field; ctx.beginPath(); ctx.arc(rx - r, cy, r, 0, 7); ctx.fill(); const ac = on ? '#FFFFFF' : c.placeholder; if (I.plane) IC.send(ctx, rx - r + 1, cy + 1, ac); else { stroke(ctx, [[rx - r, cy + 7], [rx - r, cy - 7]], ac, 2.4); stroke(ctx, [[rx - r - 6, cy - 1], [rx - r, cy - 7], [rx - r + 6, cy - 1]], ac, 2.4); } rx -= 2 * r + 8; }
+  } else if (!bar) for (const n of [...(I.right || [])].reverse()) {
+    if (G) { glass(ctx, s, rx - 42, cy - 21, 42, 42, 21); icon(ctx, s, c, n, rx - 21, cy, c.headerText); rx -= 48; }
+    else { const w = /[FA]$/.test(n) ? 42 : 34; icon(ctx, s, c, n, rx - w / 2, cy, ink); rx -= w + 2; }
+  }
+  const fx = lx, fw = rx - fx - (G ? 0 : 2);
+  if (G) glass(ctx, s, fx, cy - fh / 2, fw, fh, fr);
+  else if (I.field !== false) { ctx.fillStyle = c.field; rr(ctx, fx, cy - fh / 2, fw, fh, fr); ctx.fill(); if (I.stroke || c.fieldStroke) { ctx.strokeStyle = c.fieldStroke || c.line; ctx.lineWidth = 1; ctx.stroke(); } }
+  let ix = fx + fw - 18;
+  if (I.send === 'in' && text) { ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(fx + fw - 19, cy, 14, 0, 7); ctx.fill(); stroke(ctx, [[fx + fw - 19, cy + 7], [fx + fw - 19, cy - 7]], '#fff', 2.4); stroke(ctx, [[fx + fw - 25, cy - 1], [fx + fw - 19, cy - 7], [fx + fw - 13, cy - 1]], '#fff', 2.4); ix -= 34; }
+  else if (!text || I.keepInside) for (const n of [...(I.inside || [])].reverse()) { icon(ctx, s, c, n, ix, cy, G ? c.sub : c[I.inIc || 'placeholder']); ix -= 30; }
+  let tx = fx + 14;
+  (I.insideL || []).forEach((n) => { icon(ctx, s, c, n, tx + 8, cy, c[I.inIc || 'placeholder']); tx += 30; });
+  ctx.save(); rr(ctx, fx, cy - fh / 2, fw, fh, fr); ctx.clip();
+  const avail = ix + 8 - tx;
+  const ph = (I.ph ?? T.ph ?? '').replace('{name}', s.title);
+  if (text) {
+    let shown = text; while (measure(`16px ${FONT}`, shown) > avail && shown.length > 1) shown = shown.slice(1);
+    txt(ctx, shown, tx, cy, `16px ${FONT}`, c.inText || c.headerText);
+    const cw = measure(`16px ${FONT}`, shown);
+    if (Math.floor((f.t || 0) / 450) % 2 === 0) { ctx.fillStyle = c.accent; ctx.fillRect(tx + cw + 1, cy - 9, 2, 18); }
+  } else if (ph) txt(ctx, fit(`16px ${FONT}`, ph, avail), tx, cy, `16px ${FONT}`, c.placeholder);
+  ctx.restore();
+  if (bar) {
+    const ty = y + 70; let bx = 22;
+    I.toolbar.forEach((n) => { icon(ctx, s, c, n, bx, ty, c.sub); bx += 40; });
+    const on = !!text;
+    if (I.send === 'pill') { const lf = `600 14px ${FONT}`, bw = measure(lf, label) + 26; ctx.fillStyle = on ? accent : c.field; rr(ctx, W - 12 - bw, ty - 15, bw, 30, 15); ctx.fill(); txt(ctx, label, W - 12 - bw / 2, ty, lf, on ? '#FFFFFF' : c.placeholder, 'center'); }
+    else { if (on) { ctx.fillStyle = accent; rr(ctx, W - 50, ty - 15, 38, 30, 8); ctx.fill(); } IC.send(ctx, W - 31, ty + 1, on ? '#FFFFFF' : c.placeholder); }
+  }
+  ctx.fillStyle = c.headerText; ctx.globalAlpha = s.os === 'android' ? 0.6 : 0.9;
+  if (s.os === 'android') rr(ctx, W / 2 - 54, SH - 11, 108, 4, 2); else rr(ctx, W / 2 - 67, SH - 13, 134, 5, 3);
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+function drawSnapItem(ctx, s, it, c) {
+  if (it.date) { drawFlatItem(ctx, s, it, c); return; }
+  const m = it.m, col = it.mine ? '#F23C57' : (s.group ? (person(s, m).color || '#0FADFF') : '#0FADFF');
+  ctx.save(); ctx.translate(-52, 0);
+  const bot = it.reactY != null ? it.reactY - 4 : it.by + (it.lines ? it.lines.length * 20 : it.imgH ? it.imgH + 4 + (it.capLines ? it.capLines.length * 20 : 0) : 56);
+  ctx.fillStyle = col; ctx.fillRect(62, it.by - 1, 2, bot - it.by + 2);
+  drawFlatItem(ctx, s, { ...it, first: false }, c);
+  if (it.first) txt(ctx, it.mine ? 'ME' : String(person(s, m).name || s.title).toUpperCase(), 62, it.headY + 11, `700 12.5px ${FONT}`, col);
+  ctx.restore();
+}
 function drawHeader(ctx, s, T, c, f) {
+  const Hs = pickSpec(s, T.hdr, T.hdrA);
+  if (Hs?.bar) { const b = Hs.bar[s.dark ? 1 : 0]; if (b) c = { ...c, header: b, headerText: Hs.fg || '#FFFFFF', sub: Hs.fgSub || 'rgba(255,255,255,.78)', icon: Hs.fg || '#FFFFFF', accent: Hs.fg || '#FFFFFF' }; }
   const top = SB + T.headerH;
-  ctx.fillStyle = c.header; ctx.fillRect(0, 0, W, top);
-  ctx.fillStyle = c.line; ctx.fillRect(0, top - 0.5, W, 0.5);
+  if (Hs?.glass) { ctx.fillStyle = chatBgAt(s, T, c, 0); ctx.fillRect(0, 0, W, top); }
+  else { ctx.fillStyle = c.header; ctx.fillRect(0, 0, W, top); if (!Hs?.noLine) { ctx.fillStyle = c.line; ctx.fillRect(0, top - 0.5, W, 0.5); } }
   statusBar(ctx, s, c.headerText);
   const hy = SB + T.headerH / 2;
   hitAdd(ctx, 'contact', '', 44, SB, W - 150, T.headerH);
@@ -914,7 +1095,8 @@ function drawHeader(ctx, s, T, c, f) {
     if (s.verified) IC.badge(ctx, x + measure(nf, nm) + 10, ny, 7, PB(s) === 'whatsapp' ? '#25D366' : '#1D9BF0');
     if (sub) txt(ctx, fit(subF, sub, maxW), x, hy + 11, subF, f.typing && T.typing === 'header' ? c.accent : c.sub);
   };
-  switch (PB(s)) {
+  if (Hs) hdrSpec(ctx, s, T, c, Hs, hp, sub, hy, left, f);
+  else switch (PB(s)) {
     case 'whatsapp':
       IC.back(ctx, 12, hy, c.icon); avatar(ctx, hp, 30, hy - 18, 36); left(76, W - 76 - 100);
       IC.video(ctx, W - 92, hy, c.icon); IC.phone(ctx, W - 42, hy, c.icon); break;
@@ -946,7 +1128,7 @@ function drawHeader(ctx, s, T, c, f) {
       IC.phone(ctx, W - 92, hy, c.icon); IC.video(ctx, W - 50, hy, c.icon); break;
   }
   const un = parseInt(s.unread, 10);
-  if (un > 0) {
+  if (un > 0 && !Hs?.glass) {
     const by = PB(s) === 'imessage' ? SB + 28 : hy, t = un > 99 ? '99+' : String(un), bf = `700 11px ${FONT}`, bw = Math.max(18, measure(bf, t) + 10);
     ctx.fillStyle = PB(s) === 'whatsapp' ? '#25D366' : PB(s) === 'imessage' ? c.accent : '#FF3B30'; rr(ctx, 18, by - 21, bw, 18, 9); ctx.fill();
     hitAdd(ctx, 'unread', '', 10, by - 27, bw + 16, 30);
@@ -954,6 +1136,7 @@ function drawHeader(ctx, s, T, c, f) {
   }
 }
 function drawInput(ctx, s, T, c, y, SH, f) {
+  { const Is = pickSpec(s, T.inp, T.inpA); if (Is) { drawInputSpec(ctx, s, T, c, y, SH, f, Is); return; } }
   ctx.fillStyle = c.input; ctx.fillRect(0, y, W, SH - y);
   const cy = y + T.inputH / 2, text = f.input || '';
   let fx, fw, fh = 36, ph = '', fr = 18;
