@@ -3873,12 +3873,13 @@ function qeOpen(hit) {
   if (ui.playing) stopPlay();
   ui.qe = { kind: hit.kind, id: hit.id, snap: JSON.stringify(st), confirm: false };
   LS.set('cs_qe_tip', 1); const tip = root.querySelector('.ap-qetip'); if (tip) tip.hidden = true;
-  qeRender(); mPush(); mScrim(); qePlace();
+  qeRender(); mPush(); mScrim(); qePlace(); requestAnimationFrame(qePlace);
 }
 function qeClose(mode) {
   if (!ui.qe) return;
   if (mode === 'cancel') { const o = JSON.parse(ui.qe.snap); Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, o); }
   ui.qe = null;
+  { const cv = root.querySelector('.st-canvas'); if (cv) cv.style.transform = ''; }
   root.querySelector('.ap-qe').hidden = true; root.querySelector('.ap-qespot').hidden = true;
   renderBody(); schedule(); mScrim();
   if (history.state?.msheet && !mAnyOpen()) { popGuard = true; history.back(); }
@@ -3890,18 +3891,24 @@ function qeHitRect() {
 }
 function qePlace() {
   if (!ui.qe) return;
-  const card = root.querySelector('.ap-qe'), spot = root.querySelector('.ap-qespot'), r = qeHitRect();
-  const vh = window.innerHeight, pad = 12;
-  card.style.top = card.style.bottom = card.style.maxHeight = '';
-  card.classList.remove('up', 'down', 'sheet');
-  if (!r) { spot.hidden = true; card.classList.add('sheet'); return; }
-  Object.assign(spot.style, { left: r.left - 3 + 'px', top: r.top - 3 + 'px', width: r.width + 6 + 'px', height: r.height + 6 + 'px' }); spot.hidden = false;
-  const below = vh - (r.top + r.height) - pad - 10, above = r.top - pad - 10;
-  const need = Math.min(card.scrollHeight, vh * 0.7);
-  const arrowX = Math.min(window.innerWidth - 34, Math.max(22, r.left + r.width / 2 - pad));
-  card.style.setProperty('--ax', arrowX + 'px');
-  if (below >= Math.min(need, 300) || below >= above) { card.classList.add('down'); card.style.top = r.top + r.height + 10 + 'px'; card.style.maxHeight = Math.max(240, below) + 'px'; }
-  else { card.classList.add('up'); card.style.bottom = vh - r.top + 10 + 'px'; card.style.maxHeight = Math.max(240, above) + 'px'; }
+  const card = root.querySelector('.ap-qe'), spot = root.querySelector('.ap-qespot'), cv = root.querySelector('.st-canvas');
+  const vv = window.visualViewport, vh = vv ? vv.height : window.innerHeight;
+  const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+  card.style.bottom = kb + 'px';
+  card.style.maxHeight = Math.round(Math.max(280, Math.min(vh - 84, vh * (kb ? 0.92 : 0.72)))) + 'px';
+  const r = qeHitRect();
+  if (!r) { spot.hidden = true; cv.style.transform = ''; ui.qe.shift = 0; return; }
+  const cur = (() => { const t = getComputedStyle(cv).transform; return t && t !== 'none' ? new DOMMatrix(t).m42 : 0; })();
+  const base = r.top - cur, sheetTop = window.innerHeight - kb - card.offsetHeight;
+  let shift = 0;
+  const want = sheetTop - 16;
+  if (base + r.height > want) shift = want - (base + r.height);
+  if (base + shift < 64) shift = 64 - base;
+  shift = Math.min(0, Math.round(shift));
+  ui.qe.shift = shift;
+  cv.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
+  Object.assign(spot.style, { left: r.left - 4 + 'px', top: base + shift - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
+  spot.hidden = false;
 }
 function qeSeg(field, opts, cur) { return '<div class="ap-seg">' + opts.map(([v, l]) => '<button type="button" data-act="qe-set" data-f="' + field + '" data-v="' + esc(v) + '" class="' + (String(cur) === String(v) ? 'on' : '') + '">' + l + '</button>').join('') + '</div>'; }
 function qeField(label, inner) { return '<label class="qe-f"><span>' + label + '</span>' + inner + '</label>'; }
@@ -3939,21 +3946,25 @@ function qeRender() {
     title = 'Edit ' + kindName; del = 'Delete ' + kindName; icon = m.type === 'image' ? ICONS.image : ICONS.chat;
     const opts = st.group ? [...st.people.map((p) => [p.id, p.name]), ['me', st.meName || 'You']] : [['them', st.title || 'Them'], ['me', st.meName || 'You']];
     const cur = m.from === 'me' ? 'me' : st.group ? m.pid : 'them';
-    body = '<div class="qe-f"><span>From</span>' + qeSeg('from', opts, cur) + '</div>';
-    if (m.type === 'text' || m.type === 'image' || (m.type === 'sticker' && !m.img)) body += qeField(m.type === 'image' ? 'Caption' : m.type === 'sticker' ? 'Sticker emoji' : 'Message', '<textarea data-qe="text" rows="' + (m.type === 'text' ? 3 : 2) + '">' + esc(m.text || '') + '</textarea>');
+    body = '';
+    if (m.type === 'text' || m.type === 'image' || (m.type === 'sticker' && !m.img)) body += qeField(m.type === 'image' ? 'Caption' : m.type === 'sticker' ? 'Sticker emoji' : 'Message', '<textarea data-qe="text" rows="2" placeholder="' + (m.type === 'image' ? 'Add a caption…' : 'Type a message…') + '" enterkeyhint="done">' + esc(m.text || '') + '</textarea>');
+    body += '<div class="qe-f"><span>Sent by</span>' + qeSeg('from', opts, cur) + '</div>';
     if (m.type === 'image') body += '<div class="qe-row">' + (m.img ? '<span class="qe-thumb"><img src="' + m.img + '" alt=""></span>' : '') + '<label class="btn btn-sm">' + ICONS.image + ' Replace image<input type="file" accept="image/*" data-qe="img" hidden></label></div>';
     body += '<div class="qe-2">' + qeField('Time', '<input type="text" data-qe="time" value="' + esc(m.time || '') + '" placeholder="9:41">');
     if (m.from === 'me') body += '<div class="qe-f"><span>Status</span>' + qeSeg('status', [['sent', 'Sent'], ['delivered', 'Delivered'], ['read', 'Read']], m.status || 'read') + '</div>';
     body += '</div><div class="qe-f"><span>Reaction</span><div class="qe-reacts"><button type="button" data-act="qe-set" data-f="reaction" data-v="" class="none ' + (!m.reaction ? 'on' : '') + '">None</button>' + QE_REACTS.map((e) => '<button type="button" data-act="qe-set" data-f="reaction" data-v="' + e + '" class="' + (m.reaction === e ? 'on' : '') + '">' + e + '</button>').join('') + '</div></div>';
   }
   const acts = q.kind === 'msg' ? '<button type="button" class="qe-ic" data-act="qe-move" data-d="-1" aria-label="Move up">' + ICONS.up + '</button><button type="button" class="qe-ic flip" data-act="qe-move" data-d="1" aria-label="Move down">' + ICONS.up + '</button><button type="button" class="qe-ic" data-act="qe-dup" aria-label="Duplicate">' + ICONS.copy + '</button>' : '';
-  card.innerHTML = '<span class="qe-arrow" aria-hidden="true"></span><div class="qe-head"><i>' + icon + '</i><b id="apqe-title">' + title + '</b><span class="qe-acts">' + acts + '</span><button type="button" class="qe-ic" data-act="qe-cancel" aria-label="Close">' + ICONS.x + '</button></div>'
-    + '<div class="qe-body">' + body + '</div>'
-    + (more ? '<button type="button" class="qe-more" data-act="qe-more">' + ICONS.sliders + '<span>More options</span>' + ICONS.chev + '</button>' : '')
+  const keep = card.querySelector('.qe-body')?.scrollTop || 0;
+  card.innerHTML = '<div class="qe-head"><span class="qe-grip" aria-hidden="true"></span><i>' + icon + '</i><b id="apqe-title">' + title + '</b><span class="qe-acts">' + acts + '</span><button type="button" class="qe-ic" data-act="qe-cancel" aria-label="Close">' + ICONS.x + '</button></div>'
+    + '<div class="qe-body">' + body + (more ? '<button type="button" class="qe-more" data-act="qe-more">' + ICONS.sliders + '<span>More options</span>' + ICONS.chev + '</button>' : '') + '</div>'
     + (q.confirm ? '<div class="qe-confirm"><b>' + del + '?</b><span>This can’t be undone.</span><div><button type="button" class="btn" data-act="qe-keep">Keep it</button><button type="button" class="btn qe-danger" data-act="qe-delok">' + ICONS.trash + ' Delete</button></div></div>'
-      : '<div class="qe-foot">' + (del ? '<button type="button" class="qe-del" data-act="qe-del">' + ICONS.trash + '<span>Delete</span></button>' : '') + '<button type="button" class="btn" data-act="qe-cancel">Cancel</button><button type="button" class="btn btn-primary" data-act="qe-save">' + ICONS.tick + ' Save</button></div>');
+      : '<div class="qe-foot">' + (del ? '<button type="button" class="qe-del" data-act="qe-del" aria-label="' + del + '">' + ICONS.trash + '</button>' : '') + '<button type="button" class="qe-btn" data-act="qe-cancel">Cancel</button><button type="button" class="qe-btn qe-save" data-act="qe-save">' + ICONS.tick + ' Save</button></div>');
   card.hidden = false;
+  const nb = card.querySelector('.qe-body'); if (nb) nb.scrollTop = keep;
+  card.querySelectorAll('textarea[data-qe]').forEach(qeGrow);
 }
+function qeGrow(t) { t.style.height = 'auto'; t.style.height = Math.min(150, t.scrollHeight + 2) + 'px'; }
 function qeLive() { preview(); requestAnimationFrame(qePlace); }
 function qeInput(el) {
   const f = el.dataset.qe, v = el.value, q = ui.qe; if (!q || !f) return;
@@ -4188,7 +4199,13 @@ if (APP) {
     else if (isPost(st) || !(cv._hits || []).length) { ui.view = 'editor'; appRenderAll(); mSheet('edit'); }
   });
   { const qe = root.querySelector('.ap-qe');
-    qe.addEventListener('input', (e) => { const el = e.target.closest('[data-qe]'); if (el && el.type !== 'file') { e.stopPropagation(); qeInput(el); } });
+    qe.addEventListener('input', (e) => { const el = e.target.closest('[data-qe]'); if (el && el.type !== 'file') { e.stopPropagation(); if (el.tagName === 'TEXTAREA') qeGrow(el); qeInput(el); } });
+    if (window.visualViewport) { const vf = () => { if (ui.qe) qePlace(); }; visualViewport.addEventListener('resize', vf); visualViewport.addEventListener('scroll', vf); }
+    /* drag the sheet down by its header to dismiss */
+    let dy0 = null, dy = 0;
+    qe.addEventListener('touchstart', (e) => { if (!e.target.closest('.qe-head') || e.target.closest('button')) return; dy0 = e.touches[0].clientY; dy = 0; qe.style.transition = 'none'; }, { passive: true });
+    qe.addEventListener('touchmove', (e) => { if (dy0 == null) return; dy = Math.max(0, e.touches[0].clientY - dy0); qe.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
+    qe.addEventListener('touchend', () => { if (dy0 == null) return; dy0 = null; qe.style.transition = ''; qe.style.transform = ''; if (dy > 90) qeClose('cancel'); });
     qe.addEventListener('change', (e) => { const el = e.target.closest('[data-qe]'); if (!el) return; e.stopPropagation(); if (el.type === 'file') qeFile(el); });
     qe.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.tagName === 'INPUT') { e.preventDefault(); qeAction('qe-save'); } }); }
   window.addEventListener('resize', () => { if (ui.qe) qePlace(); });
