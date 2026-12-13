@@ -1246,6 +1246,7 @@ function drawHeader(ctx, s, T, c, f) {
   }
 }
 function drawInput(ctx, s, T, c, y, SH, f) {
+  hitAdd(ctx, 'compose', '', 0, y, W, T.inputH);
   { const Is = pickSpec(s, T.inp, T.inpA); if (Is) { drawInputSpec(ctx, s, T, c, y, SH, f, Is); return; } }
   ctx.fillStyle = c.input; ctx.fillRect(0, y, W, SH - y);
   const cy = y + T.inputH / 2, text = f.input || '';
@@ -4255,12 +4256,13 @@ const qeMsg = () => st.messages.find((m) => m.id === ui.qe?.id);
 function qeOpen(hit) {
   if (ui.playing) stopPlay();
   ui.qe = { kind: hit.kind, id: hit.id, snap: JSON.stringify(st), confirm: false };
+  if (hit.kind === 'compose') Object.assign(ui.qe, { draft: '', side: ui.sendAs === 'me' || !ui.sendAs ? 'me' : ui.sendAs });
   LS.set('cs_qe_tip', 1); const tip = root.querySelector('.ap-qetip'); if (tip) tip.hidden = true;
   qeRender(); mPush(); mScrim(); qePlace(); requestAnimationFrame(qePlace);
 }
 function qeClose(mode) {
   if (!ui.qe) return;
-  if (mode === 'cancel') { const o = JSON.parse(ui.qe.snap); Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, o); }
+  if (mode === 'cancel' && ui.qe.kind !== 'compose') { const o = JSON.parse(ui.qe.snap); Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, o); }
   ui.qe = null;
   { const cv = root.querySelector('.st-canvas'); if (cv) cv.style.transform = ''; }
   root.querySelector('.ap-qe').hidden = true; root.querySelector('.ap-qespot').hidden = true;
@@ -4291,6 +4293,21 @@ function peekDraw(pc, cssW, cssH, hit) {
 function qePlace() {
   if (!ui.qe) return;
   const card = root.querySelector('.ap-qe'), spot = root.querySelector('.ap-qespot'), cv = root.querySelector('.st-canvas');
+  if (!isMobile()) {
+    /* desktop: a popover beside the item, with the item outlined */
+    card.classList.remove('kb'); card.querySelector('.qe-peek')?.remove(); cv.style.transform = ''; ui.qe.shift = 0;
+    const r = qeHitRect(), cr = cv.getBoundingClientRect(), w = 380, M = 16, ih = window.innerHeight;
+    card.style.setProperty('width', w + 'px', 'important');
+    card.style.setProperty('left', clamp(cr.left + cr.width / 2 - w / 2, M, window.innerWidth - w - M) + 'px', 'important');
+    card.style.setProperty('right', 'auto', 'important'); card.style.setProperty('bottom', 'auto', 'important');
+    const below = r ? ih - (r.top + r.height) - M - 12 : ih, above = r ? r.top - M - 12 : 0, up = !!r && above > below;
+    const maxH = Math.max(240, Math.min(560, up ? above : below)); card.style.maxHeight = maxH + 'px';
+    const ch = Math.min(card.offsetHeight, maxH), top = !r ? (ih - ch) / 2 : up ? r.top - 12 - ch : r.top + r.height + 12;
+    card.style.setProperty('top', clamp(top, M, ih - ch - M) + 'px', 'important');
+    if (r) { Object.assign(spot.style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' }); spot.hidden = false; } else spot.hidden = true;
+    return;
+  }
+  ['width', 'left', 'right'].forEach((p) => card.style.removeProperty(p));
   const K = kbState();
   if (K.open) {
     /* keyboard up: pin the card to the visible area and show the bubble live inside it */
@@ -4335,7 +4352,14 @@ function qeField(label, inner) { return '<label class="qe-f"><span>' + label + '
 function qeRender() {
   const q = ui.qe, card = root.querySelector('.ap-qe'); if (!q) return;
   let icon = ICONS.chat, title = 'Edit message', body = '', del = '', more = true;
-  if (q.kind === 'status') {
+  let saveAct = 'qe-save', saveLabel = 'Save';
+  if (q.kind === 'compose') {
+    icon = ICONS.chat; title = 'New message'; more = false; saveAct = 'qe-add'; saveLabel = 'Add message';
+    const opts = st.group ? [...st.people.map((p) => [p.id, p.name]), ['me', st.meName || 'You']] : [['them', st.title || 'Them'], ['me', st.meName || 'You']];
+    body = qeField('Message', '<textarea data-qe="draft" rows="2" placeholder="Type a message…" enterkeyhint="send">' + esc(q.draft || '') + '</textarea>')
+      + '<div class="qe-f"><span>Sent by</span>' + qeSeg('side', opts, q.side === 'me' ? 'me' : st.group ? q.side : 'them') + '</div>'
+      + '<p class="qe-hint">Press Enter to add it. It shows in the typing bar while you write.</p>';
+  } else if (q.kind === 'status') {
     const part = q.id, b = clamp(+st.battery || 0, 0, 100), sig = clamp(st.signal == null ? 100 : +st.signal, 0, 100), bars = sig <= 0 ? 0 : Math.max(1, Math.ceil(sig / 25));
     icon = ICONS[part === 'time' ? 'clock' : 'signal'] || ICONS.clock; title = { time: 'Edit time', signal: 'Edit network', battery: 'Edit battery' }[part] || 'Status bar';
     const secTime = '<div class="qe-sec' + (part === 'time' ? ' on' : '') + '">' + qeField('Time', '<input type="text" data-qe="clock" value="' + esc(st.clock || '9:41') + '" placeholder="9:41" inputmode="text">')
@@ -4379,15 +4403,16 @@ function qeRender() {
   card.innerHTML = '<div class="qe-head"><span class="qe-grip" aria-hidden="true"></span><i>' + icon + '</i><b id="apqe-title">' + title + '</b><span class="qe-acts">' + acts + '</span><button type="button" class="qe-ic" data-act="qe-cancel" aria-label="Close">' + ICONS.x + '</button></div>'
     + '<div class="qe-body">' + body + (more ? '<button type="button" class="qe-more" data-act="qe-more">' + ICONS.sliders + '<span>More options</span>' + ICONS.chev + '</button>' : '') + '</div>'
     + (q.confirm ? '<div class="qe-confirm"><b>' + del + '?</b><span>This can’t be undone.</span><div><button type="button" class="btn" data-act="qe-keep">Keep it</button><button type="button" class="btn qe-danger" data-act="qe-delok">' + ICONS.trash + ' Delete</button></div></div>'
-      : '<div class="qe-foot">' + (del ? '<button type="button" class="qe-del" data-act="qe-del" aria-label="' + del + '">' + ICONS.trash + '</button>' : '') + '<button type="button" class="qe-btn" data-act="qe-cancel">Cancel</button><button type="button" class="qe-btn qe-save" data-act="qe-save">' + ICONS.tick + ' Save</button></div>');
+      : '<div class="qe-foot">' + (del ? '<button type="button" class="qe-del" data-act="qe-del" aria-label="' + del + '">' + ICONS.trash + '</button>' : '') + '<button type="button" class="qe-btn" data-act="qe-cancel">Cancel</button><button type="button" class="qe-btn qe-save" data-act="' + saveAct + '">' + (saveAct === 'qe-add' ? ICONS.send || ICONS.tick : ICONS.tick) + ' ' + saveLabel + '</button></div>');
   card.hidden = false;
   const nb = card.querySelector('.qe-body'); if (nb) nb.scrollTop = keep;
   card.querySelectorAll('textarea[data-qe]').forEach(qeGrow);
 }
 function qeGrow(t) { t.style.height = 'auto'; t.style.height = Math.min(150, t.scrollHeight + 2) + 'px'; }
-function qeLive() { preview(); requestAnimationFrame(qePlace); }
+function qeLive() { preview(ui.qe?.kind === 'compose' ? { input: ui.qe.draft || '' } : {}); requestAnimationFrame(qePlace); }
 function qeInput(el) {
   const f = el.dataset.qe, v = el.value, q = ui.qe; if (!q || !f) return;
+  if (q.kind === 'compose') { q.draft = v; qeLive(); return; }
   if (q.kind === 'status') { st[f] = f === 'battery' ? clamp(+v || 1, 1, 100) : v; if (f === 'battery') { const l = root.querySelector('[data-ui="qebat"]'), bar = root.querySelector('.qe-bat i'); if (l) l.textContent = st.battery + '%'; if (bar) { bar.style.width = st.battery + '%'; bar.classList.toggle('low', st.battery <= 20); } } }
   else if (q.kind === 'contact') st[f] = v;
   else if (q.kind === 'unread') st.unread = clamp(parseInt(v, 10) || 0, 0, 999);
@@ -4405,8 +4430,19 @@ function qeAction(act, b) {
   switch (act) {
     case 'qe-cancel': qeClose('cancel'); return true;
     case 'qe-save': qeClose('save'); toast('Saved'); return true;
+    case 'qe-add': {
+      const text = (q.draft || '').trim();
+      if (!text) { toast('Type a message first'); root.querySelector('.ap-qe [data-qe="draft"]')?.focus(); return true; }
+      const from = q.side === 'me' ? 'me' : 'them', pid = st.group && from === 'them' ? q.side : st.people[0]?.id;
+      const lastT = [...st.messages].reverse().find((m) => m.type !== 'date')?.time || st.clock || '9:41';
+      st.messages.push(mkMsg({ from, pid, type: 'text', text, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read' }));
+      q.draft = ''; qeRender(); qeLive(); renderBody(); schedule(); toast('Message added');
+      requestAnimationFrame(() => root.querySelector('.ap-qe [data-qe="draft"]')?.focus());
+      return true;
+    }
     case 'qe-set': {
       const f = b.dataset.f, v = b.dataset.v;
+      if (q.kind === 'compose') { q.side = v; qeRender(); qeLive(); return true; }
       if (q.kind === 'status') st[f] = f === 'battery' || f === 'signal' ? +v : v;
       else if (q.kind === 'contact') st[f] = v;
       else { const m = qeMsg(); if (!m) return true;
@@ -4618,12 +4654,12 @@ if (APP) {
   window.addEventListener('resize', () => { schedule(); mScrim(); });
   root.querySelector('.ap-scrim')?.addEventListener('click', () => mCloseAll());
   root.querySelector('.st-canvas').addEventListener('click', (e) => {
-    if (!isMobile() || root.querySelector('.ap.ap-viewonly')) return;
+    if (root.querySelector('.ap.ap-viewonly')) return;
     const cv = e.currentTarget, r = cv.getBoundingClientRect(), k = cv.width / r.width;
     const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
     const hit = (cv._hits || []).slice().reverse().find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
     if (hit) qeOpen(hit);
-    else if (isPost(st) || !(cv._hits || []).length) { ui.view = 'editor'; appRenderAll(); mSheet('edit'); }
+    else if (isMobile() && (isPost(st) || !(cv._hits || []).length)) { ui.view = 'editor'; appRenderAll(); mSheet('edit'); }
   });
   { const qe = root.querySelector('.ap-qe');
     qe.addEventListener('input', (e) => { const el = e.target.closest('[data-qe]'); if (el && el.type !== 'file') { e.stopPropagation(); if (el.tagName === 'TEXTAREA') qeGrow(el); qeInput(el); } });
@@ -4634,8 +4670,11 @@ if (APP) {
     qe.addEventListener('touchmove', (e) => { if (dy0 == null) return; dy = Math.max(0, e.touches[0].clientY - dy0); qe.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
     qe.addEventListener('touchend', () => { if (dy0 == null) return; dy0 = null; qe.style.transition = ''; qe.style.transform = ''; if (dy > 90) qeClose('cancel'); });
     qe.addEventListener('change', (e) => { const el = e.target.closest('[data-qe]'); if (!el) return; e.stopPropagation(); if (el.type === 'file') qeFile(el); });
-    qe.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.tagName === 'INPUT') { e.preventDefault(); qeAction('qe-save'); } }); }
+    qe.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.dataset?.qe === 'draft') { e.preventDefault(); qeAction('qe-add'); return; } if (e.key === 'Enter' && !e.shiftKey && e.target.tagName === 'INPUT') { e.preventDefault(); qeAction('qe-save'); } }); }
   window.addEventListener('resize', () => { if (ui.qe) qePlace(); });
+  root.addEventListener('scroll', () => { if (ui.qe && !isMobile()) qePlace(); }, true);
+  document.addEventListener('mousedown', (e) => { if (ui.qe && !isMobile() && !e.target.closest('.ap-qe,.st-canvas,.ap-toast')) qeClose('save'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.qe && !isMobile()) qeClose('cancel'); });
   /* mobile editor: while the keyboard is up, keep a live strip of the phone in view above the sheet */
   {
     const pk = document.createElement('div'); pk.className = 'ap-peek'; pk.hidden = true; pk.setAttribute('aria-hidden', 'true'); pk.innerHTML = '<canvas></canvas>';
