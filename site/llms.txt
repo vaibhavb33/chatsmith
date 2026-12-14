@@ -1,0 +1,44 @@
+# DummyDetail
+
+> DummyDetail is a free, browser-based fake chat generator for creating chat screenshots and animated chat videos in WhatsApp, iMessage, Instagram, Discord and other styles, with no watermark or sign-up.
+
+All chats, posts and videos made with DummyDetail are fictional mockups for entertainment, storytelling, design and teaching. Using them to deceive, impersonate, harass or defraud is not allowed: https://dummydetail.com/acceptable-use/
+
+## Key facts
+
+- 81 mockup styles: 28 chat apps, 8 social post styles, 9 comment styles and 36 others such as AI chats, inboxes, profiles and lock screens.
+- 14 dedicated generators, each opening the studio preset to its platform.
+- Chat video export up to 2160p (4K) at 30 or 60 fps, in 9:16, 1:1, 4:5 or 16:9.
+- PNG export at 1×, 2×, 3× or 4× size, plus full-length (long) screenshots.
+- Renders 100% on your device with the HTML canvas; chats and images are never uploaded.
+- Every feature is free, with no watermark and no account.
+
+## Generators
+
+- [Fake WhatsApp Chat Generator](https://dummydetail.com/whatsapp-chat-generator/): Create a fake WhatsApp chat with blue ticks, voice notes, photos, calls, reactions and group chats. Free HD PNG and video export, no watermark, no sign-up.
+- [Fake Text Message Generator for iPhone (iMessage)](https://dummydetail.com/imessage-generator/): Free fake text message generator for iPhone. Make iMessage conversations with blue bubbles, tapbacks, Delivered/Read receipts and dark mode. PNG and video.
+- [Fake Instagram DM Generator](https://dummydetail.com/instagram-dm-generator/): Make a fake Instagram DM with the purple-blue gradient bubbles, “Seen”, reactions, photos and dark mode. Free HD PNG and chat video export, no watermark.
+- [Fake Messenger Chat Generator](https://dummydetail.com/messenger-chat-generator/): Create a fake Facebook Messenger conversation with blue bubbles, avatars, reactions, “Seen” and dark mode. Free HD screenshot and video export.
+- [Fake Telegram Chat Generator](https://dummydetail.com/telegram-chat-generator/): Make a fake Telegram chat with green read ticks, the classic wallpaper, stickers, voice messages and dark mode. Free PNG and video export, no watermark.
+- [Fake Discord Message Generator](https://dummydetail.com/discord-message-generator/): Create fake Discord messages and DMs with avatars, coloured names, timestamps, images and reactions. Free HD PNG and video export, dark & light themes.
+- [Fake Group Chat Generator](https://dummydetail.com/group-chat-generator/): Make a fake group chat with unlimited members for WhatsApp, iMessage, Telegram, Messenger or Discord. Coloured names, avatars, PNG and video — free.
+- [Fake Instagram Post Generator](https://dummydetail.com/instagram-post-generator/): Create a fake Instagram post or carousel with verified badge, location, likes, caption, paid partnership label and dark mode. Free HD PNG and ZIP export.
+- [Fake Tweet Generator (X Post Maker)](https://dummydetail.com/tweet-generator/): Make a fake tweet / X post with blue, gold or grey check, image, views, reposts, likes and bookmarks. Light or dark. Free HD PNG, no watermark.
+- [Fake Instagram Comment Generator](https://dummydetail.com/instagram-comment-generator/): Make fake Instagram comments with usernames, photos, likes, replies, verified badges and pinned comments. Light or dark mode, free HD PNG, no watermark.
+- [Fake TikTok Comment Generator](https://dummydetail.com/tiktok-comment-generator/): Create fake TikTok comments with the Creator label, likes, replies and “liked by creator”. Perfect for reply-to-comment videos. Free HD PNG, no watermark.
+- [Fake YouTube Comment Generator](https://dummydetail.com/youtube-comment-generator/): Make fake YouTube comments with pinned labels, creator hearts, thumbs up counts, verified names and replies. Light or dark, free HD PNG with no watermark.
+- [Fake Chat Video Maker](https://dummydetail.com/chat-video-maker/): Turn any chat into an animated text message video with typing indicators. Export 9:16, 1:1, 4:5 or 16:9 up to 4K/60 FPS. Free, no watermark.
+- [Texting Story Maker](https://dummydetail.com/texting-story-maker/): Make viral texting stories: generate a script, paste your own, animate it and export a 9:16 video for TikTok, Reels and Shorts. Free, no watermark.
+
+## Guides
+
+- [How to make a fake text conversation (step by step)](https://dummydetail.com/guides/how-to-make-a-fake-text-conversation/): Make a realistic fake text conversation in 5 steps: pick the app, set the contact, write both sides, add details and export. Free, no watermark.
+- [How to make a texting story video for TikTok](https://dummydetail.com/guides/texting-story-video-for-tiktok/): Write, animate and export a texting story video for TikTok, Reels and Shorts: script tips, pacing, 9:16 settings and a free 4K chat video tool.
+- [How to spot a fake chat screenshot](https://dummydetail.com/guides/how-to-spot-a-fake-chat-screenshot/): Visual clues that a chat screenshot may be fake, why they are never proof, and how to verify a conversation properly. A guide from a chat mockup maker.
+
+## About
+
+- [About](https://dummydetail.com/about/)
+- [Why it's free](https://dummydetail.com/pricing/)
+- [Acceptable use](https://dummydetail.com/acceptable-use/)
+- [Privacy](https://dummydetail.com/privacy/)

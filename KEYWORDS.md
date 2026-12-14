@@ -59,30 +59,38 @@ Vol/KD are directional estimates (H/M/L). Validate in Ahrefs, Semrush or Google 
 | `/privacy/` | **dummydetail privacy** | Navigational | L | Low | — | — |
 | `/terms/` | **dummydetail terms** | Navigational | L | Low | — | — |
 | `/app/` | **chat mockup studio** | App (noindex — tool pages own the keywords) | — | — | — | — |
+| `/guides/` | **fake chat guides** | Informational | L | Low | — | — |
+| `/guides/how-to-make-a-fake-text-conversation/` | **how to make a fake text conversation (step by step)** | Informational | M | Low | — | — |
+| `/guides/texting-story-video-for-tiktok/` | **how to make a texting story video for tiktok** | Informational | M | Low | — | — |
+| `/guides/how-to-spot-a-fake-chat-screenshot/` | **how to spot a fake chat screenshot** | Informational | M | Low | — | — |
 
 ## On-page checklist output
 
 | URL | Title length (≤60) | Meta description length (≤160) | H1 |
 |---|---|---|---|
-| `/` | 61 | 149 | Fake Chat Generator for Screenshots, Posts &amp; Chat Videos |
-| `/generators/` | 60 | 158 | Every Fake Message Generator in One Place |
+| `/` | 55 | 149 | Fake Chat Generator for Screenshots, Posts &amp; Chat Videos |
+| `/generators/` | 45 | 148 | Every Fake Message Generator in One Place |
 | `/whatsapp-chat-generator/` | 57 | 155 | Fake WhatsApp Chat Generator |
-| `/imessage-generator/` | 59 | 156 | Fake Text Message Generator for iPhone (iMessage) |
-| `/instagram-dm-generator/` | 62 | 153 | Fake Instagram DM Generator |
+| `/imessage-generator/` | 59 | 155 | Fake Text Message Generator for iPhone (iMessage) |
+| `/instagram-dm-generator/` | 48 | 153 | Fake Instagram DM Generator |
 | `/messenger-chat-generator/` | 50 | 143 | Fake Messenger Chat Generator |
-| `/telegram-chat-generator/` | 61 | 152 | Fake Telegram Chat Generator |
-| `/discord-message-generator/` | 62 | 151 | Fake Discord Message Generator |
+| `/telegram-chat-generator/` | 49 | 152 | Fake Telegram Chat Generator |
+| `/discord-message-generator/` | 51 | 151 | Fake Discord Message Generator |
 | `/group-chat-generator/` | 55 | 148 | Fake Group Chat Generator |
 | `/instagram-post-generator/` | 58 | 153 | Fake Instagram Post Generator |
 | `/tweet-generator/` | 54 | 143 | Fake Tweet Generator (X Post Maker) |
 | `/instagram-comment-generator/` | 59 | 152 | Fake Instagram Comment Generator |
 | `/tiktok-comment-generator/` | 56 | 154 | Fake TikTok Comment Generator |
 | `/youtube-comment-generator/` | 57 | 154 | Fake YouTube Comment Generator |
-| `/chat-video-maker/` | 62 | 159 | Fake Chat Video Maker |
+| `/chat-video-maker/` | 52 | 140 | Fake Chat Video Maker |
 | `/texting-story-maker/` | 58 | 147 | Texting Story Maker |
-| `/pricing/` | 56 | 157 | Pricing: Everything Is Free |
-| `/about/` | 43 | 111 | About DummyDetail |
-| `/acceptable-use/` | 60 | 153 | Acceptable Use Policy |
+| `/pricing/` | 52 | 144 | Free forever: here’s why |
+| `/about/` | 50 | 114 | About DummyDetail |
+| `/acceptable-use/` | 56 | 153 | Acceptable Use Policy |
 | `/privacy/` | 28 | 94 | Privacy Policy |
 | `/terms/` | 26 | 56 | Terms of Use |
-| `/app/` | 48 | 89 | DummyDetail Studio |
+| `/app/` | 47 | 89 | DummyDetail Studio |
+| `/guides/` | 50 | 144 | Guides |
+| `/guides/how-to-make-a-fake-text-conversation/` | 50 | 144 | How to make a fake text conversation (step by step) |
+| `/guides/texting-story-video-for-tiktok/` | 48 | 143 | How to make a texting story video for TikTok |
+| `/guides/how-to-spot-a-fake-chat-screenshot/` | 48 | 151 | How to spot a fake chat screenshot |

@@ -1,7 +1,7 @@
 /* DummyDetail service worker: works offline after the first visit. */
-const VERSION = 'mxmzwnmq';
+const VERSION = 'mxn0fd5u';
 const CACHE = `dummydetail-${VERSION}`;
-const CORE = ['/', '/app/', '/generators/', '/texting-story-maker/', '/chat-video-maker/', '/404.html', '/site.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/assets/site.css?v=mxmzwnmq', '/assets/studio.js?v=mxmzwnmq', '/assets/pwa.js?v=mxmzwnmq'];
+const CORE = ['/', '/app/', '/generators/', '/texting-story-maker/', '/chat-video-maker/', '/404.html', '/site.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/assets/site.css?v=mxn0fd5u', '/assets/studio.js?v=mxn0fd5u', '/assets/pwa.js?v=mxn0fd5u'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => (k.startsWith('dummydetail-') || k.startsWith('chatsmith-')) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

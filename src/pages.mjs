@@ -14,7 +14,7 @@ export const pages = [
       secondary: ['fake text message generator', 'fake chat maker', 'fake conversation generator', 'fake message generator', 'chat screenshot generator'],
       longtail: ['fake chat generator free no watermark', 'fake chat generator for videos', 'make fake text conversation online'],
     },
-    title: 'Fake Chat Generator – Free Screenshots & Videos | DummyDetail',
+    title: 'Fake Chat Generator: Screenshots & Videos | DummyDetail',
     desc: 'Free fake chat generator for WhatsApp, iMessage, Instagram, Messenger, Telegram & Discord. HD PNGs, chat videos and posts — no watermark, no sign-up.',
     h1: 'Fake Chat Generator for Screenshots, Posts & Chat Videos',
     lead: 'Build realistic chat mockups for WhatsApp, iMessage, Instagram DM, Messenger, Telegram and Discord in your browser. Export HD screenshots, animated chat videos, Instagram and X post mockups — every feature is free, with no watermark and no account.',
@@ -33,8 +33,8 @@ export const pages = [
       secondary: ['fake chat screenshot generator', 'fake social media post generator', 'fake conversation maker', 'chat mockup generator'],
       longtail: ['all fake chat generators in one place', 'fake chat generator for every app'],
     },
-    title: 'Fake Message Generators – Chats, Posts & Video | DummyDetail',
-    desc: 'Pick a fake message generator: WhatsApp, iMessage, Instagram DM, Messenger, Telegram, Discord, group chats, Instagram posts, tweets and chat videos. All free.',
+    title: 'All Fake Chat & Post Generators | DummyDetail',
+    desc: 'Pick a fake message generator: WhatsApp, iMessage, Instagram DM, Messenger, Telegram, Discord, group chats, posts, tweets and chat videos. All free.',
     h1: 'Every Fake Message Generator in One Place',
     lead: 'Choose an app to start. Every generator shares the same free editor, so you can switch a conversation between WhatsApp, iMessage or Discord styles in one click.',
   },
@@ -69,7 +69,7 @@ export const pages = [
       longtail: ['fake text message generator iphone', 'fake imessage screenshot', 'fake text conversation generator', 'fake text message generator with read receipt'],
     },
     title: 'Fake Text Message Generator (iMessage) – Free | DummyDetail',
-    desc: 'Free fake text message generator for iPhone. Make iMessage conversations with blue bubbles, tapbacks, Delivered/Read receipts and dark mode. HD PNG & video.',
+    desc: 'Free fake text message generator for iPhone. Make iMessage conversations with blue bubbles, tapbacks, Delivered/Read receipts and dark mode. PNG and video.',
     h1: 'Fake Text Message Generator for iPhone (iMessage)',
     lead: 'Make an iPhone-style text conversation with blue and grey bubbles, the centred contact header, tapback reactions and “Delivered” or “Read” receipts — then export it as an HD screenshot or a text message video.',
     steps: ['Enter the contact name and add a photo or initials.', 'Write the conversation, choosing “Me” (blue) or “Them” (grey) for each text.', 'Add tapbacks, a date line like “Today 9:41” and a Read receipt.', 'Download a PNG at up to 4× or export a vertical video.'],
@@ -91,7 +91,7 @@ export const pages = [
       secondary: ['instagram dm generator', 'fake instagram chat', 'fake instagram message generator', 'fake ig dm', 'instagram chat generator'],
       longtail: ['fake instagram dm screenshot', 'fake instagram dm dark mode', 'fake instagram message with seen'],
     },
-    title: 'Fake Instagram DM Generator – Free IG Chat Maker | DummyDetail',
+    title: 'Fake Instagram DM Generator – Free | DummyDetail',
     desc: 'Make a fake Instagram DM with the purple-blue gradient bubbles, “Seen”, reactions, photos and dark mode. Free HD PNG and chat video export, no watermark.',
     h1: 'Fake Instagram DM Generator',
     lead: 'Create an Instagram-style direct message thread with the gradient bubbles, profile photo beside their messages, “Active now”, emoji reactions and the “Seen” label.',
@@ -137,7 +137,7 @@ export const pages = [
       secondary: ['telegram chat generator', 'fake telegram message', 'telegram fake chat maker', 'fake telegram screenshot'],
       longtail: ['fake telegram chat dark mode', 'telegram conversation generator online'],
     },
-    title: 'Fake Telegram Chat Generator – Free Screenshots | DummyDetail',
+    title: 'Fake Telegram Chat Generator – Free | DummyDetail',
     desc: 'Make a fake Telegram chat with green read ticks, the classic wallpaper, stickers, voice messages and dark mode. Free PNG and video export, no watermark.',
     h1: 'Fake Telegram Chat Generator',
     lead: 'Create Telegram-style chats with the familiar wallpaper, light-green outgoing bubbles, double ticks, stickers and voice messages.',
@@ -160,7 +160,7 @@ export const pages = [
       secondary: ['discord chat generator', 'fake discord chat', 'discord message maker', 'fake discord dm', 'discord conversation generator'],
       longtail: ['fake discord message screenshot', 'fake discord chat light mode'],
     },
-    title: 'Fake Discord Message Generator – Free Chat Maker | DummyDetail',
+    title: 'Fake Discord Message Generator – Free | DummyDetail',
     desc: 'Create fake Discord messages and DMs with avatars, coloured names, timestamps, images and reactions. Free HD PNG and video export, dark & light themes.',
     h1: 'Fake Discord Message Generator',
     lead: 'Make Discord-style conversations with avatars, coloured usernames, “Today at” timestamps, images and reactions — perfect for memes, community mockups and stories.',
@@ -321,8 +321,8 @@ export const pages = [
       secondary: ['text message video maker', 'chat animation maker', 'fake text conversation video', 'imessage video generator', 'text conversation video maker'],
       longtail: ['fake text message video maker free no watermark', 'animated chat video for tiktok', 'whatsapp chat video maker'],
     },
-    title: 'Fake Chat Video Maker – Free Text Message Videos | DummyDetail',
-    desc: 'Turn any chat into an animated text message video with typing indicators and timed replies. Export 9:16, 1:1, 4:5 or 16:9 up to 4K/60 FPS — free, no watermark.',
+    title: 'Fake Chat Video Maker – Up to 4K, Free | DummyDetail',
+    desc: 'Turn any chat into an animated text message video with typing indicators. Export 9:16, 1:1, 4:5 or 16:9 up to 4K/60 FPS. Free, no watermark.',
     h1: 'Fake Chat Video Maker',
     lead: 'Write the conversation once and DummyDetail animates it: typing bubbles, typed-out replies, message pop-ins and auto-scroll. Export vertical videos for TikTok, Reels and Shorts — free and watermark-free.',
     steps: ['Write or paste your conversation.', 'Open the Video tab and choose format, resolution and speed.', 'Fine-tune delays per message if needed and press Play to preview.', 'Click Export video and wait for the real-time render.'],
@@ -361,24 +361,37 @@ export const pages = [
     related: ['chat-video-maker', 'imessage-generator', 'group-chat-generator', 'whatsapp-chat-generator'],
   }),
   {
-    type: 'pricing', slug: 'pricing', nav: 'Pricing',
+    type: 'pricing', slug: 'pricing', nav: 'Why it\'s free',
     kw: {
       primary: 'free fake chat generator', intent: 'Commercial investigation', vol: 'M', kd: 'Medium',
       secondary: ['fake chat generator no watermark', 'free chat video maker no watermark', 'fake text generator free'],
       longtail: ['fake chat generator without watermark', 'free alternative to paid fake chat apps'],
     },
-    title: 'Pricing – Every Feature Free, No Watermark | DummyDetail',
-    desc: 'DummyDetail is a 100% free fake chat generator: HD PNG, 4K chat videos, carousel and batch ZIP export, character library and script assistant — no watermark.',
-    h1: 'Pricing: Everything Is Free',
+    title: 'Free Forever: Why DummyDetail Costs $0 | DummyDetail',
+    desc: 'Why DummyDetail is free forever: it renders on your device, so PNG, 4K video, carousels and batch export cost nothing. No watermark, no sign-up.',
+    h1: 'Free forever: here’s why',
     lead: 'No trials, no passes, no subscriptions. Features that other fake chat tools lock behind “Pro” are free here.',
   },
   { type: 'page', slug: 'about', nav: 'About', noindexNot: true,
     kw: { primary: 'dummydetail', intent: 'Navigational', vol: 'L', kd: 'Low', secondary: [], longtail: [] },
-    title: 'About DummyDetail – Free Chat Mockup Studio', desc: 'DummyDetail is a free, private, browser-based studio for chat screenshots, chat videos and social post mockups.', h1: 'About DummyDetail',
-    body: '<p>DummyDetail is a free studio for chat and social media mockups. It renders everything on your device using the HTML canvas, so your images and conversations never leave your browser.</p><p>We built it for creators, designers, marketers, teachers and writers who need realistic chat visuals without subscriptions or watermarks.</p><p>DummyDetail is an independent project and is not affiliated with, endorsed by or sponsored by Meta, WhatsApp, Instagram, Apple, Telegram, Discord or X. Product names are used only to describe the style of each mockup.</p>' },
+    title: 'About: Who Makes DummyDetail and How | DummyDetail', desc: 'What DummyDetail is, who builds it, how it keeps your chats private on your device, and how to use it responsibly.', h1: 'About DummyDetail',
+    body: `<p class="answer"><strong>DummyDetail is a free, browser-based fake chat generator for creating chat screenshots and animated chat videos in WhatsApp, iMessage, Instagram, Discord and other styles, with no watermark or sign-up.</strong> It is built for creators, designers, marketers, teachers and writers who need realistic chat visuals for clearly fictional or illustrative work.</p>
+<h2>Who is behind DummyDetail?</h2>
+<p>DummyDetail is an independent project, designed, built and maintained by an independent developer. It is not a company product and has no investors or advertisers.</p>
+<!-- TODO(owner): add the maintainer's name, a short bio and a link to a public profile here, and as the Person author in guide schema. -->
+<h2>How does it keep my chats private?</h2>
+<p>Everything you make is drawn by your own browser using the HTML canvas. Your conversations, photos, characters and projects are stored in your browser's local storage on your device. They are never uploaded to our servers, and there is no account to log in to. Videos are recorded in the browser too.</p>
+<p>Our host keeps standard server logs (such as IP address and pages requested) for security. See the <a href="/privacy/">privacy policy</a> for details.</p>
+<h2>Why is it free?</h2>
+<p>Because rendering happens on your device, each export costs us nothing. There is no paid plan and no watermark. <a href="/pricing/">Read why it's free</a>.</p>
+<h2>What is it for, and what isn't it for?</h2>
+<p>DummyDetail is for entertainment, storytelling, parody, design mockups and teaching, for example texting-story videos, app and UX mockups, presentations and online-safety lessons. It must not be used to fabricate evidence, impersonate real people or businesses, or to harass, defame or defraud anyone. Read the <a href="/acceptable-use/">acceptable use policy</a> and our guide on <a href="/guides/how-to-spot-a-fake-chat-screenshot/">how to spot a fake chat screenshot</a>.</p>
+<h2>Is DummyDetail affiliated with WhatsApp, Apple or Meta?</h2>
+<p>No. DummyDetail is independent and is not affiliated with, endorsed by or sponsored by Meta, WhatsApp, Instagram, Apple, Telegram, Discord, TikTok, YouTube or X. Product names are used only to describe the style of each mockup.</p>
+<!-- TODO(owner): add a "How can I contact you?" section with a real contact email before launch. -->` },
   { type: 'page', slug: 'acceptable-use', nav: 'Acceptable use',
     kw: { primary: 'is it legal to make fake text messages', intent: 'Informational', vol: 'L', kd: 'Low', secondary: ['fake chat acceptable use'], longtail: [] },
-    title: 'Acceptable Use – Making Fake Chats Responsibly | DummyDetail', desc: 'What you can and can\'t do with DummyDetail mockups: parody, design and storytelling are fine; fraud, impersonation, harassment and fake evidence are not.', h1: 'Acceptable Use Policy',
+    title: 'Acceptable Use: Making Mockups Responsibly | DummyDetail', desc: 'What you can and can\'t do with DummyDetail mockups: parody, design and storytelling are fine; fraud, impersonation, harassment and fake evidence are not.', h1: 'Acceptable Use Policy',
     body: '<p>DummyDetail mockups are for <strong>creative, educational, design and entertainment</strong> use: texting stories, parody, UI/UX mockups, presentations, marketing concepts and teaching.</p><h2>Not allowed</h2><ul><li>Fabricating evidence for legal, workplace, school, insurance or financial matters.</li><li>Impersonating real people or businesses to deceive, scam or extort.</li><li>Harassment, defamation, bullying or spreading misinformation.</li><li>Phishing, fake payment or fake support conversations used to trick people.</li></ul><p>When posting mockups publicly, label them as fiction or parody where people could be misled. Laws differ by country; you are responsible for how you use what you create.</p>' },
   { type: 'page', slug: 'privacy', nav: 'Privacy',
     kw: { primary: 'dummydetail privacy', intent: 'Navigational', vol: 'L', kd: 'Low', secondary: [], longtail: [] },
@@ -392,7 +405,7 @@ export const pages = [
 
 pages.push({ type: 'app', slug: 'app', nav: 'Studio', noindex: true,
   kw: { primary: 'chat mockup studio', intent: 'App (noindex — tool pages own the keywords)', vol: '—', kd: '—', secondary: [], longtail: [] },
-  title: 'Studio – Chat, Post & Video Editor | DummyDetail', desc: 'Full-screen DummyDetail editor for chat screenshots, chat videos and social post mockups.', h1: 'DummyDetail Studio' });
+  title: 'Studio: Chat, Post & Video Editor | DummyDetail', desc: 'Full-screen DummyDetail editor for chat screenshots, chat videos and social post mockups.', h1: 'DummyDetail Studio' });
 
 export const toolPages = pages.filter((p) => p.type === 'tool');
 export const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));

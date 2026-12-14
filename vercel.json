@@ -6,6 +6,36 @@
  "trailingSlash": true,
  "headers": [
   {
+   "source": "/(.*)",
+   "has": [
+    {
+     "type": "host",
+     "value": "chatsmith-ten.vercel.app"
+    }
+   ],
+   "headers": [
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex, nofollow"
+    }
+   ]
+  },
+  {
+   "source": "/(.*)",
+   "has": [
+    {
+     "type": "host",
+     "value": "(?<sub>.*)\\.vercel\\.app"
+    }
+   ],
+   "headers": [
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex, nofollow"
+    }
+   ]
+  },
+  {
    "source": "/sw.js",
    "headers": [
     {

@@ -4,12 +4,30 @@ import { deflateSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pages, toolPages, bySlug, BRAND } from './pages.mjs';
+import { EXTRA, ENTITY, FACTS } from './seo-content.mjs';
+import { GUIDES, AUTHOR } from './guides.mjs';
+import { createHash } from 'node:crypto';
+
+// Guides are registered as pages so the nav, sitemap and keyword report pick them up.
+const guidePages = GUIDES.map((g) => ({ type: 'guide', kw: { primary: g.h1.toLowerCase(), intent: 'Informational', vol: 'M', kd: 'Low', secondary: [], longtail: [] }, ...g }));
+pages.push({ type: 'guides', slug: 'guides', nav: 'Guides', title: 'Guides: Fake Chats & Texting Stories | DummyDetail',
+  desc: 'Step-by-step guides to making chat mockups and texting story videos, and to checking whether a chat screenshot is real. Free, practical, honest.',
+  h1: 'Guides', lead: 'Practical, step-by-step guides to making chat mockups and texting story videos responsibly, and to checking screenshots you see online.',
+  kw: { primary: 'fake chat guides', intent: 'Informational', vol: 'L', kd: 'Low', secondary: [], longtail: [] } }, ...guidePages);
+for (const g of pages) bySlug[g.slug] = g;
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 const OUT = join(SRC, '..', 'site');
 const SITE = (process.env.SITE_URL || 'https://dummydetail.com').replace(/\/$/, '');
 const TODAY = new Date().toISOString().slice(0, 10);
 const VER = Date.now().toString(36);
+const UPDATED = process.env.CONTENT_UPDATED || '2026-12-14'; // bump when page copy changes
+const ORG = `${SITE}/#org`, WEBSITE = `${SITE}/#website`;
+const INDEXNOW_KEY = createHash('sha256').update('dummydetail-indexnow').digest('hex').slice(0, 32);
+const fmtDate = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const OG_ACCENT = { whatsapp: [37, 211, 102], imessage: [10, 132, 255], instagram: [225, 48, 108], messenger: [0, 132, 255], telegram: [42, 171, 238], discord: [88, 101, 242], igpost: [225, 48, 108], xpost: [29, 155, 240], igcomments: [225, 48, 108], ttcomments: [254, 44, 85], ytcomments: [255, 0, 0] };
+const ogFor = (p) => (p.type === 'tool' ? `og/${p.slug}.png` : 'og.png');
+const trail = (p) => p.slug ? [['Home', ''], ...(p.type === 'tool' ? [['Generators', 'generators']] : p.type === 'guide' ? [['Guides', 'guides']] : []), [p.nav, p.slug]] : [];
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const url = (slug) => `${SITE}/${slug ? slug + '/' : ''}`;
@@ -21,16 +39,20 @@ const WORDMARK = '<span class="wm">Dummy<span>Detail</span></span>';
 /* full logo (mark + name) as a standalone file */
 const LOGO_FULL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 40" width="236" height="40"><g transform="translate(0 4)"><defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#DB2777"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgf)"/><path d="M9.6 7.5H15.6a7.5 7.5 0 0 1 0 15H11.6L7.4 25.3c-.6.4-1.3-.1-1.1-.8L8.2 19.6V8.9a1.4 1.4 0 0 1 1.4-1.4z" fill="#fff"/><circle cx="12.3" cy="15" r="1.45" fill="#7C3AED"/><circle cx="15.8" cy="15" r="1.45" fill="#A23AD8"/><circle cx="19.3" cy="15" r="1.45" fill="#DB2777"/></g><text x="42" y="28.5" font-family="Inter,'Segoe UI',system-ui,-apple-system,Arial,sans-serif" font-size="24" font-weight="800" letter-spacing="-0.6" fill="#14112A">Dummy<tspan fill="#6D28D9">Detail</tspan></text></svg>`;
 
-const NAV = [['generators', 'Generators'], ['chat-video-maker', 'Chat video'], ['texting-story-maker', 'Texting stories']];
+const NAV = [['generators', 'Generators'], ['chat-video-maker', 'Chat video'], ['texting-story-maker', 'Texting stories'], ['guides', 'Guides']];
 
-function layout(p, main, extraHead = '') {
+function layout(p, main, nodes = []) {
   const canonical = url(p.slug);
-  const crumbs = p.slug ? ld({
-    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-    itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: url('') },
-      ...(p.type === 'tool' ? [{ '@type': 'ListItem', position: 2, name: 'Generators', item: url('generators') }] : []),
-      { '@type': 'ListItem', position: p.type === 'tool' ? 3 : 2, name: p.nav, item: canonical }],
-  }) : '';
+  const t = trail(p);
+  const graph = [
+    { '@type': 'Organization', '@id': ORG, name: BRAND, url: url(''), description: ENTITY, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png`, width: 512, height: 512 } /* TODO(owner): add sameAs profile URLs once they exist */ },
+    { '@type': 'WebSite', '@id': WEBSITE, name: BRAND, url: url(''), description: ENTITY, publisher: { '@id': ORG }, inLanguage: 'en' },
+    { '@type': p.type === 'guides' || p.type === 'hub' ? 'CollectionPage' : p.slug === 'about' ? 'AboutPage' : 'WebPage', '@id': canonical + '#webpage', url: canonical, name: p.title, description: p.desc, isPartOf: { '@id': WEBSITE }, about: { '@id': ORG }, inLanguage: 'en', dateModified: p.updated || UPDATED, primaryImageOfPage: { '@type': 'ImageObject', url: `${SITE}/${ogFor(p)}` }, ...(t.length ? { breadcrumb: { '@id': canonical + '#breadcrumb' } } : {}) },
+    ...(t.length ? [{ '@type': 'BreadcrumbList', '@id': canonical + '#breadcrumb', itemListElement: t.map(([n, sl], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: url(sl) })) }] : []),
+    ...nodes,
+  ];
+  const crumbs = p.noindex ? '' : ld({ '@context': 'https://schema.org', '@graph': graph });
+  const extraHead = '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -41,15 +63,20 @@ function layout(p, main, extraHead = '') {
 <link rel="canonical" href="${canonical}">
 <meta name="robots" content="${p.noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1'}">
 <meta name="theme-color" content="#6D28D9">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${p.type === 'guide' ? 'article' : 'website'}">
 <meta property="og:site_name" content="${BRAND}">
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.desc)}">
 <meta property="og:url" content="${canonical}">
-<meta property="og:image" content="${SITE}/og.png">
+<meta property="og:image" content="${SITE}/${ogFor(p)}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${BRAND} — free chat screenshot and video maker">
+<meta property="og:image:alt" content="${esc(p.h1 || BRAND)}: ${BRAND} chat mockup preview">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(p.title)}">
+<meta name="twitter:description" content="${esc(p.desc)}">
+<meta name="twitter:image" content="${SITE}/${ogFor(p)}">${p.type === 'guide' ? `
+<meta property="article:published_time" content="${p.published}">
+<meta property="article:modified_time" content="${p.updated}">` : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
@@ -78,6 +105,7 @@ ${main}
     <div><a class="logo" href="/">${LOGO}${WORDMARK}</a><p style="color:var(--muted);max-width:340px">Free chat screenshots, chat videos and post mockups. Private by design — everything renders on your device.</p></div>
     <div><h4>Chat generators</h4><ul>${toolPages.filter((t) => !['igpost', 'xpost'].includes(t.platform) && !t.tab && !t.kind).map((t) => `<li><a href="${path(t.slug)}">${t.nav}</a></li>`).join('')}</ul></div>
     <div><h4>Posts, comments & video</h4><ul>${['instagram-post-generator', 'tweet-generator', 'instagram-comment-generator', 'tiktok-comment-generator', 'youtube-comment-generator', 'chat-video-maker', 'texting-story-maker'].map((s) => `<li><a href="${path(s)}">${bySlug[s].nav}</a></li>`).join('')}<li><a href="/generators/">All generators</a></li></ul></div>
+    <div><h4>Guides</h4><ul><li><a href="/guides/">All guides</a></li>${guidePages.map((g) => `<li><a href="${path(g.slug)}">${esc(g.nav)}</a></li>`).join('')}</ul></div>
     <div><h4>Company</h4><ul>${['pricing', 'about', 'acceptable-use', 'privacy', 'terms'].map((s) => `<li><a href="${path(s)}">${bySlug[s].nav}</a></li>`).join('')}</ul></div>
   </div>
   <div class="ft-legal" role="note"><b>Disclaimer</b><p>${BRAND} is provided for entertainment purposes only. All chats, posts, comments and videos created with it are fictional mockups and do not depict real conversations, people or events. You may not use ${BRAND} to deceive, defame, harass or impersonate anyone, or for fraud or any other unlawful purpose. You are solely responsible for the content you create and how you share it.</p><p>${BRAND} is an independent tool and is not affiliated with, endorsed by or sponsored by WhatsApp, Meta, Instagram, Apple, Telegram, Discord, X or any other company whose style it shows. All trademarks belong to their respective owners.</p></div>
@@ -91,18 +119,18 @@ ${p.studio ? `<script src="/assets/studio.js?v=${VER}" defer></script>` : ''}
 `;
 }
 
-const crumbsHtml = (p) => `<nav class="crumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li>${p.type === 'tool' ? '<li><a href="/generators/">Generators</a></li>' : ''}<li aria-current="page">${esc(p.nav)}</li></ol></nav>`;
+const crumbsHtml = (p) => `<nav class="crumbs wrap" aria-label="Breadcrumb"><ol>${trail(p).map(([n, sl], i, a) => i === a.length - 1 ? `<li aria-current="page">${esc(n)}</li>` : `<li><a href="${path(sl)}">${esc(n)}</a></li>`).join('')}</ol></nav>`;
 const studioDiv = (p) => `<div id="studio" data-platform="${p.platform}"${p.tab ? ` data-start-tab="${p.tab}"` : ''}${p.group ? ' data-group="1"' : ''}><noscript><p>The ${BRAND} editor needs JavaScript. Everything runs locally in your browser.</p></noscript></div>`;
 const NOTE_SHORT = `<strong>For entertainment purposes only.</strong> Everything made with ${BRAND} is a fictional mockup, not a real conversation, post or person. Please don't use it to mislead, impersonate, harass or defraud anyone. <a href="/acceptable-use/">Acceptable use</a>`;
 const noteBox = `<p class="ent-note" role="note">${NOTE_SHORT}</p>`;
 const badges = `<ul class="badges"><li>100% free</li><li>No watermark</li><li>No sign-up</li><li>Nothing uploaded</li></ul>`;
 const faqHtml = (faqs, title) => `<section class="faq"><div class="wrap"><h2>${title}</h2>${faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section>`;
-const faqLd = (faqs) => ld({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
-const appLd = (p, name) => ld({
-  '@context': 'https://schema.org', '@type': 'WebApplication', name, url: url(p.slug), description: p.desc,
+const faqLd = (faqs, p) => ({ '@type': 'FAQPage', '@id': url(p.slug) + '#faq', isPartOf: { '@id': url(p.slug) + '#webpage' }, mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+const appLd = (p, name) => ({
+  '@type': 'WebApplication', '@id': url(p.slug) + '#app', name, url: url(p.slug), description: p.desc, mainEntityOfPage: { '@id': url(p.slug) + '#webpage' },
   applicationCategory: 'MultimediaApplication', operatingSystem: 'Any (web browser)', browserRequirements: 'Requires JavaScript and HTML5 canvas',
   isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  publisher: { '@type': 'Organization', name: BRAND, url: url('') },
+  publisher: { '@id': ORG }, // no aggregateRating: we have no verified ratings
 });
 const cardFor = (t) => `<a class="card" href="${path(t.slug)}"><h3>${esc(t.h1)}</h3><p>${esc(t.short)}</p><span class="go">Open generator →</span></a>`;
 const ctaBand = `<section><div class="wrap"><div class="ctaband"><h2>Make your first mockup in under a minute</h2><p>No account, no watermark, no upload. Just open the studio and start typing.</p><a class="btn btn-primary btn-lg" href="#studio">Start creating — free</a></div></div></section>`;
@@ -116,19 +144,32 @@ const HOWTO = {
 };
 const howTo = (p) => HOWTO[p.slug] || 'a ' + p.kw.primary.replace(/s+(generator|maker)$/i, '');
 const STEPN = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+const updatedLine = (d) => `<p class="updated">Last updated <time datetime="${d}">${fmtDate(d)}</time></p>`;
+const useNote = (p) => `<section><div class="wrap narrow"><h2>Is it OK to make a fake ${esc(p.nav)} ${p.kind === 'comments' ? 'comment' : ['igpost', 'xpost'].includes(p.platform) ? 'post' : p.tab ? 'video' : 'chat'}?</h2>
+<p class="answer">Yes, for entertainment, storytelling, parody, design and teaching. ${BRAND} mockups are fictional, so don't present one as a real conversation or post, use real people's names or photos without permission, or use it as evidence, to impersonate someone, or to harass or defraud anyone. Where a mockup could be mistaken for the real thing, label it as fiction.</p>
+<p>${BRAND} is not affiliated with or endorsed by the companies whose app styles it imitates. Read the full <a href="/acceptable-use/">acceptable use policy</a>.</p></div></section>`;
+const guideCards = (slug) => guidePages.filter((g) => g.related.includes(slug)).map((g) => `<a class="card" href="${path(g.slug)}"><h3>${esc(g.h1)}</h3><p>${esc(g.desc)}</p><span class="go">Read the guide →</span></a>`).join('');
+const allFaqs = (p) => [...p.faqs, ...((EXTRA[p.slug] || {}).faqs || [])];
 function toolPage(p) {
   p.studio = true;
+  const X = EXTRA[p.slug] || { answer: p.lead, qa: [] };
+  const what = p.kind === 'comments' ? 'comment generator' : p.tab === 'video' || p.slug === 'chat-video-maker' ? 'chat video maker' : p.tab ? 'texting story maker' : ['igpost', 'xpost'].includes(p.platform) ? 'post generator' : 'chat generator';
+  const faqs = allFaqs(p);
+  const gc = guideCards(p.slug);
   const kwName = p.kw.primary.replace(/^fake /, '');
   const main = `${crumbsHtml(p)}
 <div class="wrap"><div class="hero"><h1>${esc(p.h1)}</h1><p class="lead">${esc(p.lead)}</p>${badges}</div>${studioDiv(p)}<p class="disclaimer"><a href="/app/?platform=${p.platform}&amp;mode=${p.kind === 'comments' ? 'comments' : ['igpost', 'xpost'].includes(p.platform) ? 'post' : 'chat'}"><strong>Open in the full-screen studio →</strong></a></p>${noteBox}</div>
+<section><div class="wrap narrow"><h2>What is a fake ${esc(p.nav)} ${what}?</h2><p class="answer">${esc(X.answer)}</p>${updatedLine(UPDATED)}</div></section>
 <section><div class="wrap"><h2>How to make ${esc(howTo(p))}</h2><p class="sub">${STEPN[p.steps.length] || p.steps.length} quick steps — no download, no account.</p><ol class="steps">${p.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div></section>
 <section><div class="wrap"><h2>${esc(p.nav)} generator features — all free</h2><p class="sub">Everything other ${esc(kwName)} tools put behind a paywall is included.</p><div class="grid">${p.features.map(([h, d]) => `<div class="card"><h3>${esc(h)}</h3><p>${esc(d)}</p></div>`).join('')}</div></div></section>
-<section><div class="wrap"><h2>What people use it for</h2><ul class="uses">${p.uses.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>
-<p class="sub" style="margin-top:18px">Related searches this page covers: ${p.kw.secondary.slice(0, 4).map(esc).join(', ')}.</p></div></section>
-${faqHtml(p.faqs, `${esc(p.nav)} generator FAQ`)}
+${X.qa.map(([q, a, more]) => `<section><div class="wrap narrow"><h2>${esc(q)}</h2><p class="answer">${esc(a)}</p>${more ? `<p>${esc(more)}</p>` : ''}</div></section>`).join('')}
+<section><div class="wrap"><h2>What do people use a fake ${esc(p.nav)} ${what} for?</h2><ul class="uses">${p.uses.map((u) => `<li>${esc(u)}</li>`).join('')}</ul></div></section>
+${useNote(p)}
+${faqHtml(faqs, `${esc(p.nav)} ${what} FAQ`)}
+${gc ? `<section><div class="wrap"><h2>Related guides</h2><div class="grid">${gc}</div></div></section>` : ''}
 <section><div class="wrap"><h2>More free generators</h2><div class="grid">${p.related.map((s) => bySlug[s]).filter((t) => t.type === 'tool').map(cardFor).join('')}${p.related.includes('generators') ? '<a class="card" href="/generators/"><h3>All generators</h3><p>Browse every chat, post and video tool.</p><span class="go">See all →</span></a>' : ''}</div></div></section>
 ${ctaBand}`;
-  return layout(p, main, appLd(p, `${BRAND} ${p.h1}`) + faqLd(p.faqs));
+  return layout(p, main, [appLd(p, `${BRAND} ${p.h1}`), faqLd(faqs, p)]);
 }
 
 const START_IC = {"chat":"<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.5A8.4 8.4 0 1 1 21 11.5z\"/><path d=\"M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01\"/></svg>","video":"<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"m10 9 5 3-5 3z\"/></svg>","story":"<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5h-6A1.5 1.5 0 0 1 2 16z\"/><path d=\"M22 5.5A1.5 1.5 0 0 0 20.5 4H15a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5h6a1.5 1.5 0 0 0 1.5-1.5z\"/></svg>","post":"<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-4.5-4.5L6 21\"/></svg>","comments":"<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 9a2 2 0 0 1-2 2H6l-3 3V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2z\"/><path d=\"M18 9h1a2 2 0 0 1 2 2v10l-3-3h-6a2 2 0 0 1-2-2v-1\"/></svg>","aichat":"<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"8\" width=\"16\" height=\"12\" rx=\"3\"/><path d=\"M12 8V4M9.5 4h5M2 14h2M20 14h2M9 13v1.5M15 13v1.5\"/></svg>"};
@@ -157,27 +198,26 @@ function homePage(p) {
   ];
   const main = `<div class="wrap"><div class="hero"><h1><span class="grad">Fake Chat Generator</span> for Screenshots, Posts & Chat Videos</h1><p class="lead">${esc(p.lead)}</p>${badges}
 ${startGrid}</div><div class="try-head"><h2>Or try it right here</h2><p class="sub">Edit the chat below — changes show instantly. <a href="/generators/">Browse all ${toolPages.length} generators →</a></p></div>${studioDiv(p)}${noteBox}</div>
-<section><div class="wrap"><div class="stats"><div><b>8</b><span>app styles</span></div><div><b>4K</b><span>video export</span></div><div><b>4×</b><span>PNG export</span></div><div><b>$0</b><span>every feature</span></div></div></div></section>
+<section><div class="wrap narrow"><h2>What is ${BRAND}?</h2><p class="answer">${esc(ENTITY)} Everything is drawn on your device, so your chats and photos are never uploaded.</p><h3>Key facts</h3><ul class="facts">${FACTS.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>${updatedLine(UPDATED)}</div></section>
+<section><div class="wrap"><div class="stats"><div><b>80+</b><span>mockup styles</span></div><div><b>4K</b><span>video export</span></div><div><b>4×</b><span>PNG export</span></div><div><b>$0</b><span>every feature</span></div></div></div></section>
 <section><div class="wrap"><h2>Everything a fake message generator should do — free</h2><p class="sub">No “Pro” plan. Video, AI-style script help, carousels, batch export and libraries are included for everyone.</p><div class="grid">${feats.map(([h, d]) => `<div class="card"><h3>${h}</h3><p>${d}</p></div>`).join('')}</div></div></section>
 <section><div class="wrap"><h2>How to make a fake text conversation</h2><ol class="steps"><li>Pick an app style: WhatsApp, iMessage, Instagram, Messenger, Telegram or Discord.</li><li>Set the contact name, photo and status, then write the messages.</li><li>Add photos, voice notes, reactions, ticks and read receipts.</li><li>Download a PNG or export an animated chat video.</li></ol></div></section>
 <section><div class="wrap"><h2>Pick a generator</h2><p class="sub">Every generator uses the same editor, so you can restyle a conversation in one click.</p><div class="grid">${toolPages.map(cardFor).join('')}</div></div></section>
-<section><div class="wrap"><h2>Who uses ${BRAND}</h2><ul class="uses"><li>TikTok & Reels texting-story creators</li><li>YouTube video essayists</li><li>Social media managers</li><li>UX & product designers</li><li>Marketers & ad creatives</li><li>Teachers teaching online safety</li><li>Writers & filmmakers</li><li>Meme pages</li></ul></div></section>
+<section><div class="wrap"><h2>Guides</h2><div class="grid">${guidePages.map((g) => `<a class="card" href="${path(g.slug)}"><h3>${esc(g.h1)}</h3><p>${esc(g.desc)}</p><span class="go">Read →</span></a>`).join('')}</div></div></section>
+<section><div class="wrap"><h2>Who uses ${BRAND}?</h2><ul class="uses"><li>TikTok & Reels texting-story creators</li><li>YouTube video essayists</li><li>Social media managers</li><li>UX & product designers</li><li>Marketers & ad creatives</li><li>Teachers teaching online safety</li><li>Writers & filmmakers</li><li>Meme pages</li></ul></div></section>
 <section><div class="wrap"><h2>Free vs. typical paid fake chat apps</h2><table class="cmp"><thead><tr><th>Feature</th><th>${BRAND}</th><th>Typical paid tools</th></tr></thead><tbody>
 <tr><td>HD PNG, no watermark</td><td>Free</td><td>Free</td></tr><tr><td>Chat video export (up to 4K/60 FPS)</td><td>Free</td><td>Paid plan</td></tr><tr><td>Script assistant</td><td>Free</td><td>Paid plan</td></tr><tr><td>Carousel & batch ZIP export</td><td>Free</td><td>Paid plan</td></tr><tr><td>Character & sticker library</td><td>Free</td><td>Paid plan</td></tr><tr><td>Account required</td><td>Never</td><td>For saving</td></tr></tbody></table></div></section>
 ${faqHtml(p.faqs, 'Fake chat generator FAQ')}
 ${ctaBand}`;
-  const head = ld({ '@context': 'https://schema.org', '@graph': [
-    { '@type': 'Organization', '@id': `${SITE}/#org`, name: BRAND, url: url(''), logo: `${SITE}/apple-touch-icon.png` },
-    { '@type': 'WebSite', '@id': `${SITE}/#website`, name: BRAND, url: url(''), publisher: { '@id': `${SITE}/#org` }, inLanguage: 'en' },
-  ] }) + appLd(p, `${BRAND} — Fake Chat Generator`) + faqLd(p.faqs);
-  return layout(p, main, head);
+  return layout(p, main, [appLd(p, `${BRAND} Fake Chat Generator`), faqLd(p.faqs, p)]);
 }
 
 function hubPage(p) {
   const groups = [['Chat generators', toolPages.filter((t) => !['igpost', 'xpost'].includes(t.platform) && !t.tab && !t.kind)], ['Post generators', toolPages.filter((t) => ['igpost', 'xpost'].includes(t.platform))], ['Comment generators', toolPages.filter((t) => t.kind === 'comments')], ['Video & stories', toolPages.filter((t) => t.tab)]];
   const main = `${crumbsHtml(p)}<div class="wrap"><div class="hero"><h1>${esc(p.h1)}</h1><p class="lead">${esc(p.lead)}</p>${badges}</div></div>
-${groups.map(([h, list]) => `<section><div class="wrap"><h2>${h}</h2><div class="grid">${list.map(cardFor).join('')}</div></div></section>`).join('')}`;
-  return layout(p, main, ld({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: toolPages.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.h1, url: url(t.slug) })) }));
+${groups.map(([h, list]) => `<section><div class="wrap"><h2>${h}</h2><div class="grid">${list.map(cardFor).join('')}</div></div></section>`).join('')}
+<section><div class="wrap"><h2>Which generator should you choose?</h2><table class="cmp"><thead><tr><th>You want to make…</th><th>Use</th><th>Exports</th></tr></thead><tbody>${[['A one-to-one text chat', 'whatsapp-chat-generator', 'PNG, long screenshot, video'], ['An iPhone text conversation', 'imessage-generator', 'PNG, long screenshot, video'], ['A chat with three or more people', 'group-chat-generator', 'PNG, long screenshot, video'], ['A social post', 'instagram-post-generator', 'PNG, carousel ZIP'], ['An X post', 'tweet-generator', 'PNG'], ['A comment thread', 'youtube-comment-generator', 'PNG'], ['A TikTok reply sticker', 'tiktok-comment-generator', 'PNG'], ['A vertical chat video', 'chat-video-maker', 'MP4 up to 4K, 60 fps'], ['A scripted texting story', 'texting-story-maker', 'MP4 up to 4K, 60 fps']].map(([w, sl, ex]) => `<tr><td>${w}</td><td><a href="${path(sl)}">${esc(bySlug[sl].h1)}</a></td><td>${ex}</td></tr>`).join('')}</tbody></table>${updatedLine(UPDATED)}</div></section>`;
+  return layout(p, main, [{ '@type': 'ItemList', '@id': url(p.slug) + '#list', itemListElement: toolPages.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.h1, url: url(t.slug) })) }]);
 }
 
 function pricingPage(p) {
@@ -188,11 +228,14 @@ function pricingPage(p) {
     ['Can I use exports commercially?', 'Yes, for lawful uses such as ads, videos and client mockups — see the acceptable use policy.'],
   ];
   const rows = [['Every chat, post & comment style', '✓'], ['Comment replies, pins & creator hearts', '✓'], ['HD PNG up to 4×, no watermark', '✓'], ['Long (full-conversation) screenshots', '✓'], ['Chat video export — 9:16, 1:1, 4:5, 16:9', '✓'], ['Up to 4K resolution and 60 FPS', '✓'], ['Typing indicators & typed replies', '✓'], ['Script assistant (6 genres)', '✓'], ['Import chat from text', '✓'], ['Character library (100 characters)', '✓'], ['Sticker library', '✓'], ['Instagram carousel ZIP export', '✓'], ['Batch export all projects as ZIP', '✓'], ['Saved projects & JSON backup', '✓'], ['Copy to clipboard', '✓']];
+  faqs.unshift(['Will DummyDetail start charging later?', 'There is no paid plan and none is planned for the features on this page. If that ever changes, it will be announced on this page first, and features listed here as free will not move behind a paywall.']);
   const main = `${crumbsHtml(p)}<div class="wrap"><div class="hero"><h1>${esc(p.h1)}</h1><p class="lead">${esc(p.lead)}</p></div>
+<div class="narrow" style="margin:0 auto 32px"><h2>Why is ${BRAND} free?</h2><p class="answer">${BRAND} is free because it costs very little to run. Every screenshot and video is rendered by your own browser, not by our servers, so there is no per-export cost to pass on. The site is a set of static pages, and there are no accounts, uploads or storage to pay for.</p>
+<h2>What's the catch?</h2><p>There isn't a hidden one: no watermark, no trial that ends, no export limit and no sign-up. The trade-off is that your projects live only in your browser, so export a JSON backup from the Library tab if you want to keep them.</p>${updatedLine(UPDATED)}</div>
 <div class="card" style="max-width:560px;margin:0 auto;text-align:center;padding:30px"><h2 style="margin:0">Free</h2><p style="font-size:44px;font-weight:800;margin:6px 0;letter-spacing:-.04em">$0 <span style="font-size:16px;color:var(--muted);font-weight:500">forever</span></p><p>All features. No card. No sign-up.</p><p style="margin-top:16px"><a class="btn btn-primary btn-lg" href="/#studio">Open the studio</a></p></div></div>
 <section><div class="wrap"><h2>What's included</h2><table class="cmp"><thead><tr><th>Feature</th><th>Free plan</th></tr></thead><tbody>${rows.map(([f, v]) => `<tr><td>${f}</td><td>${v}</td></tr>`).join('')}</tbody></table></div></section>
 ${faqHtml(faqs, 'Pricing FAQ')}`;
-  return layout(p, main, appLd(p, BRAND) + faqLd(faqs));
+  return layout(p, main, [appLd(p, BRAND), faqLd(faqs, p)]);
 }
 
 function appPage(p) {
@@ -226,7 +269,27 @@ function appPage(p) {
 }
 
 function plainPage(p) {
-  return layout(p, `${crumbsHtml(p)}<div class="wrap"><div class="hero" style="text-align:left"><h1>${esc(p.h1)}</h1></div><div class="prose">${p.body}</div></div>`);
+  return layout(p, `${crumbsHtml(p)}<div class="wrap"><div class="hero" style="text-align:left"><h1>${esc(p.h1)}</h1></div><div class="prose">${p.body}${updatedLine(UPDATED)}</div></div>`);
+}
+function guidesHub(p) {
+  const main = `${crumbsHtml(p)}<div class="wrap"><div class="hero"><h1>${esc(p.h1)}</h1><p class="lead">${esc(p.lead)}</p></div>
+<div class="grid">${guidePages.map((g) => `<a class="card" href="${path(g.slug)}"><h2 style="font-size:18px;margin:0 0 6px">${esc(g.h1)}</h2><p>${esc(g.desc)}</p><span class="go">${g.minutes} min read →</span></a>`).join('')}</div></div>
+<section><div class="wrap"><h2>Free generators</h2><div class="grid">${['whatsapp-chat-generator', 'imessage-generator', 'chat-video-maker', 'texting-story-maker'].map((sl) => cardFor(bySlug[sl])).join('')}</div></div></section>`;
+  return layout(p, main, [{ '@type': 'ItemList', '@id': url(p.slug) + '#list', itemListElement: guidePages.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.h1, url: url(g.slug) })) }]);
+}
+function guidePage(p) {
+  const toc = [...p.body.matchAll(/<h2 id="([^"]+)">([^<]+)<\/h2>/g)];
+  const main = `${crumbsHtml(p)}<article class="wrap narrow guide">
+<header><h1>${esc(p.h1)}</h1><p class="byline">By <a href="${AUTHOR.url}">${esc(AUTHOR.name)}</a> · Updated <time datetime="${p.updated}">${fmtDate(p.updated)}</time> · ${p.minutes} min read</p></header>
+<div class="answer-box"><b>Quick answer</b><p>${esc(p.summary)}</p></div>
+<nav class="toc" aria-label="On this page"><b>On this page</b><ol>${toc.map(([, id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ol></nav>
+<div class="prose">${p.body}</div>${noteBox}
+</article>
+<section><div class="wrap"><h2>Try it free</h2><div class="grid">${p.related.map((sl) => cardFor(bySlug[sl])).join('')}</div></div></section>
+<section><div class="wrap"><h2>More guides</h2><div class="grid">${guidePages.filter((g) => g !== p).map((g) => `<a class="card" href="${path(g.slug)}"><h3>${esc(g.h1)}</h3><p>${esc(g.desc)}</p><span class="go">Read →</span></a>`).join('')}</div></div></section>`;
+  const faqs = [...p.body.matchAll(/<h3>([^<]+)<\/h3>\s*<p>([\s\S]*?)<\/p>/g)].map(([, q, a]) => [q, a.replace(/<[^>]+>/g, '')]);
+  // TODO(owner): replace the Organization author with a named Person (name, url, sameAs) once confirmed.
+  return layout(p, main, [{ '@type': 'Article', '@id': url(p.slug) + '#article', headline: p.h1, description: p.desc, datePublished: p.published, dateModified: p.updated, author: { '@id': ORG }, publisher: { '@id': ORG }, image: `${SITE}/og.png`, mainEntityOfPage: { '@id': url(p.slug) + '#webpage' }, inLanguage: 'en' }, ...(faqs.length ? [faqLd(faqs, p)] : [])]);
 }
 
 /* ── PNG writer for og.png / apple-touch-icon ── */
@@ -241,8 +304,8 @@ function png(w, h, pixel) {
 }
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const inRR = (x, y, bx, by, bw, bh, r) => { if (x < bx || y < by || x > bx + bw || y > by + bh) return false; const cx = Math.min(Math.max(x, bx + r), bx + bw - r), cy = Math.min(Math.max(y, by + r), by + bh - r); return (x - cx) ** 2 + (y - cy) ** 2 <= r * r; };
-function ogImage() {
-  const bubbles = [[640, 120, 360, 70, 35, [255, 255, 255]], [760, 215, 300, 70, 35, [167, 139, 250]], [640, 310, 420, 70, 35, [255, 255, 255]], [820, 405, 240, 70, 35, [167, 139, 250]], [640, 500, 180, 50, 25, [255, 255, 255]]];
+function ogImage(accent = [167, 139, 250]) {
+  const bubbles = [[640, 120, 360, 70, 35, [255, 255, 255]], [760, 215, 300, 70, 35, accent], [640, 310, 420, 70, 35, [255, 255, 255]], [820, 405, 240, 70, 35, accent], [640, 500, 180, 50, 25, [255, 255, 255]]];
   const blocks = [[110, 200, 380, 44, 12], [110, 270, 300, 44, 12], [110, 360, 230, 22, 11], [110, 400, 270, 22, 11]];
   return png(1200, 630, (x, y) => {
     let c = mix([30, 19, 56], [109, 40, 217], (x / 1200) * 0.7 + (y / 630) * 0.3);
@@ -271,7 +334,7 @@ rmSync(OUT, { recursive: true, force: true });
 const write = (rel, content) => { const f = join(OUT, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, content); };
 
 for (const p of pages) {
-  const html = p.type === 'home' ? homePage(p) : p.type === 'tool' ? toolPage(p) : p.type === 'hub' ? hubPage(p) : p.type === 'pricing' ? pricingPage(p) : p.type === 'app' ? appPage(p) : plainPage(p);
+  const html = p.type === 'home' ? homePage(p) : p.type === 'tool' ? toolPage(p) : p.type === 'hub' ? hubPage(p) : p.type === 'pricing' ? pricingPage(p) : p.type === 'app' ? appPage(p) : p.type === 'guides' ? guidesHub(p) : p.type === 'guide' ? guidePage(p) : plainPage(p);
   write(p.slug ? `${p.slug}/index.html` : 'index.html', html);
 }
 write('404.html', layout({ slug: '404', type: 'page', nav: 'Not found', title: `Page not found | ${BRAND}`, desc: 'This page does not exist.', noindex: true }, `<div class="wrap"><div class="hero"><h1>Page not found</h1><p class="lead">That page doesn't exist. Try one of our free generators instead.</p><a class="btn btn-primary btn-lg" href="/generators/">See all generators</a></div></div>`).replace(/<link rel="canonical"[^>]*>\n/, ''));
@@ -282,6 +345,7 @@ copyFileSync(join(SRC, 'assets', 'studio.js'), join(OUT, 'assets', 'studio.js'))
 write('favicon.svg', LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
 write('logo.svg', LOGO_FULL);
 write('og.png', ogImage());
+for (const t of toolPages) write(`og/${t.slug}.png`, ogImage(OG_ACCENT[t.platform] || [167, 139, 250]));
 write('apple-touch-icon.png', touchIcon());
 write('icon-192.png', touchIcon(192));
 write('icon-512.png', touchIcon(512));
@@ -295,13 +359,19 @@ write('site.webmanifest', JSON.stringify({
 }, null, 1));
 copyFileSync(join(SRC, 'assets', 'pwa.js'), join(OUT, 'assets', 'pwa.js'));
 write('sw.js', readFileSync(join(SRC, 'assets', 'sw.js'), 'utf8').replaceAll('__VER__', VER));
-write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /404.html\n\nSitemap: ${SITE}/sitemap.xml\n`);
-const prio = (p) => (p.type === 'home' ? '1.0' : p.type === 'tool' ? '0.9' : p.type === 'hub' ? '0.8' : p.type === 'pricing' ? '0.6' : '0.3');
-write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.filter((p) => !p.noindex).map((p) => `  <url><loc>${url(p.slug)}</loc><lastmod>${TODAY}</lastmod><priority>${prio(p)}</priority></url>`).join('\n')}\n</urlset>\n`);
+const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot'];
+write('robots.txt', `# ${BRAND}: all public pages may be crawled, including by AI search and answer engines.\nUser-agent: *\nAllow: /\nDisallow: /404.html\n\n${AI_BOTS.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /404.html`).join('\n\n')}\n\nSitemap: ${SITE}/sitemap.xml\n`);
+write('llms.txt', `# ${BRAND}\n\n> ${ENTITY}\n\nAll chats, posts and videos made with ${BRAND} are fictional mockups for entertainment, storytelling, design and teaching. Using them to deceive, impersonate, harass or defraud is not allowed: ${url('acceptable-use')}\n\n## Key facts\n\n${FACTS.map((f) => `- ${f}`).join('\n')}\n\n## Generators\n\n${toolPages.map((t) => `- [${t.h1}](${url(t.slug)}): ${t.desc}`).join('\n')}\n\n## Guides\n\n${guidePages.map((g) => `- [${g.h1}](${url(g.slug)}): ${g.desc}`).join('\n')}\n\n## About\n\n- [About](${url('about')})\n- [Why it's free](${url('pricing')})\n- [Acceptable use](${url('acceptable-use')})\n- [Privacy](${url('privacy')})\n`);
+write(`${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
+const prio = (p) => (p.type === 'home' ? '1.0' : p.type === 'tool' ? '0.9' : p.type === 'hub' || p.type === 'guides' ? '0.8' : p.type === 'guide' ? '0.7' : p.type === 'pricing' ? '0.6' : '0.3');
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.filter((p) => !p.noindex).map((p) => `  <url><loc>${url(p.slug)}</loc><lastmod>${p.updated || UPDATED}</lastmod><priority>${prio(p)}</priority></url>`).join('\n')}\n</urlset>\n`);
 // Netlify / Cloudflare Pages headers
 write('_headers', `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'\n\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/*.png\n  Cache-Control: public, max-age=604800\n\n/sw.js\n  Cache-Control: no-cache\n  Service-Worker-Allowed: /\n`);
 // Vercel equivalent
 const VERCEL = { cleanUrls: false, trailingSlash: true, headers: [
+  // Keep preview / *.vercel.app hosts out of search results; dummydetail.com is the canonical host.
+  { source: '/(.*)', has: [{ type: 'host', value: 'chatsmith-ten.vercel.app' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+  { source: '/(.*)', has: [{ type: 'host', value: '(?<sub>.*)\\.vercel\\.app' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
   { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }, { key: 'Service-Worker-Allowed', value: '/' }] },
   { source: '/assets/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
   { source: '/(.*)', headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }, { key: 'X-Frame-Options', value: 'SAMEORIGIN' }, { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' }] }] };
@@ -314,4 +384,5 @@ const kwRows = pages.map((p) => `| \`${path(p.slug)}\` | **${p.kw.primary}** | $
 const onpage = pages.map((p) => `| \`${path(p.slug)}\` | ${p.title.length} | ${p.desc.length} | ${esc(p.h1)} |`).join('\n');
 write('../KEYWORDS.md', readFileSync(join(SRC, 'keywords-intro.md'), 'utf8') + `\n## Keyword map (one primary keyword per URL — no cannibalisation)\n\nVol/KD are directional estimates (H/M/L). Validate in Ahrefs, Semrush or Google Search Console before investing in more content.\n\n| URL | Primary keyword | Intent | Vol | KD | Secondary keywords | Long-tail (used in FAQ/H2s) |\n|---|---|---|---|---|---|---|\n${kwRows}\n\n## On-page checklist output\n\n| URL | Title length (≤60) | Meta description length (≤160) | H1 |\n|---|---|---|---|\n${onpage}\n`);
 
+write('../seo/indexnow-key.txt', INDEXNOW_KEY + '\n');
 console.log(`Built ${pages.length + 1} pages into ${OUT} for ${SITE}`);
