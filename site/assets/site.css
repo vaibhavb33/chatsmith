@@ -963,3 +963,14 @@ div.narrow:not(.wrap){max-width:760px}
 @media(max-width:480px){table.cmp{font-size:13.5px}table.cmp th,table.cmp td{padding:9px 8px;overflow-wrap:anywhere}}
 .cmp.plain td:nth-child(n){color:inherit;font-weight:inherit}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* One centred content column for every content section below the hero and editor */
+main section>.wrap{max-width:840px}
+main section>.wrap.narrow>*,main section .sub{max-width:none}
+main section{padding:34px 0}
+main section+section{padding-top:18px}
+@media(max-width:700px){main section{padding:22px 0}main section+section{padding-top:8px}}
+main section .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:640px){main section .steps{grid-template-columns:1fr}}
+/* Avoid a single orphan card on the last row of a 3-column grid */
+@media(min-width:861px){main section .grid>:last-child:nth-child(3n+1):not(:nth-child(4)){grid-column:1/-1}main section .grid:has(>:first-child:nth-last-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:641px) and (max-width:860px){main section .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
