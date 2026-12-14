@@ -974,3 +974,10 @@ main section .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Avoid a single orphan card on the last row of a 3-column grid */
 @media(min-width:861px){main section .grid>:last-child:nth-child(3n+1):not(:nth-child(4)){grid-column:1/-1}main section .grid:has(>:first-child:nth-last-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:641px) and (max-width:860px){main section .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* card grids placed straight under a page heading share the centred content column */
+main>.wrap>.grid{max-width:800px;margin-left:auto;margin-right:auto}
+@media(min-width:861px){main>.wrap>.grid>:last-child:nth-child(3n+1):not(:nth-child(4)){grid-column:1/-1}main>.wrap>.grid:has(>:first-child:nth-last-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:641px) and (max-width:860px){main>.wrap>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+main .prose{max-width:none}
+main .wrap.narrow.guide{max-width:840px}
+main .wrap.narrow.guide>*{max-width:none}
