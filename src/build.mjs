@@ -7,7 +7,7 @@ import { pages, toolPages, bySlug, BRAND } from './pages.mjs';
 import { EXTRA, ENTITY, FACTS } from './seo-content.mjs';
 import { GUIDES, AUTHOR } from './guides.mjs';
 import { createHash } from 'node:crypto';
-import { TYPES, PLATFORMS, EXISTING, USE_NOTE, SPOT, QA, TYPE_QA } from './platform-pages.mjs';
+import { TYPES, PLATFORMS, EXISTING, USE_NOTE, SPOT, QA, TYPE_QA, DEEP } from './platform-pages.mjs';
 
 // Guides are registered as pages so the nav, sitemap and keyword report pick them up.
 const guidePages = GUIDES.map((g) => ({ type: 'guide', kw: { primary: g.h1.toLowerCase(), intent: 'Informational', vol: 'M', kd: 'Low', secondary: [], longtail: [] }, ...g }));
@@ -224,7 +224,10 @@ function platPage(p) {
 <div class="wrap"><div class="hero"><h1>${esc(p.h1)}</h1><p class="lead">${esc(p.desc)}</p>${badges}</div>${studioDiv(p)}<p class="disclaimer"><a href="/app/?platform=${p.platform}&amp;mode=${hub.mode}"><strong>Open in the full-screen studio →</strong></a></p>${noteBox}</div>
 <section><div class="wrap narrow"><h2>What is a ${esc(kwCase(p.kw.primary))}?</h2><p class="answer">${esc(p.answer)}</p></div></section>
 <section><div class="wrap narrow"><h2>What the ${esc(p.nav)} mockup looks like</h2><p>${esc(p.look)}</p></div></section>
+${DEEP[p.platform] ? `<section><div class="wrap"><h2>Everything you can add to a ${esc(p.nav)} mockup</h2><div class="grid">${DEEP[p.platform].add.map(([h, d]) => `<div class="card"><h3>${esc(h)}</h3><p>${esc(d)}</p></div>`).join('')}</div></div></section>` : ''}
 <section><div class="wrap"><h2>How to make a ${esc(topicOf(p.kw.primary))}</h2><ol class="steps"><li>${esc(`The ${p.nav} style is already loaded in the editor above, or open it in the full-screen studio.`)}</li>${hub.steps.slice(1).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div></section>
+${DEEP[p.platform] ? `<section><div class="wrap narrow"><h2>Tips for a realistic ${esc(p.nav)} mockup</h2><ul class="uses">${DEEP[p.platform].tips.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></section>
+<section><div class="wrap"><h2>${esc(p.nav)} mockup ideas to try</h2><div class="grid">${DEEP[p.platform].ideas.map(([h, d]) => `<div class="card"><h3>${esc(h)}</h3><p>${esc(d)}</p></div>`).join('')}</div></div></section>` : ''}
 <section><div class="wrap"><h2>What people use it for</h2><ul class="uses">${p.uses.map((u) => `<li>${esc(u)}</li>`).join('')}</ul></div></section>
 ${p.noindex ? '' : spotSection(p.platform, p.nav)}
 ${respNote(hub.key, p.extraNote)}

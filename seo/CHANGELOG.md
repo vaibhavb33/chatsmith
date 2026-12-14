@@ -1,5 +1,10 @@
 # SEO changelog
 
+## 2026-12-14: expanded the 15 highest-demand platform pages
+
+- Twitter DM, Android text, Snapchat, Tinder, Slack, Teams, LinkedIn message, ChatGPT, iPhone notification, call screen, Instagram story, Facebook post, Reddit post, TikTok post and Instagram profile pages each gained three sections: "Everything you can add" (only fields that exist in the studio), "Tips for a realistic mockup" and "Mockup ideas to try" (original examples).
+- These pages grew from about 600 to 660–850 words. Their overlap with the closest other page fell from about 0.34 to 0.24–0.30.
+
 ## 2026-12-14: full-site audit pass (see seo/SEO-AUDIT-2026-12.md)
 
 - Crawled all 107 URLs; inventory, keyword map, 2,859-row keyword database and old-vs-new metadata in `seo/audit/`.
