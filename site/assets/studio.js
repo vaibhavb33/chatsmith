@@ -3761,7 +3761,7 @@ function appShell() {
     <button type="button" data-act="share">${ICONS.share}<span>Copy share link</span></button>
     <button type="button" data-act="share-preview">${ICONS.eye}<span>Share view-only preview</span></button>
     <button type="button" data-install hidden>${ICONS.export}<span>Install app</span></button>
-    <hr><a href="/">${ICONS.back}<span>DummyDetail home</span></a><a href="/about/#contact">${ICONS.share}<span>Suggest an idea</span></a><a href="/terms/">${ICONS.file}<span>Terms of service</span></a><a href="/privacy/">${ICONS.file}<span>Privacy policy</span></a></div>
+    <hr><a href="/">${ICONS.back}<span>DummyDetail home</span></a><a href="mailto:dummydetaills@gmail.com?subject=DummyDetail%20idea">${ICONS.share}<span>Suggest an idea</span></a><a href="/terms/">${ICONS.file}<span>Terms of service</span></a><a href="/privacy/">${ICONS.file}<span>Privacy policy</span></a></div>
   <div class="ap-msheet ap-mdoc" role="dialog" aria-label="View actions" hidden><div class="ap-mhead"><b data-ui="mdoctitle">View</b><button type="button" class="ap-shbtn" data-act="m-closeall" aria-label="Close">${ICONS.x}</button></div>
     <button type="button" data-act="doc-rename">${ICONS.pencil}<span>Rename view</span></button>
     <button type="button" data-act="doc-dup">${ICONS.copy}<span>Duplicate view</span></button>
@@ -3831,7 +3831,7 @@ function platChips(list) {
   const shown = list.length > 9 && !all ? list.slice(0, 8) : list;
   return `<div class="ap-chips">${shown.map((p) => `<button type="button" data-plat="${p}" class="${st.platform === p ? 'on' : ''}"><i class="pdot pd-${p}"></i>${CHIP[p] || LABELS[p]}</button>`).join('')}</div>
     ${list.length > 9 ? `<button type="button" class="ap-more" data-act="more-plat">${all ? 'Show less' : `More platforms <em>+${list.length - 8}</em>`}<i class="${all ? 'up' : ''}">${ICONS.chev}</i></button>` : ''}
-    <a class="ap-req" href="/about/#contact">Missing a view? <b>Request it</b> ${ICONS.share}</a>`;
+    <a class="ap-req" href="mailto:dummydetaills@gmail.com?subject=DummyDetail%20view%20request&amp;body=Please%20add%20this%20view%3A%20">Missing a view? <b>Request it</b> ${ICONS.share}</a>`;
 }
 function appPanel() {
   switch (ui.view) {

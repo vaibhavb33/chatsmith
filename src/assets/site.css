@@ -60,10 +60,11 @@ table.cmp{width:100%;border-collapse:collapse;background:#fff;border:1px solid v
 .disclaimer{font-size:13px;color:var(--muted);text-align:center;margin:10px 0 0}
 /* footer */
 .ft{border-top:1px solid var(--line);margin-top:40px;padding:40px 0 30px;font-size:14px;background:#fff}
-.ft .cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:24px}
+.ft .cols{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1fr;gap:24px}
 .ft h4{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .ft ul{list-style:none;margin:0;padding:0}.ft li{margin:6px 0}.ft a{color:var(--ink);text-decoration:none}.ft a:hover{color:var(--brand)}
 .ft small{display:block;color:var(--muted);margin-top:28px}
+@media(max-width:1000px){.ft .cols{grid-template-columns:1fr 1fr 1fr}.ft .cols>div:first-child{grid-column:1/-1}}
 @media(max-width:760px){.ft .cols{grid-template-columns:1fr 1fr}}
 
 /* ───────── studio ───────── */
@@ -956,3 +957,4 @@ div.narrow:not(.wrap){max-width:760px}
 .guide .prose h2{margin-top:34px}
 .guide .prose table.cmp{margin:14px 0}
 .guide .steps{margin:12px 0}
+.contact-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
