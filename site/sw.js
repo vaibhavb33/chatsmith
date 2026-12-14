@@ -1,9 +1,9 @@
-/* Chatsmith service worker: works offline after the first visit. */
-const VERSION = 'mxlwifnn';
-const CACHE = `chatsmith-${VERSION}`;
-const CORE = ['/', '/app/', '/generators/', '/texting-story-maker/', '/chat-video-maker/', '/404.html', '/site.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/assets/site.css?v=mxlwifnn', '/assets/studio.js?v=mxlwifnn', '/assets/pwa.js?v=mxlwifnn'];
+/* DummyDetail service worker: works offline after the first visit. */
+const VERSION = 'mxmzvhdd';
+const CACHE = `dummydetail-${VERSION}`;
+const CORE = ['/', '/app/', '/generators/', '/texting-story-maker/', '/chat-video-maker/', '/404.html', '/site.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/assets/site.css?v=mxmzvhdd', '/assets/studio.js?v=mxmzvhdd', '/assets/pwa.js?v=mxmzvhdd'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('chatsmith-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => (k.startsWith('dummydetail-') || k.startsWith('chatsmith-')) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;

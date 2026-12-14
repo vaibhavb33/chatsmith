@@ -1,7 +1,7 @@
 {
  "id": "/",
- "name": "Chatsmith – Fake Chat & Post Generator",
- "short_name": "Chatsmith",
+ "name": "DummyDetail – Fake Chat & Post Generator",
+ "short_name": "DummyDetail",
  "description": "Make chat screenshots, texting-story videos and social post mockups. Free, private, works offline.",
  "start_url": "/app/?source=pwa",
  "scope": "/",

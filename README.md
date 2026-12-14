@@ -1,4 +1,4 @@
-# Chatsmith
+# DummyDetail
 
 Free fake chat, post and texting-story generator: a static site with a browser-only studio.
 Everything renders on the user's device; nothing is uploaded.

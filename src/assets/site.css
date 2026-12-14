@@ -933,3 +933,6 @@ html.ap-darkui .ap .ent-note a{color:#C4B5FD}
 .ft .ft-legal + small{margin-top:14px}
 .wl-legal{margin:10px 0 0;font-size:12px;color:var(--ap-muted,#6B6880);text-align:center}
 .wl-legal a{color:var(--brand);font-weight:600}
+/* ───────── DummyDetail wordmark ───────── */
+.logo .wm{letter-spacing:-.03em}
+.logo .wm span{background:linear-gradient(90deg,#6D28D9,#DB2777);-webkit-background-clip:text;background-clip:text;color:transparent}

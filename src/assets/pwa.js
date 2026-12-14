@@ -1,4 +1,4 @@
-/* Chatsmith PWA: registers the service worker and shows an "Install app" button when the browser allows it. */
+/* DummyDetail PWA: registers the service worker and shows an "Install app" button when the browser allows it. */
 (() => {
   if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   let deferred = null;

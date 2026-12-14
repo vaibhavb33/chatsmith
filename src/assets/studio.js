@@ -1,4 +1,4 @@
-﻿/*! Chatsmith Studio — canvas chat, post & video mockup editor. Every feature free. */
+﻿/*! DummyDetail Studio — canvas chat, post & video mockup editor. Every feature free. */
 (() => {
 'use strict';
 const root = document.getElementById('studio');
@@ -1711,7 +1711,7 @@ const XDEF = {
     { sec: 'This week', name: 'design.club', avatar: '', text: 'and 214 others liked your reel.', time: '5d', right: 'post', thumb: '' }] }),
   ttfeed: () => ({ image: '', name: 'novastudio', avatar: '', caption: 'POV: you finally ship the side project 🚀 #buildinpublic #fyp', music: 'original sound - novastudio', likes: '248.1K', comments: '1,920', saves: '31.4K', shares: '8,204', tab: 'foryou', liked: false }),
   igprofile: () => ({ handle: 'novastudio', name: 'Nova Studio', avatar: '', verified: true, posts: '248', followers: '128K', following: '312', category: 'Design studio',
-    bio: 'We build free tools for creators ✨\nLisbon · Remote', link: 'chatsmith.app', own: false, followed: false, grid: [],
+    bio: 'We build free tools for creators ✨\nLisbon · Remote', link: 'dummydetail.app', own: false, followed: false, grid: [],
     highlights: [{ title: 'Studio', img: '' }, { title: 'Team', img: '' }, { title: 'Launch', img: '' }, { title: 'Q&A', img: '' }] }),
 };
 const XNEW = {
@@ -2674,7 +2674,7 @@ function download(blob, name) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
-const fileBase = (s) => `chatsmith-${s.platform}-${stamp()}`;
+const fileBase = (s) => `dummydetail-${s.platform}-${stamp()}`;
 
 /* ZIP (store) */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -3488,13 +3488,13 @@ root.addEventListener('click', async (e) => {
     case 'proj-load': { const p = LS.get('cs_projects', [])[k]; if (p) { st = merge(p.state, p.state.platform); ui.tab = isPost(st) ? 'Post' : 'Chat'; renderAll(); toast(`Opened “${p.name}”`); } break; }
     case 'proj-del': { const pr = LS.get('cs_projects', []); if (confirm(`Delete “${pr[k]?.name}”?`)) { pr.splice(k, 1); LS.set('cs_projects', pr); renderBody(); } break; }
     case 'proj-json': { const p = LS.get('cs_projects', [])[k]; download(new Blob([JSON.stringify(p, null, 1)], { type: 'application/json' }), `${p.name.replace(/[^\w-]+/g, '_')}.json`); break; }
-    case 'cur-json': download(new Blob([JSON.stringify({ name: 'chatsmith', state: st }, null, 1)], { type: 'application/json' }), `${fileBase(st)}.json`); break;
+    case 'cur-json': download(new Blob([JSON.stringify({ name: 'dummydetail', state: st }, null, 1)], { type: 'application/json' }), `${fileBase(st)}.json`); break;
     case 'zip-all': {
       const pr = LS.get('cs_projects', []); toast(`Rendering ${pr.length} images…`);
       const scale = scaleVal();
       const files = [];
       for (const [n, p] of pr.entries()) { const s = merge(p.state, p.state.platform); files.push({ name: `${String(n + 1).padStart(2, '0')}-${p.name.replace(/[^\w-]+/g, '_')}.png`, data: await blobBytes(await toBlob(s, scale)) }); }
-      download(makeZip(files), `chatsmith-projects-${stamp()}.zip`); toast('ZIP ready'); break;
+      download(makeZip(files), `dummydetail-projects-${stamp()}.zip`); toast('ZIP ready'); break;
     }
     case 'slides-zip': {
       const scale = scaleVal(); const files = [];
@@ -3672,23 +3672,23 @@ async function exportVideo() {
 
 /* ───────────────────────── full-screen app layout ───────────────────────── */
 function appShell() {
-  const logo = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><defs><linearGradient id="aplg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#DB2777"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#aplg)"/><path d="M8 11.5a3.5 3.5 0 0 1 3.5-3.5h9A3.5 3.5 0 0 1 24 11.5v5a3.5 3.5 0 0 1-3.5 3.5H14l-4.2 3.4c-.5.4-1.3 0-1.3-.6V20.3A3.5 3.5 0 0 1 8 17.4z" fill="#fff"/></svg>';
+  const logo = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><defs><linearGradient id="aplg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#DB2777"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#aplg)"/><path d="M9.6 7.5H15.6a7.5 7.5 0 0 1 0 15H11.6L7.4 25.3c-.6.4-1.3-.1-1.1-.8L8.2 19.6V8.9a1.4 1.4 0 0 1 1.4-1.4z" fill="#fff"/><circle cx="12.3" cy="15" r="1.45" fill="#7C3AED"/><circle cx="15.8" cy="15" r="1.45" fill="#A23AD8"/><circle cx="19.3" cy="15" r="1.45" fill="#DB2777"/></svg>';
   return `
 <div class="ap">
   <nav class="ap-rail" aria-label="Studio">
-    <a class="ap-logo" href="/" title="Chatsmith home">${logo}</a>
+    <a class="ap-logo" href="/" title="DummyDetail home">${logo}</a>
     ${[['editor', 'Editor'], ['projects', 'Projects'], ['gallery', 'Gallery'], ['library', 'Library'], ['export', 'Export']].map(([v, l]) => `<button type="button" class="ap-railbtn" data-view="${v}">${ICONS[v]}<span>${l}</span></button>`).join('')}
     <span class="ap-sp"></span>
-    <button type="button" class="ap-railbtn" data-install hidden title="Install Chatsmith as an app">${ICONS.export}<span>Install</span></button>
+    <button type="button" class="ap-railbtn" data-install hidden title="Install DummyDetail as an app">${ICONS.export}<span>Install</span></button>
     <button type="button" class="ap-railbtn" data-act="help" title="Help: what can I make, quick tour"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2h.01"/></svg><span>Help</span></button>
     <button type="button" class="ap-railbtn" data-act="lang-pop" title="App language">${ICONS.globe}<span>Language</span></button>
     <div class="ap-lang" role="menu" aria-label="App language" hidden>${LANGS.map(([k, l]) => `<button type="button" role="menuitemradio" data-act="set-lang" data-k="${k}">${l}</button>`).join('')}</div>
     <button type="button" class="ap-railbtn" data-act="ui-theme" title="Light / dark interface">${ICONS.moon}<span>Theme</span></button>
-    <a class="ap-railbtn" href="/" title="Back to Chatsmith">${ICONS.back}<span>Site</span></a>
+    <a class="ap-railbtn" href="/" title="Back to DummyDetail">${ICONS.back}<span>Site</span></a>
   </nav>
   <div class="ap-sheet" role="dialog" aria-label="Editor">
     <div class="ap-shhead"><span class="ap-grip" aria-hidden="true"></span>
-      <a class="ap-shlogo" href="/" title="Chatsmith home">${logo}</a><b class="ap-shtitle" data-ui="shtitle">Editor</b>
+      <a class="ap-shlogo" href="/" title="DummyDetail home">${logo}</a><b class="ap-shtitle" data-ui="shtitle">Editor</b>
       <button type="button" class="ap-shbtn" data-act="lang-pop" aria-label="App language">${ICONS.globe}</button>
       <button type="button" class="ap-shbtn" data-act="ui-theme" aria-label="Light / dark interface">${ICONS.moon}</button>
       <button type="button" class="ap-shbtn" data-act="m-menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -3761,7 +3761,7 @@ function appShell() {
     <button type="button" data-act="share">${ICONS.share}<span>Copy share link</span></button>
     <button type="button" data-act="share-preview">${ICONS.eye}<span>Share view-only preview</span></button>
     <button type="button" data-install hidden>${ICONS.export}<span>Install app</span></button>
-    <hr><a href="/">${ICONS.back}<span>Chatsmith home</span></a><a href="/about/#contact">${ICONS.share}<span>Suggest an idea</span></a><a href="/terms/">${ICONS.file}<span>Terms of service</span></a><a href="/privacy/">${ICONS.file}<span>Privacy policy</span></a></div>
+    <hr><a href="/">${ICONS.back}<span>DummyDetail home</span></a><a href="/about/#contact">${ICONS.share}<span>Suggest an idea</span></a><a href="/terms/">${ICONS.file}<span>Terms of service</span></a><a href="/privacy/">${ICONS.file}<span>Privacy policy</span></a></div>
   <div class="ap-msheet ap-mdoc" role="dialog" aria-label="View actions" hidden><div class="ap-mhead"><b data-ui="mdoctitle">View</b><button type="button" class="ap-shbtn" data-act="m-closeall" aria-label="Close">${ICONS.x}</button></div>
     <button type="button" data-act="doc-rename">${ICONS.pencil}<span>Rename view</span></button>
     <button type="button" data-act="doc-dup">${ICONS.copy}<span>Duplicate view</span></button>

@@ -1,4 +1,4 @@
-﻿// Static site generator for Chatsmith. Usage:  SITE_URL=https://your-domain.com node src/build.mjs
+﻿// Static site generator for DummyDetail. Usage:  SITE_URL=https://your-domain.com node src/build.mjs
 import { mkdirSync, writeFileSync, copyFileSync, rmSync, readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
@@ -16,7 +16,10 @@ const url = (slug) => `${SITE}/${slug ? slug + '/' : ''}`;
 const path = (slug) => `/${slug ? slug + '/' : ''}`;
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 
-const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#DB2777"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M8 11.5a3.5 3.5 0 0 1 3.5-3.5h9A3.5 3.5 0 0 1 24 11.5v5a3.5 3.5 0 0 1-3.5 3.5H14l-4.2 3.4c-.5.4-1.3 0-1.3-.6V20.3A3.5 3.5 0 0 1 8 17.4z" fill="#fff"/><circle cx="12.5" cy="14" r="1.4" fill="#7C3AED"/><circle cx="16" cy="14" r="1.4" fill="#7C3AED"/><circle cx="19.5" cy="14" r="1.4" fill="#7C3AED"/></svg>`;
+const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#DB2777"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M9.6 7.5H15.6a7.5 7.5 0 0 1 0 15H11.6L7.4 25.3c-.6.4-1.3-.1-1.1-.8L8.2 19.6V8.9a1.4 1.4 0 0 1 1.4-1.4z" fill="#fff"/><circle cx="12.3" cy="15" r="1.45" fill="#7C3AED"/><circle cx="15.8" cy="15" r="1.45" fill="#A23AD8"/><circle cx="19.3" cy="15" r="1.45" fill="#DB2777"/></svg>`;
+const WORDMARK = '<span class="wm">Dummy<span>Detail</span></span>';
+/* full logo (mark + name) as a standalone file */
+const LOGO_FULL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 40" width="236" height="40"><g transform="translate(0 4)"><defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#DB2777"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgf)"/><path d="M9.6 7.5H15.6a7.5 7.5 0 0 1 0 15H11.6L7.4 25.3c-.6.4-1.3-.1-1.1-.8L8.2 19.6V8.9a1.4 1.4 0 0 1 1.4-1.4z" fill="#fff"/><circle cx="12.3" cy="15" r="1.45" fill="#7C3AED"/><circle cx="15.8" cy="15" r="1.45" fill="#A23AD8"/><circle cx="19.3" cy="15" r="1.45" fill="#DB2777"/></g><text x="42" y="28.5" font-family="Inter,'Segoe UI',system-ui,-apple-system,Arial,sans-serif" font-size="24" font-weight="800" letter-spacing="-0.6" fill="#14112A">Dummy<tspan fill="#6D28D9">Detail</tspan></text></svg>`;
 
 const NAV = [['generators', 'Generators'], ['chat-video-maker', 'Chat video'], ['texting-story-maker', 'Texting stories']];
 
@@ -62,7 +65,7 @@ ${extraHead}
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="hd"><div class="wrap">
-  <a class="logo" href="/" aria-label="${BRAND} home">${LOGO}${BRAND}</a>
+  <a class="logo" href="/" aria-label="${BRAND} home">${LOGO}${WORDMARK}</a>
   <a class="hd-cta" href="/app/?platform=whatsapp&amp;mode=chat">Open studio</a>
   <button class="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="l1" d="M4 7h16"/><path class="l2" d="M4 12h16"/><path class="l3" d="M4 17h16"/></svg></button>
   <nav class="nav" id="nav" aria-label="Main">${NAV.map(([s, l]) => `<a href="${path(s)}"${s === p.slug ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<button type="button" class="install-btn" data-install hidden>Install app</button><a class="cta" href="/app/?platform=whatsapp&amp;mode=chat">Open studio — free</a></nav>
@@ -72,7 +75,7 @@ ${main}
 </main>
 <footer class="ft"><div class="wrap">
   <div class="cols">
-    <div><a class="logo" href="/">${LOGO}${BRAND}</a><p style="color:var(--muted);max-width:340px">Free chat screenshots, chat videos and post mockups. Private by design — everything renders on your device.</p></div>
+    <div><a class="logo" href="/">${LOGO}${WORDMARK}</a><p style="color:var(--muted);max-width:340px">Free chat screenshots, chat videos and post mockups. Private by design — everything renders on your device.</p></div>
     <div><h4>Chat generators</h4><ul>${toolPages.filter((t) => !['igpost', 'xpost'].includes(t.platform) && !t.tab && !t.kind).map((t) => `<li><a href="${path(t.slug)}">${t.nav}</a></li>`).join('')}</ul></div>
     <div><h4>Posts, comments & video</h4><ul>${['instagram-post-generator', 'tweet-generator', 'instagram-comment-generator', 'tiktok-comment-generator', 'youtube-comment-generator', 'chat-video-maker', 'texting-story-maker'].map((s) => `<li><a href="${path(s)}">${bySlug[s].nav}</a></li>`).join('')}<li><a href="/generators/">All generators</a></li></ul></div>
     <div><h4>Company</h4><ul>${['pricing', 'about', 'acceptable-use', 'privacy', 'terms'].map((s) => `<li><a href="${path(s)}">${bySlug[s].nav}</a></li>`).join('')}</ul></div>
@@ -213,7 +216,7 @@ function appPage(p) {
 <link rel="stylesheet" href="/assets/site.css?v=${VER}">
 </head>
 <body class="ap-body">
-<h1 class="skip">Chatsmith Studio</h1>
+<h1 class="skip">DummyDetail Studio</h1>
 <main id="studio" data-layout="app" data-platform="whatsapp"><noscript><p>The studio needs JavaScript. Everything runs locally in your browser.</p></noscript></main>
 <script src="/assets/studio.js?v=${VER}" defer></script>
 <script src="/assets/pwa.js?v=${VER}" defer></script>
@@ -245,18 +248,20 @@ function ogImage() {
     let c = mix([30, 19, 56], [109, 40, 217], (x / 1200) * 0.7 + (y / 630) * 0.3);
     for (const [bx, by, bw, bh, r, col] of bubbles) if (inRR(x, y, bx, by, bw, bh, r)) c = col;
     for (const [bx, by, bw, bh, r] of blocks) if (inRR(x, y, bx, by, bw, bh, r)) c = [255, 255, 255];
-    if (inRR(x, y, 110, 110, 64, 64, 18)) c = mix([124, 58, 237], [219, 39, 119], (x - 110) / 64);
+    if (inRR(x, y, 110, 110, 64, 64, 18)) { c = mix([124, 58, 237], [219, 39, 119], (x - 110) / 64); const u = (x - 110) / 2, v = (y - 110) / 2; if ((u >= 8.2 && u <= 15.6 && v >= 7.5 && v <= 22.5) || ((u - 15.6) ** 2 + (v - 15) ** 2 <= 56.25 && u >= 15.6) || ((t) => { const [ax, ay, bx, by, cx, cy] = [8.2, 19.4, 11.8, 22.6, 6.6, 25.2]; const d1 = (u - bx) * (ay - by) - (ax - bx) * (v - by), d2 = (u - cx) * (by - cy) - (bx - cx) * (v - cy), d3 = (u - ax) * (cy - ay) - (cx - ax) * (v - ay); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); })()) c = [255, 255, 255]; for (const dx of [12.3, 15.8, 19.3]) if ((u - dx) ** 2 + (v - 15) ** 2 <= 2.1) c = [124, 58, 237]; }
     return c;
   });
 }
 // App icon at any size; `pad` shrinks the glyph for maskable icons (safe zone).
 function touchIcon(size = 180, pad = 1) {
-  const k = 180 / size;
+  const k = 32 / size, dots = [[12.3, [124, 58, 237]], [15.8, [162, 58, 216]], [19.3, [219, 39, 119]]];
   return png(size, size, (px, py) => {
-    const x = 90 + (px * k - 90) / pad, y = 90 + (py * k - 90) / pad;
-    let c = mix([124, 58, 237], [219, 39, 119], (px + py) * k / 360);
-    if (inRR(x, y, 40, 50, 100, 66, 20) || (x > 50 && x < 72 && y > 105 && y < 135 && x - 50 < 135 - y)) c = [255, 255, 255];
-    for (const dx of [-22, 0, 22]) if ((x - 90 - dx) ** 2 + (y - 83) ** 2 < 49) c = [124, 58, 237];
+    const u = 16 + (px * k - 16) / pad, v = 16 + (py * k - 16) / pad;
+    let c = mix([124, 58, 237], [219, 39, 119], (px + py) / (2 * size));
+    const body = (u >= 8.2 && u <= 15.6 && v >= 7.5 && v <= 22.5) || ((u - 15.6) ** 2 + (v - 15) ** 2 <= 56.25 && u >= 15.6);
+    const tail = ((t) => { const [ax, ay, bx, by, cx, cy] = [8.2, 19.4, 11.8, 22.6, 6.6, 25.2]; const d1 = (u - bx) * (ay - by) - (ax - bx) * (v - by), d2 = (u - cx) * (by - cy) - (bx - cx) * (v - cy), d3 = (u - ax) * (cy - ay) - (cx - ax) * (v - ay); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); })();
+    if (body || tail) c = [255, 255, 255];
+    for (const [dx, col] of dots) if ((u - dx) ** 2 + (v - 15) ** 2 <= 1.45 ** 2) c = col;
     return c;
   });
 }
@@ -275,6 +280,7 @@ mkdirSync(join(OUT, 'assets'), { recursive: true });
 copyFileSync(join(SRC, 'assets', 'site.css'), join(OUT, 'assets', 'site.css'));
 copyFileSync(join(SRC, 'assets', 'studio.js'), join(OUT, 'assets', 'studio.js'));
 write('favicon.svg', LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+write('logo.svg', LOGO_FULL);
 write('og.png', ogImage());
 write('apple-touch-icon.png', touchIcon());
 write('icon-192.png', touchIcon(192));
