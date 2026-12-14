@@ -1688,13 +1688,18 @@ const XDEF = {
   callscreen: () => ({ name: 'Mom ❤️', label: 'mobile', avatar: '', wallpaper: '', state: 'incoming', duration: '02:14' }),
   homescreen: () => ({ wallpaper: '', widget: true, city: 'San Francisco', temp: '21°', cond: 'Mostly sunny', range: 'H:24°  L:15°', apps: 'FaceTime, Calendar, Photos, Camera, Mail, Clock, Maps, Weather, Notes, Reminders, Stocks, Books, App Store, Podcasts, TV, Health', dock: 'Phone, Safari, Messages, Music', badges: 'Messages:3, Mail:12, App Store:2' }),
   igstory: () => ({ name: 'novastudio', avatar: '', time: '2h', image: '', text: 'new drop this friday 👀', textStyle: 'pill', segs: 4, seg: 2, music: '', link: '', reply: 'Send message', liked: false }),
-  iginbox: () => ({ handle: 'novastudio', rows: [
-    { name: 'Mia Torres', avatar: '', text: 'Sent a reel by jordan_k', time: '2m', unread: true, online: true },
-    { name: 'Jordan', avatar: '', text: 'haha that is so true', time: '1h', unread: true, online: false },
-    { name: 'Sam Lee', avatar: '', text: 'Seen', time: '3h', unread: false, online: false },
-    { name: 'Design Club', avatar: '', text: 'Alex: meeting moved to 5', time: '1d', unread: false, online: true },
-    { name: 'Taylor', avatar: '', text: 'Liked a message', time: '2d', unread: false, online: false },
-    { name: 'Chris', avatar: '', text: 'You: see you then!', time: '1w', unread: false, online: false }] }),
+  iginbox: () => ({ handle: 'novastudio', me: '', myNote: 'Your note', primary: '5', navBar: true, rows: [
+    { name: 'Mia Torres', avatar: '', text: '3 new messages', time: '2m', unread: true, online: false, ring: 'story' },
+    { name: 'Nova Studio Team', avatar: '', text: 'Jordan sent a reel', time: '2h', unread: true, online: false, ring: 'none' },
+    { name: 'Sam Lee', avatar: '', text: 'Sent 5h ago', time: '', unread: false, online: false, ring: 'none' },
+    { name: 'Design Club', avatar: '', text: 'Sent 5h ago', time: '', unread: false, online: false, ring: 'seen' },
+    { name: 'Taylor Brooks', avatar: '', text: '3 new messages', time: '5h', unread: true, online: false, ring: 'none' },
+    { name: 'Chris', avatar: '', text: 'Seen yesterday', time: '', unread: false, online: true, ring: 'none' },
+    { name: 'Alex Kim', avatar: '', text: 'Liked a message', time: '1d', unread: false, online: false, ring: 'none' }],
+    notes: [
+      { name: 'Jordan', avatar: '', note: 'Starlight', sub: 'Lo-fi Beats', song: true },
+      { name: 'Sam Lee', avatar: '', note: 'Ocean Eyes', sub: 'Indie Mix', song: true },
+      { name: 'Taylor', avatar: '', note: 'beach this weekend? 🌊', sub: '', song: false }] }),
   wainbox: () => ({ rows: [
     { name: 'Alex', avatar: '', text: 'are you coming tonight?', time: '9:41', unread: '2', status: '' },
     { name: 'Family 🏡', avatar: '', text: 'Mom: dinner at 7', time: '9:12', unread: '5', status: '' },
@@ -1717,7 +1722,8 @@ const XDEF = {
 const XNEW = {
   'aichat.msgs': () => ({ role: 'user', text: 'New message', img: '' }),
   'lockscreen.notifs': () => ({ app: 'Messages', icon: '', color: '#34C759', title: 'New notification', text: 'Tap to edit', time: 'now' }),
-  'iginbox.rows': () => ({ name: 'New chat', avatar: '', text: 'Sent a message', time: 'now', unread: true, online: false }),
+  'iginbox.rows': () => ({ name: 'New chat', avatar: '', text: 'Sent a message', time: 'now', unread: true, online: false, ring: 'none' }),
+  'iginbox.notes': () => ({ name: 'Friend', avatar: '', note: 'Song title', sub: 'Artist', song: true }),
   'wainbox.rows': () => ({ name: 'New chat', avatar: '', text: 'Hello!', time: 'now', unread: '1', status: '' }),
   'igactivity.rows': () => ({ sec: 'New', name: 'new.user', avatar: '', text: 'liked your photo.', time: 'now', right: 'post', thumb: '' }),
   'igprofile.highlights': () => ({ title: 'New', img: '' }),
@@ -2067,6 +2073,83 @@ function drawStory(ctx, s) {
 }
 
 /* Inbox */
+function drawIGInbox2(ctx, s) {
+  const I = X(s), d = s.dark, fg = d ? '#F5F5F5' : '#000', grey = d ? '#A8A8A8' : '#737373', bg = d ? '#000' : '#fff', field = d ? '#262626' : '#EFEFF1', line = d ? '#363636' : '#DBDBDB';
+  const gradRing = (cx, cy, r) => { const g = ctx.createLinearGradient(cx - r, cy + r, cx + r, cy - r); g.addColorStop(0, '#FEDA75'); g.addColorStop(0.35, '#FA7E1E'); g.addColorStop(0.65, '#D62976'); g.addColorStop(1, '#962FBF'); return g; };
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  statusBar(ctx, s, fg);
+  const top = SB;
+  // header: centred username, more and compose
+  const hf = `700 22px ${FONT}`, hn = fit(hf, I.handle || '', 200), hw = measure(hf, hn) + 18;
+  txt(ctx, hn, W / 2 - hw / 2, top + 36, hf, fg); IX.chevD(ctx, W / 2 + hw / 2 - 5, top + 37, fg, 0.85);
+  IC.dots(ctx, W - 92, top + 36, fg);
+  ctx.save(); ctx.translate(W - 38, top + 36); ctx.scale(1.15, 1.15); IX.compose(ctx, 0, 0, fg); ctx.restore();
+  // search pill
+  const sy = top + 70; ctx.fillStyle = field; rr(ctx, 14, sy, W - 28, 42, 21); ctx.fill();
+  ctx.strokeStyle = grey; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(37, sy + 20, 7.5, 0.5, Math.PI * 1.9); ctx.stroke(); stroke(ctx, [[42.5, sy + 25.5], [47, sy + 30]], grey, 1.8);
+  IX.sparkle(ctx, 41, sy + 15, 3, grey);
+  txt(ctx, 'Search or ask Meta AI', 56, sy + 21, `17px ${FONT}`, grey);
+  // notes row
+  const ny = sy + 128, ar = 38;
+  const people = [{ me: true, name: I.myNote ?? 'Your note', avatar: I.me }, ...(I.notes || [])];
+  people.forEach((n, i) => {
+    const cx = 55 + i * 107; if (cx - ar > W) return;
+    avatar(ctx, { name: n.me ? (I.handle || 'Me') : n.name, avatar: n.avatar, color: n.me ? '#A1A1AA' : COLORS[(n.name || '').length % COLORS.length] }, cx - ar, ny - ar, ar * 2);
+    if (n.me) { ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(cx + 27, ny + 27, 13, 0, 7); ctx.fill(); ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(cx + 27, ny + 27, 10.5, 0, 7); ctx.fill(); stroke(ctx, [[cx + 22, ny + 27], [cx + 32, ny + 27]], bg, 2); stroke(ctx, [[cx + 27, ny + 22], [cx + 27, ny + 32]], bg, 2); }
+    txt(ctx, fit(`${n.me ? 400 : 500} 13px ${FONT}`, n.name || '', 96), cx, ny + 52, `${n.me ? 400 : 500} 13px ${FONT}`, n.me ? grey : fg, 'center');
+    if (n.me || !(n.note || '').trim()) return;
+    // note bubble above the photo
+    const bf = `600 13.5px ${FONT}`, sf = `13.5px ${FONT}`, bw = 102, bx = cx - bw / 2 + 2, by = ny - 70, two = !!(n.song && n.sub);
+    const bh = two ? 50 : 38;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.12)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 1; ctx.fillStyle = d ? '#262626' : '#fff';
+    rr(ctx, bx, by + (two ? 0 : 6), bw, bh, 16); ctx.fill(); ctx.beginPath(); ctx.arc(bx + 18, by + (two ? 0 : 6) + bh + 3, 5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(bx + 12, by + (two ? 0 : 6) + bh + 11, 2.5, 0, 7); ctx.fill(); ctx.restore();
+    const ty = by + (two ? 16 : 25);
+    if (n.song) { ctx.fillStyle = fg; [[0, 8], [3.5, 11], [7, 6]].forEach(([dx, h]) => ctx.fillRect(bx + 11 + dx, ty - h / 2, 2, h)); }
+    txt(ctx, fit(bf, n.note, bw - (n.song ? 32 : 20)), bx + (n.song ? 24 : 10), ty, bf, fg);
+    if (two) txt(ctx, fit(sf, n.sub, bw - 20), bx + 10, ty + 18, sf, grey);
+  });
+  // filter chips
+  const cy = ny + 88, ch = 32;
+  ctx.strokeStyle = line; ctx.lineWidth = 1; rr(ctx, 13.5, cy - ch / 2 + 0.5, 56, ch - 1, 16); ctx.stroke();
+  [-4, 4].forEach((dy, k) => { stroke(ctx, [[25, cy + dy], [41, cy + dy]], fg, 1.6); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(k ? 36 : 30, cy + dy, 2.8, 0, 7); ctx.fill(); ctx.strokeStyle = fg; ctx.lineWidth = 1.6; ctx.stroke(); });
+  IX.chevD(ctx, 55, cy + 0.5, fg, 0.8);
+  let cx = 78; const cf = `600 15px ${FONT}`;
+  ['Primary', 'Requests', 'General'].forEach((t, i) => { const w = measure(cf, t) + 32;
+    if (i === 0) { ctx.fillStyle = field; rr(ctx, cx, cy - ch / 2, w, ch, 16); ctx.fill(); } else { ctx.strokeStyle = line; ctx.lineWidth = 1; rr(ctx, cx + 0.5, cy - ch / 2 + 0.5, w - 1, ch - 1, 16); ctx.stroke(); }
+    txt(ctx, t, cx + w / 2, cy + 0.5, cf, fg, 'center');
+    if (i === 0 && String(I.primary ?? '').trim()) { const b = String(I.primary).trim(), bwid = Math.max(20, measure(`600 12px ${FONT}`, b) + 10); ctx.fillStyle = bg; rr(ctx, cx + w - bwid / 2 - 6, cy - ch / 2 - 12, bwid + 4, 24, 12); ctx.fill(); ctx.fillStyle = '#FF3040'; rr(ctx, cx + w - bwid / 2 - 4, cy - ch / 2 - 10, bwid, 20, 10); ctx.fill(); txt(ctx, b, cx + w - 4, cy - ch / 2, `600 12px ${FONT}`, '#fff', 'center'); }
+    cx += w + 9; });
+  // chat rows
+  const nav = I.navBar !== false, navTop = H - HOME - 60;
+  let y = cy + 32;
+  (I.rows || []).forEach((r) => {
+    if (y > H - 20) return;
+    const ac = 44, ay = y + 34, ring = r.ring || 'none';
+    if (ring !== 'none') { ctx.strokeStyle = ring === 'story' ? gradRing(ac, ay, 32) : line; ctx.lineWidth = ring === 'story' ? 2.6 : 1.6; ctx.beginPath(); ctx.arc(ac, ay, 31.5, 0, 7); ctx.stroke(); }
+    avatar(ctx, { name: r.name, avatar: r.avatar, color: COLORS[(r.name || '').length % COLORS.length] }, ac - 27, ay - 27, 54);
+    if (r.online) { ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(ac + 20, ay + 20, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#1CD14F'; ctx.beginPath(); ctx.arc(ac + 20, ay + 20, 6.5, 0, 7); ctx.fill(); }
+    const u = !!r.unread, nf = `${u ? 600 : 400} 17px ${FONT}`, tf = `${u ? 600 : 400} 16px ${FONT}`;
+    txt(ctx, fit(nf, r.name, W - 140), 88, ay - 11, nf, fg);
+    const tt = fit(tf, r.text, W - 170), tw = measure(tf, tt);
+    txt(ctx, tt, 88, ay + 12, tf, u ? fg : grey);
+    if ((r.time || '').trim()) txt(ctx, ` · ${r.time}`, 88 + tw, ay + 12, `16px ${FONT}`, grey);
+    if (u) { ctx.fillStyle = '#3B5BFF'; ctx.beginPath(); ctx.arc(W - 20, ay, 5, 0, 7); ctx.fill(); }
+    y += 71;
+  });
+  if (nav) {
+    const g = ctx.createLinearGradient(0, navTop - 40, 0, navTop + 10); g.addColorStop(0, d ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,0)'); g.addColorStop(1, d ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,.9)'); ctx.fillStyle = g; ctx.fillRect(0, navTop - 40, W, H - navTop + 40);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.14)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 3; ctx.fillStyle = d ? '#1C1C1E' : '#fff'; rr(ctx, 21, navTop, W - 42, 58, 29); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = d ? '#2C2C2E' : '#ECECEC'; ctx.lineWidth = 1; rr(ctx, 21.5, navTop + 0.5, W - 43, 57, 28.5); ctx.stroke();
+    const xs = [65, 130, 195, 260, 325], ny2 = navTop + 29;
+    ctx.fillStyle = field; rr(ctx, xs[2] - 38, navTop + 5, 76, 48, 24); ctx.fill();
+    IX.home(ctx, xs[0], ny2, fg); IX.reels(ctx, xs[1], ny2, fg);
+    ctx.save(); ctx.translate(xs[2], ny2); ctx.rotate(-0.25); ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-12, -9); ctx.lineTo(12, -9); ctx.lineTo(-1, 12); ctx.lineTo(-3, -1); ctx.closePath(); ctx.fill(); stroke(ctx, [[-3, -1], [12, -9]], field, 2); ctx.restore();
+    ctx.fillStyle = '#FF3040'; ctx.beginPath(); ctx.arc(xs[2] + 11, ny2 + 9, 4, 0, 7); ctx.fill();
+    IX.search(ctx, xs[3], ny2, fg, 1.1);
+    avatar(ctx, { name: I.handle || 'Me', avatar: I.me, color: '#A1A1AA' }, xs[4] - 13, ny2 - 13, 26);
+  }
+  homeInd(ctx, s, fg);
+}
 function drawIGInbox(ctx, s) {
   const I = X(s), d = s.dark, fg = d ? '#F5F5F5' : '#000', grey = d ? '#A8A8A8' : '#737373', bg = d ? '#000' : '#fff', field = d ? '#262626' : '#EFEFEF';
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
@@ -2619,7 +2702,7 @@ function drawProfile2(ctx, s) {
 
 const XR = {
   aichat: fixedScreen(drawAIChat), email: fixedScreen(drawEmail), lockscreen: fixedScreen(drawLock), callscreen: fixedScreen(drawCall), igstory: fixedScreen(drawStory),
-  iginbox: fixedScreen(drawIGInbox), wainbox: fixedScreen(drawWAInbox), igactivity: fixedScreen(drawActivity), ttfeed: fixedScreen(drawFeed), igprofile: fixedScreen(drawProfile),
+  iginbox: fixedScreen((ctx, s) => (s.platform === 'iginbox' ? drawIGInbox2 : drawIGInbox)(ctx, s)), wainbox: fixedScreen(drawWAInbox), igactivity: fixedScreen(drawActivity), ttfeed: fixedScreen(drawFeed), igprofile: fixedScreen(drawProfile),
   homescreen: fixedScreen(drawHome), waprofile: fixedScreen(drawProfile2), ttprofile: fixedScreen(drawProfile2), xprofile: fixedScreen(drawProfile2), fbprofile: fixedScreen(drawProfile2), snapprofile: fixedScreen(drawProfile2), discordprofile: fixedScreen(drawProfile2),
   ttpost: fixedScreen(drawTTPost), ytpost: flowPost(390, drawYT), fbpost: flowPost(500, drawFB), threadspost: flowPost(500, drawThreads), redditpost: flowPost(500, drawReddit), lipost: flowPost(500, drawLI),
 };
@@ -3229,10 +3312,12 @@ const XED = {
   },
   iginbox() {
     const I = X(st), p = 'x.iginbox';
-    return `<div class="sec"><h3>Instagram inbox</h3>${fT(p + '.handle', 'Your username', I.handle)}${darkRow()}</div>
+    const ig = st.platform === 'iginbox';
+    return `<div class="sec"><h3>Instagram inbox</h3>${fT(p + '.handle', 'Your username', I.handle)}${ig ? `${fImg(p + '.me', 'Your profile photo', I.me, { round: true, sm: true })}<div class="row2">${fT(p + '.myNote', 'Text under your photo', I.myNote ?? 'Your note')}${fT(p + '.primary', 'Primary badge', I.primary ?? '', 'blank = none')}</div>${fC(p + '.navBar', 'Bottom tab bar', I.navBar !== false)}` : ''}${darkRow()}</div>
+    ${ig ? `<div class="sec"><h3>Notes <span class="pill">${(I.notes || []).length}</span></h3><p class="hint">The bubbles above friends' photos at the top of the inbox.</p>${listEd(p + '.notes', I.notes || [], (r) => esc(r.name || 'Note'), (r, q) => `<div class="row2">${fT(q + '.name', 'Name', r.name)}${fT(q + '.note', r.song ? 'Song' : 'Note', r.note)}</div>${r.song ? fT(q + '.sub', 'Artist', r.sub) : ''}${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}${fC(q + '.song', 'Music note', r.song, true)}`, 'Add note')}</div>` : ''}
     <div class="sec"><h3>Chats <span class="pill">${I.rows.length}</span></h3>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Chat'),
       (r, q) => `<div class="row2">${fT(q + '.name', 'Name', r.name)}${fT(q + '.time', 'Time', r.time)}</div>${fT(q + '.text', 'Last message', r.text)}${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}
-        <div class="chk-row">${fC(q + '.unread', 'Unread', r.unread)}${fC(q + '.online', 'Online now', r.online)}</div>`, 'Add chat')}</div>`;
+        <div class="chk-row">${fC(q + '.unread', 'Unread', r.unread)}${fC(q + '.online', 'Online now', r.online)}</div>${st.platform === 'iginbox' ? fS(q + '.ring', 'Story ring', r.ring || 'none', [['none', 'None'], ['story', 'New story (colour ring)'], ['seen', 'Seen story (grey ring)']]) : ''}`, 'Add chat')}</div>`;
   },
   wainbox() {
     const I = X(st), p = 'x.wainbox';
