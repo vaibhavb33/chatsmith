@@ -84,7 +84,7 @@ export const GUIDES = [
 </ol>
 
 <h2 id="settings">Which export settings work best for TikTok, Reels and Shorts?</h2>
-<table class="cmp"><thead><tr><th>Platform</th><th>Aspect ratio</th><th>Suggested resolution</th><th>Frame rate</th></tr></thead><tbody>
+<table class="cmp plain"><thead><tr><th>Platform</th><th>Aspect ratio</th><th>Suggested resolution</th><th>Frame rate</th></tr></thead><tbody>
 <tr><td>TikTok</td><td>9:16</td><td>1080×1920 or 4K</td><td>30 or 60 fps</td></tr>
 <tr><td>Instagram Reels</td><td>9:16</td><td>1080×1920</td><td>30 fps</td></tr>
 <tr><td>YouTube Shorts</td><td>9:16</td><td>1080×1920 or 4K</td><td>30 or 60 fps</td></tr>

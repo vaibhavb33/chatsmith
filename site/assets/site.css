@@ -449,6 +449,7 @@ html.ap-darkui .up-btn:not(.up-btn-primary){background:#2E2546;color:#C4B5FD}
 .upz-ic svg{width:22px;height:22px;stroke-width:2.2}
 .up-zone .up-btn-primary{margin-top:4px}.upz-url{width:100%;margin-top:4px}
 .cm .up{margin:6px 0}
+.row2>.up{grid-column:1/-1}
 .up-acts{flex-wrap:wrap}.up-url{min-width:120px}
 /* layout: wider panel, bigger preview */
 .ap{grid-template-columns:72px 400px 1fr}
@@ -958,3 +959,5 @@ div.narrow:not(.wrap){max-width:760px}
 .guide .prose table.cmp{margin:14px 0}
 .guide .steps{margin:12px 0}
 .contact-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+@media(max-width:480px){table.cmp{font-size:13.5px}table.cmp th,table.cmp td{padding:9px 8px;overflow-wrap:anywhere}}
+.cmp.plain td:nth-child(n){color:inherit;font-weight:inherit}
