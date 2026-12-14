@@ -1056,3 +1056,4 @@ html.ap-darkui .qe-reply{background:#2E2546;border-color:#4C3B7A;color:#C4B5FD!i
 .qe-rbar{margin:0}
 .ap-addbtn{display:flex;width:100%;justify-content:center;gap:6px;margin-top:8px}
 .qe-reply>svg:last-child{transform:rotate(-90deg)}
+.home-lead{text-align:left;margin:0 0 14px;max-width:none}
