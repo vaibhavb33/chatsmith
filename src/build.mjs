@@ -58,6 +58,25 @@ const GTM = `<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-W
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
 </script>`;
+const ICO = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const MEGA = [
+  ['chat', 'Chat screenshots', 'WhatsApp, iMessage, Tinder, Slack and 24 more chat apps.', '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'],
+  ['aichat', 'AI chats', 'ChatGPT, Claude, Gemini, Grok and Perplexity conversations.', '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2 2 .8-2 .7-.8 2-.7-2-2-.7 2-.8z"/>'],
+  ['post', 'Social posts', 'Instagram, TikTok, X, YouTube, Facebook, Reddit and LinkedIn.', '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="M20 15l-4.5-4.5L6 20"/>'],
+  ['comments', 'Comments & replies', 'Comment threads, X replies and TikTok reply stickers.', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>'],
+  ['story', 'Stories & status', 'Instagram, TikTok and Snapchat stories, WhatsApp status.', '<circle cx="12" cy="12" r="8.5" stroke-dasharray="4 2.2"/><circle cx="12" cy="12" r="4.5"/>'],
+  ['feed', 'Reels & videos', 'Full-screen TikTok, Reels and Facebook video frames.', '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>'],
+  ['profile', 'Profiles', 'Instagram, TikTok, X, WhatsApp and Discord profile screens.', '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5.2 7-5.2s5.8 1.6 7 5.2"/>'],
+  ['inbox', 'Inbox lists', 'Instagram, WhatsApp, iMessage and Messenger chat lists.', '<path d="M4 6h16M4 12h16M4 18h10"/>'],
+  ['activity', 'Notifications', 'Likes, follows and mentions activity screens.', '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'],
+  ['screens', 'Phone screens', 'Lock screen notifications, home screens and call screens.', '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'],
+  ['email', 'Emails', 'Apple Mail, Gmail and Outlook emails, plus redacted emails.', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>'],
+];
+const megaHtml = () => `<div class="mega" id="mega"><div class="mega-in">
+  <div class="mega-lead"><b>Pick a format</b><p>11 mockup types and ${Object.values(TYPE_PLATS).flat().length} app styles, all in one free editor.</p><a href="/generators/">Browse all generators →</a>
+  <div class="mega-vid"><a href="/chat-video-maker/">${ICO('<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/>')}Chat video maker</a><a href="/texting-story-maker/">${ICO('<path d="M5 4h14v12H9l-4 4z"/><path d="M9 8h6M9 11h4"/>')}Texting story maker</a></div></div>
+  <ul class="mega-grid">${MEGA.map(([k, t, d, ic]) => `<li><a href="/${TYPES[k].slug}/"><span class="mi">${ICO(ic)}</span><span><b>${t}</b><small>${d}</small></span><em>${TYPE_PLATS[k].length}</em></a></li>`).join('')}<li class="mega-all"><a href="/generators/"><b>Browse all generators →</b></a></li></ul>
+</div></div>`;
 const NAV = [['generators', 'Generators'], ['chat-video-maker', 'Chat video'], ['texting-story-maker', 'Texting stories'], ['guides', 'Guides']];
 
 function layout(p, main, nodes = []) {
@@ -115,7 +134,7 @@ ${extraHead}
   <a class="logo" href="/" aria-label="${BRAND} home">${LOGO}${WORDMARK}</a>
   <a class="hd-cta" href="/app/?platform=whatsapp&amp;mode=chat">Open studio</a>
   <button class="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="l1" d="M4 7h16"/><path class="l2" d="M4 12h16"/><path class="l3" d="M4 17h16"/></svg></button>
-  <nav class="nav" id="nav" aria-label="Main">${NAV.map(([s, l]) => `<a href="${path(s)}"${s === p.slug ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<button type="button" class="install-btn" data-install hidden>Install app</button><a class="cta" href="/app/?platform=whatsapp&amp;mode=chat">Open studio — free</a></nav>
+  <nav class="nav" id="nav" aria-label="Main">${NAV.map(([s, l]) => s === 'generators' ? `<div class="nav-dd"><button type="button" class="dd-btn" aria-expanded="false" aria-controls="mega"${s === p.slug ? ' aria-current="page"' : ''}>${l}<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${megaHtml()}</div>` : `<a href="${path(s)}"${s === p.slug ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<button type="button" class="install-btn" data-install hidden>Install app</button><a class="cta" href="/app/?platform=whatsapp&amp;mode=chat">Open studio — free</a></nav>
 </div></header>
 <main id="main">
 ${main}

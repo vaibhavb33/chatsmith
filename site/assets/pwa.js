@@ -11,6 +11,19 @@
     deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; show(false);
   });
 })();
+/* Generators menu: click or keyboard on all screens, hover on desktop. */
+(() => {
+  const dd = document.querySelector('.nav-dd'); if (!dd) return;
+  const btn = dd.querySelector('.dd-btn'), wide = matchMedia('(min-width:861px) and (hover:hover)');
+  let t;
+  const set = (on) => { dd.classList.toggle('open', on); btn.setAttribute('aria-expanded', on); };
+  btn.addEventListener('click', () => set(!dd.classList.contains('open')));
+  dd.addEventListener('mouseenter', () => { if (wide.matches) { clearTimeout(t); set(true); } });
+  dd.addEventListener('mouseleave', () => { if (wide.matches) t = setTimeout(() => set(false), 160); });
+  dd.addEventListener('focusout', (e) => { if (wide.matches && !dd.contains(e.relatedTarget)) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dd.classList.contains('open')) { set(false); btn.focus(); } });
+  document.addEventListener('click', (e) => { if (!dd.contains(e.target)) set(false); });
+})();
 /* Mobile header menu and the sticky "Open studio" bar on content pages. */
 (() => {
   const btn = document.querySelector('.menu-btn'), nav = document.getElementById('nav');
