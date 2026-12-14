@@ -39,6 +39,12 @@ const WORDMARK = '<span class="wm">Dummy<span>Detail</span></span>';
 /* full logo (mark + name) as a standalone file */
 const LOGO_FULL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 40" width="236" height="40"><g transform="translate(0 4)"><defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#DB2777"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgf)"/><path d="M9.6 7.5H15.6a7.5 7.5 0 0 1 0 15H11.6L7.4 25.3c-.6.4-1.3-.1-1.1-.8L8.2 19.6V8.9a1.4 1.4 0 0 1 1.4-1.4z" fill="#fff"/><circle cx="12.3" cy="15" r="1.45" fill="#7C3AED"/><circle cx="15.8" cy="15" r="1.45" fill="#A23AD8"/><circle cx="19.3" cy="15" r="1.45" fill="#DB2777"/></g><text x="42" y="28.5" font-family="Inter,'Segoe UI',system-ui,-apple-system,Arial,sans-serif" font-size="24" font-weight="800" letter-spacing="-0.6" fill="#14112A">Dummy<tspan fill="#6D28D9">Detail</tspan></text></svg>`;
 
+const GTM = `<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WLBCXJP7"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>`;
 const NAV = [['generators', 'Generators'], ['chat-video-maker', 'Chat video'], ['texting-story-maker', 'Texting stories'], ['guides', 'Guides']];
 
 function layout(p, main, nodes = []) {
@@ -58,6 +64,7 @@ function layout(p, main, nodes = []) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+${GTM}
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.desc)}">
 <link rel="canonical" href="${canonical}">
@@ -144,7 +151,7 @@ const HOWTO = {
 };
 const howTo = (p) => HOWTO[p.slug] || 'a ' + p.kw.primary.replace(/s+(generator|maker)$/i, '');
 const STEPN = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
-const updatedLine = (d) => `<p class="updated">Last updated <time datetime="${d}">${fmtDate(d)}</time></p>`;
+const updatedLine = () => ''; // visible "Last updated" removed at the owner's request; dates remain in schema and sitemap
 const useNote = (p) => `<section><div class="wrap narrow"><h2>Is it OK to make a fake ${esc(p.nav)} ${p.kind === 'comments' ? 'comment' : ['igpost', 'xpost'].includes(p.platform) ? 'post' : p.tab ? 'video' : 'chat'}?</h2>
 <p class="answer">Yes, for entertainment, storytelling, parody, design and teaching. ${BRAND} mockups are fictional, so don't present one as a real conversation or post, use real people's names or photos without permission, or use it as evidence, to impersonate someone, or to harass or defraud anyone. Where a mockup could be mistaken for the real thing, label it as fiction.</p>
 <p>${BRAND} is not affiliated with or endorsed by the companies whose app styles it imitates. Read the full <a href="/acceptable-use/">acceptable use policy</a>.</p></div></section>`;
@@ -244,6 +251,7 @@ function appPage(p) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+${GTM}
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.desc)}">
 <meta name="robots" content="noindex,follow">
@@ -366,7 +374,7 @@ write(`${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
 const prio = (p) => (p.type === 'home' ? '1.0' : p.type === 'tool' ? '0.9' : p.type === 'hub' || p.type === 'guides' ? '0.8' : p.type === 'guide' ? '0.7' : p.type === 'pricing' ? '0.6' : '0.3');
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.filter((p) => !p.noindex).map((p) => `  <url><loc>${url(p.slug)}</loc><lastmod>${p.updated || UPDATED}</lastmod><priority>${prio(p)}</priority></url>`).join('\n')}\n</urlset>\n`);
 // Netlify / Cloudflare Pages headers
-write('_headers', `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'\n\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/*.png\n  Cache-Control: public, max-age=604800\n\n/sw.js\n  Cache-Control: no-cache\n  Service-Worker-Allowed: /\n`);
+write('_headers', `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'\n\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/*.png\n  Cache-Control: public, max-age=604800\n\n/sw.js\n  Cache-Control: no-cache\n  Service-Worker-Allowed: /\n`);
 // Vercel equivalent
 const VERCEL = { cleanUrls: false, trailingSlash: true, headers: [
   // Keep preview / *.vercel.app hosts out of search results; dummydetail.com is the canonical host.
