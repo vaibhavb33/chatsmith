@@ -29,14 +29,14 @@ export const pages = [
   {
     type: 'hub', slug: 'generators', nav: 'Generators',
     kw: {
-      primary: 'fake message generator', intent: 'Navigational / commercial', vol: 'M', kd: 'Medium',
-      secondary: ['fake chat screenshot generator', 'fake social media post generator', 'fake conversation maker', 'chat mockup generator'],
-      longtail: ['all fake chat generators in one place', 'fake chat generator for every app'],
+      primary: 'fake screenshot generator', intent: 'Navigational / commercial', vol: 'n/a', kd: 'n/a',
+      secondary: ['fake screenshot generator free', 'fake screenshot maker online', 'fake screenshot maker instagram'],
+      longtail: ['fake screenshot generator snapchat'],
     },
-    title: 'All Fake Chat & Post Generators | DummyDetail',
-    desc: 'Pick a fake message generator: WhatsApp, iMessage, Instagram DM, Messenger, Telegram, Discord, group chats, posts, tweets and chat videos. All free.',
-    h1: 'Every Fake Message Generator in One Place',
-    lead: 'Choose an app to start. Every generator shares the same free editor, so you can switch a conversation between WhatsApp, iMessage or Discord styles in one click.',
+    title: 'Fake Screenshot Generator: All 94 Free Tools | DummyDetail',
+    desc: 'Every DummyDetail fake screenshot generator in one place: chats in 28 apps, posts, comments, stories, profiles, notifications, emails and chat videos. Free.',
+    h1: 'Every fake screenshot generator in one place',
+    lead: 'Choose what you want to make. Every generator shares the same free editor, so you can switch between app styles in one click and your edits carry over.',
   },
   tool({
     slug: 'whatsapp-chat-generator', platform: 'whatsapp', nav: 'WhatsApp', short: 'WhatsApp chats with ticks, voice notes, calls & groups.',
@@ -115,7 +115,7 @@ export const pages = [
       longtail: ['fake facebook messenger screenshot', 'fake messenger chat dark mode'],
     },
     title: 'Fake Messenger Chat Generator – Free | DummyDetail',
-    desc: 'Create a fake Facebook Messenger conversation with blue bubbles, avatars, reactions, “Seen” and dark mode. Free HD screenshot and video export.',
+    desc: 'Fake Messenger chat generator: blue bubbles, avatars, reactions, “Seen” and dark mode. Free HD screenshot and chat video export, no watermark.',
     h1: 'Fake Messenger Chat Generator',
     lead: 'Build a Messenger-style conversation with rounded grouped bubbles, an “Active now” header, avatars, reactions and photos — free and private in your browser.',
     steps: ['Enter the contact name, status and photo.', 'Add messages and choose the sender.', 'Add photos, reactions and a Seen label.', 'Export PNG or video.'],
@@ -345,7 +345,7 @@ export const pages = [
       longtail: ['how to make texting stories', 'texting story ideas', 'texting story maker free no watermark'],
     },
     title: 'Texting Story Maker – Free Text Story Videos | DummyDetail',
-    desc: 'Make viral texting stories: generate a script, paste your own, animate it and export a 9:16 video for TikTok, Reels and Shorts. Free, no watermark.',
+    desc: 'Texting story maker: generate a script or paste your own, animate it and export a 9:16 video for TikTok, Reels and Shorts. Free, no watermark.',
     h1: 'Texting Story Maker',
     lead: 'Go from idea to finished vertical video: generate a story script (funny, drama, romance, horror, mystery or prank), edit it, then export an animated 9:16 texting story.',
     steps: ['Open the Script tab and generate a story — or paste your own “Name: message” lines.', 'Edit lines, add pauses and reactions.', 'Switch to Video, pick 9:16 and preview.', 'Export and add music in your editing app.'],
@@ -381,7 +381,7 @@ export const pages = [
 <!-- TODO(owner): add the maintainer's name, a short bio and a link to a public profile here, and as the Person author in guide schema. -->
 <h2>How does it keep my chats private?</h2>
 <p>Everything you make is drawn by your own browser using the HTML canvas. Your conversations, photos, characters and projects are stored in your browser's local storage on your device. They are never uploaded to our servers, and there is no account to log in to. Videos are recorded in the browser too.</p>
-<p>Our host keeps standard server logs (such as IP address and pages requested) for security. See the <a href="/privacy/">privacy policy</a> for details.</p>
+<p>Our host keeps standard server logs (such as IP address and pages requested) for security. See the <a href="/privacy/">privacy policy</a> for details and the <a href="/terms/">terms of use</a> for the rules that apply to everyone.</p>
 <h2>Why is it free?</h2>
 <p>Because rendering happens on your device, each export costs us nothing. There is no paid plan and no watermark. <a href="/pricing/">Read why it's free</a>.</p>
 <h2>What is it for, and what isn't it for?</h2>

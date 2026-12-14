@@ -7,7 +7,7 @@ import { pages, toolPages, bySlug, BRAND } from './pages.mjs';
 import { EXTRA, ENTITY, FACTS } from './seo-content.mjs';
 import { GUIDES, AUTHOR } from './guides.mjs';
 import { createHash } from 'node:crypto';
-import { TYPES, PLATFORMS, EXISTING, USE_NOTE } from './platform-pages.mjs';
+import { TYPES, PLATFORMS, EXISTING, USE_NOTE, SPOT, QA, TYPE_QA } from './platform-pages.mjs';
 
 // Guides are registered as pages so the nav, sitemap and keyword report pick them up.
 const guidePages = GUIDES.map((g) => ({ type: 'guide', kw: { primary: g.h1.toLowerCase(), intent: 'Informational', vol: 'M', kd: 'Low', secondary: [], longtail: [] }, ...g }));
@@ -20,8 +20,8 @@ const typeOf = {}; // platform -> type key
 for (const p of PLATFORMS) typeOf[p.p] = p.type;
 const TYPE_PLATS = { chat: ['whatsapp', 'imessage', 'instagram', 'tiktokdm', 'messenger', 'xdm', 'ios6', 'telegram', 'snapchat', 'discord', 'threadsdm', 'redditchat', 'linkedin', 'gmessages', 'signal', 'metabiz', 'line', 'kakaotalk', 'tinder', 'bumble', 'grindr', 'wechat', 'slack', 'teams', 'bluesky', 'viber', 'hinge', 'androidold'], aichat: ['aichat', 'aiclaude', 'aigemini', 'aigrok', 'aiperplexity'], email: ['email', 'gmail', 'redactedmail', 'outlook'], screens: ['lockscreen', 'homescreen', 'callscreen'], comments: ['igcomments', 'ttcomments', 'ytcomments', 'xreplies', 'fbcomments', 'threadsreplies', 'redditcomments', 'licomments', 'ttreply'], story: ['igstory', 'wastatus', 'ttstory', 'snapstory'], post: ['igpost', 'ttpost', 'ytpost', 'xpost', 'fbpost', 'threadspost', 'redditpost', 'lipost'], inbox: ['iginbox', 'wainbox', 'imsginbox', 'ttinbox', 'msgrinbox'], activity: ['igactivity', 'ttactivity', 'xactivity', 'fbactivity', 'threadsactivity'], feed: ['ttfeed', 'igfeed', 'fbfeed'], profile: ['igprofile', 'waprofile', 'ttprofile', 'xprofile', 'fbprofile', 'snapprofile', 'discordprofile'] };
 for (const [k, list] of Object.entries(TYPE_PLATS)) for (const pl of list) typeOf[pl] = typeOf[pl] || k;
-const typePages = Object.entries(TYPES).map(([key, t]) => ({ ...t, type: 'typehub', key, platform: t.first, kw: { primary: t.kw, intent: 'Transactional', vol: 'M', kd: 'Medium', secondary: t.sec, longtail: [] }, lead: t.desc }));
-const platPages = PLATFORMS.map((x) => ({ ...x, type: 'plat', platform: x.p, h1: x.title.split(/ [–|] /)[0], lead: x.desc, short: x.desc, noindex: x.index === false, kw: { primary: x.kw, intent: 'Transactional', vol: x.index === false ? 'None' : 'M', kd: 'Low', secondary: x.sec, longtail: [] } }));
+const typePages = Object.entries(TYPES).map(([key, t]) => ({ ...t, type: 'typehub', key, platform: t.first, kw: { primary: t.kw, intent: 'Transactional', vol: 'n/a', kd: 'n/a', secondary: t.sec, longtail: [] }, lead: t.desc }));
+const platPages = PLATFORMS.map((x) => ({ ...x, type: 'plat', platform: x.p, h1: x.title.split(/ [–|] /)[0], lead: x.desc, short: x.desc, noindex: x.index === false, kw: { primary: x.kw, intent: 'Transactional', vol: x.index === false ? 'none found' : 'n/a', kd: 'n/a', secondary: x.sec, longtail: [] } }));
 const hubOf = (pl) => typePages.find((t) => t.key === typeOf[pl]);
 const pageFor = (pl) => bySlug[EXISTING[pl]] || platPages.find((x) => x.platform === pl);
 pages.push(...typePages, ...platPages);
@@ -123,10 +123,10 @@ ${main}
 <footer class="ft"><div class="wrap">
   <div class="cols">
     <div><a class="logo" href="/">${LOGO}${WORDMARK}</a><p style="color:var(--muted);max-width:340px">Free chat screenshots, chat videos and post mockups. Private by design — everything renders on your device.</p></div>
-    <div><h4>Chat generators</h4><ul>${toolPages.filter((t) => !['igpost', 'xpost'].includes(t.platform) && !t.tab && !t.kind).map((t) => `<li><a href="${path(t.slug)}">${t.nav}</a></li>`).join('')}</ul></div>
-    <div><h4>Browse by type</h4><ul>${typePages.map((t) => `<li><a href="${path(t.slug)}">${esc(t.nav)}</a></li>`).join('')}<li><a href="/chat-video-maker/">Chat videos</a></li><li><a href="/texting-story-maker/">Texting stories</a></li><li><a href="/generators/">All generators</a></li></ul></div>
-    <div><h4>Guides</h4><ul><li><a href="/guides/">All guides</a></li>${guidePages.map((g) => `<li><a href="${path(g.slug)}">${esc(g.nav)}</a></li>`).join('')}</ul></div>
-    <div><h4>Company</h4><ul>${['pricing', 'about', 'acceptable-use', 'privacy', 'terms'].map((s) => `<li><a href="${path(s)}">${bySlug[s].nav}</a></li>`).join('')}<li><a href="mailto:dummydetaills@gmail.com?subject=DummyDetail">Contact us</a></li></ul></div>
+    <div><h2 class="ft-h">Chat generators</h2><ul>${toolPages.filter((t) => !['igpost', 'xpost'].includes(t.platform) && !t.tab && !t.kind).map((t) => `<li><a href="${path(t.slug)}">${t.nav}</a></li>`).join('')}</ul></div>
+    <div><h2 class="ft-h">Browse by type</h2><ul>${typePages.map((t) => `<li><a href="${path(t.slug)}">${esc(t.nav)}</a></li>`).join('')}<li><a href="/chat-video-maker/">Chat videos</a></li><li><a href="/texting-story-maker/">Texting stories</a></li><li><a href="/generators/">All generators</a></li></ul></div>
+    <div><h2 class="ft-h">Guides</h2><ul><li><a href="/guides/">All guides</a></li>${guidePages.map((g) => `<li><a href="${path(g.slug)}">${esc(g.nav)}</a></li>`).join('')}</ul></div>
+    <div><h2 class="ft-h">Company</h2><ul>${['pricing', 'about', 'acceptable-use', 'privacy', 'terms'].map((s) => `<li><a href="${path(s)}">${bySlug[s].nav}</a></li>`).join('')}<li><a href="mailto:dummydetaills@gmail.com?subject=DummyDetail">Contact us</a></li></ul></div>
   </div>
   <div class="ft-legal" role="note"><b>Disclaimer</b><p>${BRAND} is provided for entertainment purposes only. All chats, posts, comments and videos created with it are fictional mockups and do not depict real conversations, people or events. You may not use ${BRAND} to deceive, defame, harass or impersonate anyone, or for fraud or any other unlawful purpose. You are solely responsible for the content you create and how you share it.</p><p>${BRAND} is an independent tool and is not affiliated with, endorsed by or sponsored by WhatsApp, Meta, Instagram, Apple, Telegram, Discord, X or any other company whose style it shows. All trademarks belong to their respective owners.</p></div>
   <small>© ${new Date().getFullYear()} ${BRAND}. For entertainment purposes only.</small>
@@ -184,6 +184,7 @@ function toolPage(p) {
 <section><div class="wrap"><h2>${esc(p.nav)} generator features — all free</h2><p class="sub">Everything other ${esc(kwName)} tools put behind a paywall is included.</p><div class="grid">${p.features.map(([h, d]) => `<div class="card"><h3>${esc(h)}</h3><p>${esc(d)}</p></div>`).join('')}</div></div></section>
 ${X.qa.map(([q, a, more]) => `<section><div class="wrap narrow"><h2>${esc(q)}</h2><p class="answer">${esc(a)}</p>${more ? `<p>${esc(more)}</p>` : ''}</div></section>`).join('')}
 <section><div class="wrap"><h2>What do people use a fake ${esc(p.nav)} ${what} for?</h2><ul class="uses">${p.uses.map((u) => `<li>${esc(u)}</li>`).join('')}</ul></div></section>
+${!p.tab && !p.group && EXISTING[p.platform] === p.slug ? spotSection(p.platform, p.nav) : ''}
 ${useNote(p)}
 ${faqHtml(faqs, `${esc(p.nav)} ${what} FAQ`)}
 ${gc ? `<section><div class="wrap"><h2>Related guides</h2><div class="grid">${gc}</div></div></section>` : ''}
@@ -193,15 +194,20 @@ ${ctaBand}`;
 }
 
 const platCard = (pl) => { const t = pageFor(pl); return t ? `<a class="card" href="${path(t.slug)}"><h3>${esc(t.h1)}</h3><p>${esc(t.short)}</p><span class="go">Open generator →</span></a>` : ''; };
+const platLink = (pl) => { const t = pageFor(pl); return t ? `<a class="card" href="${path(t.slug)}"><h3>${esc(t.h1)}</h3><span class="go">Open →</span></a>` : ''; };
 const GEN_FAQ = (noun) => [[`Is the ${noun} generator free?`, `Yes. Every style, export size and feature in ${BRAND} is free, with no watermark and no account.`], ['Is anything I type uploaded?', 'No. The mockup is drawn in your browser and your text and photos stay on your device.']];
+const spotSection = (pl, nav) => SPOT[pl] ? `<section><div class="wrap narrow"><h2>How to tell if a ${esc(nav)} screenshot is fake</h2><p>Screenshots are easy to make, with this tool or any image editor, so a screenshot on its own proves nothing. A few checks help:</p><ul class="uses">${SPOT[pl].map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p>More checks in our guide: <a href="/guides/how-to-spot-a-fake-chat-screenshot/">how to spot a fake chat screenshot</a>.</p></div></section>` : '';
+const BRANDCASE = { tiktok: 'TikTok', twitter: 'Twitter', instagram: 'Instagram', whatsapp: 'WhatsApp', iphone: 'iPhone', imessage: 'iMessage', snapchat: 'Snapchat', threads: 'Threads', reddit: 'Reddit', linkedin: 'LinkedIn', android: 'Android', signal: 'Signal', line: 'LINE', kakaotalk: 'KakaoTalk', tinder: 'Tinder', bumble: 'Bumble', grindr: 'Grindr', wechat: 'WeChat', slack: 'Slack', teams: 'Teams', viber: 'Viber', hinge: 'Hinge', chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', gmail: 'Gmail', outlook: 'Outlook', youtube: 'YouTube', facebook: 'Facebook', discord: 'Discord', ai: 'AI', dm: 'DM', ios: 'iOS' };
+const kwCase = (kw) => kw.replace(/\b[a-z]+\b/g, (w) => BRANDCASE[w] || w);
+const topicOf = (kw) => kwCase(kw).replace(/\b(generator|maker|creator|editor)\b/g, '').replace(/\s+/g, ' ').trim();
 const respNote = (type, extra) => `<section><div class="wrap narrow"><h2>Use it responsibly</h2><p class="answer">${esc(USE_NOTE[type])}${extra ? ' ' + esc(extra) : ''}</p><p>${BRAND} is not affiliated with or endorsed by the companies whose app styles it imitates. Read the full <a href="/acceptable-use/">acceptable use policy</a>.</p></div></section>`;
 function typeHubPage(p) {
   p.studio = true;
   const list = TYPE_PLATS[p.key];
-  const faqs = [...GEN_FAQ(p.noun), ['Can I switch to another app style later?', `Yes. Every ${p.noun} style uses the same editor, so you can switch styles in the full-screen studio and keep what you wrote.`]];
+  const faqs = [...GEN_FAQ(p.noun), ...(TYPE_QA[p.key] || []), ['Can I switch to another app style later?', `Yes. Every ${p.noun} style uses the same editor, so you can switch styles in the full-screen studio and keep what you wrote.`]];
   const main = `${crumbsHtml(p)}
 <div class="wrap"><div class="hero"><h1>${esc(p.h1)}</h1><p class="lead">${esc(p.desc)}</p>${badges}</div>${studioDiv(p)}<p class="disclaimer"><a href="/app/?platform=${p.first}&amp;mode=${p.mode}"><strong>Open in the full-screen studio →</strong></a></p>${noteBox}</div>
-<section><div class="wrap narrow"><h2>What is a ${esc(p.kw.primary)}?</h2><p class="answer">${esc(p.answer)}</p></div></section>
+<section><div class="wrap narrow"><h2>What is a ${esc(kwCase(p.kw.primary))}?</h2><p class="answer">${esc(p.answer)}</p></div></section>
 <section><div class="wrap"><h2>Choose a ${esc(p.noun)} style</h2><p class="sub">${list.length} styles, one editor.</p><div class="grid">${list.map(platCard).join('')}</div></div></section>
 <section><div class="wrap"><h2>How to make a ${esc(p.noun)} mockup</h2><ol class="steps">${p.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div></section>
 ${respNote(p.key)}
@@ -212,17 +218,18 @@ ${ctaBand}`;
 function platPage(p) {
   p.studio = true;
   const hub = hubOf(p.platform);
-  const faqs = [...p.faqs, ...GEN_FAQ(p.nav)];
+  const faqs = [...p.faqs, ...(QA[p.platform] || []), GEN_FAQ(p.nav)[1]];
   const sib = TYPE_PLATS[hub.key].filter((x) => x !== p.platform).slice(0, 5);
   const main = `${crumbsHtml(p)}
 <div class="wrap"><div class="hero"><h1>${esc(p.h1)}</h1><p class="lead">${esc(p.desc)}</p>${badges}</div>${studioDiv(p)}<p class="disclaimer"><a href="/app/?platform=${p.platform}&amp;mode=${hub.mode}"><strong>Open in the full-screen studio →</strong></a></p>${noteBox}</div>
-<section><div class="wrap narrow"><h2>What is a ${esc(p.kw.primary)}?</h2><p class="answer">${esc(p.answer)}</p></div></section>
+<section><div class="wrap narrow"><h2>What is a ${esc(kwCase(p.kw.primary))}?</h2><p class="answer">${esc(p.answer)}</p></div></section>
 <section><div class="wrap narrow"><h2>What the ${esc(p.nav)} mockup looks like</h2><p>${esc(p.look)}</p></div></section>
-<section><div class="wrap"><h2>How to make it</h2><ol class="steps">${hub.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div></section>
+<section><div class="wrap"><h2>How to make a ${esc(topicOf(p.kw.primary))}</h2><ol class="steps"><li>${esc(`The ${p.nav} style is already loaded in the editor above, or open it in the full-screen studio.`)}</li>${hub.steps.slice(1).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div></section>
 <section><div class="wrap"><h2>What people use it for</h2><ul class="uses">${p.uses.map((u) => `<li>${esc(u)}</li>`).join('')}</ul></div></section>
+${p.noindex ? '' : spotSection(p.platform, p.nav)}
 ${respNote(hub.key, p.extraNote)}
 ${faqHtml(faqs, `${esc(p.nav)} FAQ`)}
-<section><div class="wrap"><h2>More ${esc(hub.noun)} styles</h2><div class="grid">${sib.map(platCard).join('')}<a class="card" href="${path(hub.slug)}"><h3>All ${esc(hub.nav.toLowerCase())}</h3><p>See every ${esc(hub.noun)} style DummyDetail supports.</p><span class="go">Browse →</span></a></div></div></section>
+<section><div class="wrap"><h2>More ${esc(hub.noun)} styles</h2><div class="grid">${sib.map(platLink).join('')}<a class="card" href="${path(hub.slug)}"><h3>All ${esc(hub.nav.toLowerCase())}</h3><p>See every ${esc(hub.noun)} style DummyDetail supports.</p><span class="go">Browse →</span></a></div></div></section>
 ${ctaBand}`;
   return layout(p, main, [appLd(p, `${BRAND} ${p.h1}`), faqLd(faqs, p)]);
 }

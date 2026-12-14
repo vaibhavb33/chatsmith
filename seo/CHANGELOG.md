@@ -1,5 +1,14 @@
 # SEO changelog
 
+## 2026-12-14: full-site audit pass (see seo/SEO-AUDIT-2026-12.md)
+
+- Crawled all 107 URLs; inventory, keyword map, 2,859-row keyword database and old-vs-new metadata in `seo/audit/`.
+- Retargeted 8 pages to researched keywords (/generators/ → fake screenshot generator, /chat-generators/ → fake message generator, and 6 more). Rewrote 17 descriptions to contain the page keyword.
+- Added a platform-specific "How to tell if a … screenshot is fake" section to 69 pages. Added 32 researched FAQ answers. Made the "How to make a fake …" headings keyword-led, with brand names capitalised. Sibling cards no longer repeat descriptions. Median duplicate overlap on platform pages went from 0.49 to 0.34.
+- Accessibility: contrast, heading order (footer and editor), 24px tap targets, studio dialog label and tab roles. Lighthouse Accessibility, Best Practices and SEO are now 100 on home and tool pages.
+- /terms/ linked in context from About.
+- Keyword metrics: volume and KD columns now say n/a instead of estimates for type and platform pages.
+
 ## 2026-12-14: one URL per type and per platform
 
 - 11 type hubs (chat apps, AI chats, emails, phone screens, comments, stories, posts, inbox lists, notifications, reels, profiles) and 70 platform pages. The 12 platforms that already had a page keep it.

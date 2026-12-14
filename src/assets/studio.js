@@ -2861,7 +2861,7 @@ let LINKS = {}; try { LINKS = JSON.parse(root.dataset.links || '{}'); } catch {}
 const chipLink = (p) => (!APP && !root.dataset.startTab && !root.dataset.group && LINKS[p] && LINKS[p] !== location.pathname ? LINKS[p] : '');
 const DPR = Math.min(2, window.devicePixelRatio || 1) * 1.25;
 root.innerHTML = APP ? appShell() : `
-<div class="st">
+<div class="st"><h2 class="sr-only">Editor</h2>
   <div class="st-side">
     <div class="st-plat" role="group" aria-label="App style">${embedChips().map((p) => { const lb = KIND_OF(p) === 'chat' || POST.includes(p) || COMMENTS.includes(p) ? LABELS[p] : CHIP[p] || LABELS[p]; const href = chipLink(p); return href ? `<a href="${href}" data-plat="${p}">${lb}</a>` : `<button type="button" data-plat="${p}">${lb}</button>`; }).join('')}</div>
     <div class="st-tabs" role="tablist"></div>
@@ -2949,7 +2949,7 @@ function renderAll() {
 function renderBody() {
   const scroll = body.scrollTop;
   if (APP) { body.innerHTML = appPanel(); body.scrollTop = scroll; return; }
-  body.innerHTML = ({ Chat: panelChat, Style: panelStyle, Video: panelVideo, Library: panelLibrary, Script: panelScript, Post: panelPost }[ui.tab])() + (ui.tab === 'Post' ? `<div class="sec pv-ctl"><h4>Output size</h4>${previewControls(false)}</div>` : '');
+  body.innerHTML = ({ Chat: panelChat, Style: panelStyle, Video: panelVideo, Library: panelLibrary, Script: panelScript, Post: panelPost }[ui.tab])() + (ui.tab === 'Post' ? `<div class="sec pv-ctl"><h3>Output size</h3>${previewControls(false)}</div>` : '');
   body.scrollTop = scroll;
 }
 
@@ -2986,38 +2986,38 @@ function msgRow(m, i) {
     </div>${b}${extra}</div>`;
 }
 function panelChat() {
-  const people = st.group ? `<div class="sec"><h4>Members</h4>${st.people.map((p, i) => `<div class="person" data-pi="${i}">
+  const people = st.group ? `<div class="sec"><h3>Members</h3>${st.people.map((p, i) => `<div class="person" data-pi="${i}">
       <input type="color" data-pk="color" value="${esc(p.color)}" aria-label="Colour">
       <input type="text" data-pk="name" value="${esc(p.name)}" aria-label="Member name">
       <label class="mini-file ${p.avatar ? 'has' : ''}" title="Upload avatar (or drop an image)" data-updrop data-upwrap>${p.avatar ? `<img src="${p.avatar}" alt="">` : ICONS.camera}<i class="up-badge">${p.avatar ? ICONS.pencil : ICONS.plus}</i><input type="file" accept="image/*" data-pfile="${i}" hidden></label>
       ${st.people.length > 1 ? `<button type="button" class="link" data-act="del-person">✕</button>` : ''}</div>`).join('')}
       <button type="button" class="btn btn-sm" data-act="add-person">+ Add member</button></div>` : '';
   return `<div class="sec">
-    <h4>${st.group ? 'Group' : 'Contact'}</h4>
+    <h3>${st.group ? 'Group' : 'Contact'}</h3>
     <div class="row2">${fT('title', st.group ? 'Group name' : 'Name', st.title)}${fT('subtitle', 'Status line', st.subtitle, st.group ? 'Auto: member names' : 'online / Active now / last seen…')}</div>
     ${fF('data-file="avatar"', 'Profile photo', st.avatar, 'avatar')}
     <div class="row2">${fC('group', 'Group chat', st.group, true)}${fT('meName', 'Your name', st.meName, 'You')}</div>
   </div>${people}
-  <div class="sec"><h4>Messages <small>(${st.messages.length})</small></h4>
+  <div class="sec"><h3>Messages <small>(${st.messages.length})</small></h3>
     <div class="msgs">${st.messages.map(msgRow).join('')}</div>
     <div class="add-row"><button type="button" class="btn btn-sm" data-act="add" data-from="them">+ Them</button><button type="button" class="btn btn-sm btn-me" data-act="add" data-from="me">+ Me</button><button type="button" class="btn btn-sm" data-act="add-date">+ Date line</button><button type="button" class="link danger" data-act="clear-msgs">Clear all</button></div>
   </div>`;
 }
 function panelStyle() {
-  return `<div class="sec"><h4>Look</h4>
+  return `<div class="sec"><h3>Look</h3>
     ${fC('dark', 'Dark mode', st.dark)}
     ${fC('longShot', 'Long screenshot (whole conversation in one image)', st.longShot)}
     ${fF('data-file="wallpaper"', 'Chat wallpaper', st.wallpaper, 'wallpaper')}
     ${fF('data-file="meAvatar"', 'Your avatar (Discord & groups)', st.meAvatar, 'meAvatar')}
   </div>
-  <div class="sec pv-ctl"><h4>Preview & output</h4>${previewControls(false)}</div>
-  <div class="sec"><h4>Date, clock & phone status</h4>${phoneSettings()}</div>
-  <div class="sec"><h4>Tips</h4><ul class="tips"><li>Messages made only of 1–3 emoji render large, without a bubble.</li><li>Arabic, Hebrew and Persian text renders right-to-left automatically.</li><li>Switch app style at the top — your conversation is kept.</li></ul></div>`;
+  <div class="sec pv-ctl"><h3>Preview & output</h3>${previewControls(false)}</div>
+  <div class="sec"><h3>Date, clock & phone status</h3>${phoneSettings()}</div>
+  <div class="sec"><h3>Tips</h3><ul class="tips"><li>Messages made only of 1–3 emoji render large, without a bubble.</li><li>Arabic, Hebrew and Persian text renders right-to-left automatically.</li><li>Switch app style at the top — your conversation is kept.</li></ul></div>`;
 }
 function panelVideo() {
   const mime = pickMime();
   const [vw, vh] = videoDims(st);
-  return `<div class="sec"><h4>Chat video</h4>
+  return `<div class="sec"><h3>Chat video</h3>
     <div class="row2">${fS('video.format', 'Format', st.video.format, [['9:16', '9:16 TikTok / Reels / Shorts'], ['4:5', '4:5 Feed'], ['1:1', '1:1 Square'], ['16:9', '16:9 YouTube'], ['phone', 'Phone screen only']], true)}
     ${fS('video.res', 'Resolution', st.video.res, [['720', '720p'], ['1080', '1080p (Full HD)'], ['1440', '1440p (2K)'], ['2160', '2160p (4K)']], true)}</div>
     <div class="row2">${fS('video.fps', 'Frame rate', st.video.fps, [['30', '30 FPS'], ['60', '60 FPS']])}
@@ -3032,25 +3032,25 @@ function panelVideo() {
 }
 function panelLibrary() {
   const chars = LS.get('cs_chars', []), stickers = LS.get('cs_stickers', []), projects = LS.get('cs_projects', []);
-  return `<div class="sec"><h4>Characters</h4>
+  return `<div class="sec"><h3>Characters</h3>
     <p class="hint">Save the current contact (name, status, photo) and reuse it in any chat.</p>
     <div class="chips">${chars.map((c, k) => `<span class="chip"><button type="button" data-act="char-apply" data-k="${k}">${c.avatar ? `<img src="${c.avatar}" alt="">` : ''}${esc(c.name)}</button><button type="button" class="x" data-act="char-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">No characters yet.</span>'}</div>
     <button type="button" class="btn btn-sm" data-act="char-save">+ Save current contact</button></div>
-  <div class="sec"><h4>Stickers</h4>
+  <div class="sec"><h3>Stickers</h3>
     <div class="chips">${stickers.map((src, k) => `<span class="chip chip-st"><button type="button" data-act="sticker-add" data-k="${k}" title="Add as message"><img src="${src}" alt=""></button><button type="button" class="x" data-act="sticker-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">Upload PNG stickers to reuse them.</span>'}</div>
     ${fF('data-stickerlib="1"', 'Upload sticker', false)}</div>
-  <div class="sec"><h4>Projects</h4>
+  <div class="sec"><h3>Projects</h3>
     <div class="row2"><label class="f"><span>Project name</span><input type="text" data-ui="pname" placeholder="Episode 1"></label><button type="button" class="btn btn-sm self-end" data-act="proj-save">Save project</button></div>
     <ul class="projects">${projects.map((p, k) => `<li><strong>${esc(p.name)}</strong><small>${LABELS[p.state.platform] || ''} · ${new Date(p.saved).toLocaleDateString()}</small><span><button type="button" class="link" data-act="proj-load" data-k="${k}">Open</button><button type="button" class="link" data-act="proj-json" data-k="${k}">JSON</button><button type="button" class="link danger" data-act="proj-del" data-k="${k}">Delete</button></span></li>`).join('') || '<li class="hint">No saved projects.</li>'}</ul>
     <div class="add-row">${projects.length ? '<button type="button" class="btn btn-sm btn-primary" data-act="zip-all">⬇ All projects as PNG ZIP</button>' : ''}<label class="btn btn-sm">Import JSON<input type="file" accept="application/json,.json" data-import="1" hidden></label><button type="button" class="btn btn-sm" data-act="cur-json">Export current JSON</button></div>
   </div>`;
 }
 function panelScript() {
-  return `<div class="sec"><h4>Script assistant</h4>
+  return `<div class="sec"><h3>Script assistant</h3>
     <p class="hint">Generates a starter story using your contact name. Replaces the current messages.</p>
     <div class="row2">${fS('_genre', 'Genre', ui.genre || 'funny', Object.keys(SCRIPTS).map((g) => [g, g[0].toUpperCase() + g.slice(1)]))}<button type="button" class="btn btn-sm btn-primary self-end" data-act="gen">✨ Generate story</button></div>
   </div>
-  <div class="sec"><h4>Import from text</h4>
+  <div class="sec"><h3>Import from text</h3>
     <p class="hint">One message per line: <code>Name: message</code>. Use <code>Me:</code> (or your name) for your side, <code>--- Today</code> for a date line. Several names → group chat.</p>
     <textarea data-ui="import" rows="8" placeholder="Alex: did you see that?&#10;Me: see what&#10;Alex: LOOK OUTSIDE"></textarea>
     <button type="button" class="btn btn-sm btn-primary" data-act="import">Convert to chat</button></div>`;
@@ -3070,11 +3070,11 @@ function commentCard(c, path, reply) {
 }
 function panelComments() {
   const C = st.comments, x = st.platform === 'xreplies' || st.platform === 'threadsreplies';
-  return `<div class="sec"><h4>${LABELS[st.platform]}</h4>${st.platform === 'ttreply' ? `${fImg('comments.image', 'Video background', C.image, { hint: 'The first comment becomes the reply sticker' })}${fT('comments.caption', 'Caption', C.caption || '', 'Replying to @user 💬')}` : ''}
+  return `<div class="sec"><h3>${LABELS[st.platform]}</h3>${st.platform === 'ttreply' ? `${fImg('comments.image', 'Video background', C.image, { hint: 'The first comment becomes the reply sticker' })}${fT('comments.caption', 'Caption', C.caption || '', 'Replying to @user 💬')}` : ''}
     <div class="row2">${fT('comments.owner', x ? 'Replying to (handle)' : 'Post owner (creator)', C.owner)}${x ? '' : fT('comments.total', 'Total comments', C.total)}</div>
     ${fC('dark', 'Dark mode', st.dark)}
   </div>
-  <div class="sec"><h4>Comments <span class="pill">${C.list.length}</span></h4>
+  <div class="sec"><h3>Comments <span class="pill">${C.list.length}</span></h3>
     <div class="cms">${C.list.map((c, ci) => commentCard(c, `comments.list.${ci}`, false)).join('')}</div>
     <button type="button" class="btn btn-sm btn-primary" data-act="c-add">+ Add comment</button>
     <p class="hint">Tick <b>Creator</b> to mark the post owner. Leave likes blank to hide the count. Use the PNG export for a crisp screenshot.</p>
@@ -3101,7 +3101,7 @@ function panelPost() {
   const xe = XED[XALIAS[st.platform] || st.platform]; if (xe) return xe();
   const P = st.post, ig = st.platform === 'igpost';
   const imgs = ig ? postImgs('Images (several = carousel)') : fGal('post.images', P.images, 'Image (optional)', { attr: 'data-postimgs="1"', max: 1 });
-  if (ig) return `<div class="sec"><h4>Instagram post</h4>
+  if (ig) return `<div class="sec"><h3>Instagram post</h3>
     <div class="row2">${fT('post.handle', 'Username', P.handle)}${fC('post.verified', 'Verified badge', P.verified)}</div>
     ${fF('data-file="post.avatar"', 'Profile photo', P.avatar, 'post.avatar')}
     <div class="row2">${fT('post.location', 'Location', P.location)}${fT('post.partner', 'Paid partnership with', P.partner, 'brand (optional)')}</div>
@@ -3114,7 +3114,7 @@ function panelPost() {
     ${fC('dark', 'Dark mode', st.dark)}
     ${(P.images || []).length > 1 ? '<button type="button" class="btn btn-sm btn-primary" data-act="slides-zip">⬇ Download all slides (ZIP)</button>' : ''}
   </div>`;
-  return `<div class="sec"><h4>X / Twitter post</h4>
+  return `<div class="sec"><h3>X / Twitter post</h3>
     <div class="row2">${fT('post.name', 'Display name', P.name)}${fT('post.handle', 'Handle', P.handle)}</div>
     ${fF('data-file="post.avatar"', 'Profile photo', P.avatar, 'post.avatar')}
     <div class="row2">${fC('post.verified', 'Verified', P.verified)}${fS('post.badge', 'Badge colour', P.badge, [['blue', 'Blue'], ['gold', 'Gold (business)'], ['grey', 'Grey (government)']])}</div>
@@ -3176,22 +3176,22 @@ const postImgs = (label, hint) => fGal('post.images', st.post.images, label, { a
 const XED = {
   homescreen() {
     const Hs = X(st), p = 'x.homescreen';
-    return `<div class="sec"><h4>Home screen</h4>${fImg(p + '.wallpaper', 'Wallpaper', Hs.wallpaper, { hint: 'Tall photos look best · drop or paste an image' })}
+    return `<div class="sec"><h3>Home screen</h3>${fImg(p + '.wallpaper', 'Wallpaper', Hs.wallpaper, { hint: 'Tall photos look best · drop or paste an image' })}
       ${fA(p + '.apps', 'Apps (comma separated)', Hs.apps)}${fT(p + '.dock', 'Dock apps (up to 4)', Hs.dock)}${fT(p + '.badges', 'Badges, e.g. Messages:3, Mail:12', Hs.badges)}</div>
-    <div class="sec"><h4>Weather widget</h4>${fC(p + '.widget', 'Show the widget', Hs.widget)}<div class="row2">${fT(p + '.city', 'City', Hs.city)}${fT(p + '.temp', 'Temperature', Hs.temp)}</div><div class="row2">${fT(p + '.cond', 'Conditions', Hs.cond)}${fT(p + '.range', 'High / low', Hs.range)}</div></div>`;
+    <div class="sec"><h3>Weather widget</h3>${fC(p + '.widget', 'Show the widget', Hs.widget)}<div class="row2">${fT(p + '.city', 'City', Hs.city)}${fT(p + '.temp', 'Temperature', Hs.temp)}</div><div class="row2">${fT(p + '.cond', 'Conditions', Hs.cond)}${fT(p + '.range', 'High / low', Hs.range)}</div></div>`;
   },
   aichat() {
     const A = X(st), p = 'x.aichat';
-    return `<div class="sec"><h4>AI chat</h4>
+    return `<div class="sec"><h3>AI chat</h3>
       <div class="row2">${fT(p + '.title', 'Assistant name', A.title)}${fT(p + '.model', 'Model line (optional)', A.model)}</div>
       ${fT(p + '.input', 'Input placeholder', A.input)}${darkRow()}
       <p class="hint">A neutral assistant design with no real brand logo. Lines starting with “- ” become bullet points.</p></div>
-    <div class="sec"><h4>Conversation <span class="pill">${A.msgs.length}</span></h4>${listEd(p + '.msgs', A.msgs, (m) => (m.role === 'user' ? '🙋 You' : '✨ Assistant'),
+    <div class="sec"><h3>Conversation <span class="pill">${A.msgs.length}</span></h3>${listEd(p + '.msgs', A.msgs, (m) => (m.role === 'user' ? '🙋 You' : '✨ Assistant'),
       (m, q) => `${fS(q + '.role', 'From', m.role, [['user', 'You'], ['ai', 'Assistant']], true)}${fA(q + '.text', 'Message', m.text)}${fImg(q + '.img', 'Image (optional)', m.img, { sm: true })}`, 'Add message')}</div>`;
   },
   email() {
     const E = X(st), p = 'x.email';
-    return `<div class="sec"><h4>Email</h4>${fT(p + '.subject', 'Subject', E.subject)}
+    return `<div class="sec"><h3>Email</h3>${fT(p + '.subject', 'Subject', E.subject)}
       <div class="row2">${fT(p + '.name', 'Sender name', E.name)}${fT(p + '.time', 'Time', E.time)}</div>
       ${fImg(p + '.avatar', 'Sender photo', E.avatar, { round: true })}
       <div class="row2">${fT(p + '.to', 'To', E.to)}${fT(p + '.box', 'Mailbox', E.box)}</div>
@@ -3202,15 +3202,15 @@ const XED = {
   },
   lockscreen() {
     const L = X(st), p = 'x.lockscreen';
-    return `<div class="sec"><h4>Lock screen</h4>${fImg(p + '.wallpaper', 'Wallpaper', L.wallpaper, { hint: 'Tall photos look best · drop or paste an image' })}
+    return `<div class="sec"><h3>Lock screen</h3>${fImg(p + '.wallpaper', 'Wallpaper', L.wallpaper, { hint: 'Tall photos look best · drop or paste an image' })}
       <div class="row2">${fT(p + '.time', 'Big clock', L.time)}${fT(p + '.date', 'Date line', L.date)}</div>${fC('dark', 'Dark notifications', st.dark)}</div>
-    <div class="sec"><h4>Notifications <span class="pill">${L.notifs.length}</span></h4>${listEd(p + '.notifs', L.notifs, (n) => esc(n.app || 'App'),
+    <div class="sec"><h3>Notifications <span class="pill">${L.notifs.length}</span></h3>${listEd(p + '.notifs', L.notifs, (n) => esc(n.app || 'App'),
       (n, q) => `<div class="row2">${fT(q + '.app', 'App name', n.app)}${fColor(q + '.color', 'Icon colour', n.color)}</div>${fImg(q + '.icon', 'App icon (optional)', n.icon, { sm: true })}
         <div class="row2">${fT(q + '.title', 'Title', n.title)}${fT(q + '.time', 'Time', n.time)}</div>${fA(q + '.text', 'Text', n.text)}`, 'Add notification')}</div>`;
   },
   callscreen() {
     const C = X(st), p = 'x.callscreen';
-    return `<div class="sec"><h4>Call screen</h4>
+    return `<div class="sec"><h3>Call screen</h3>
       <div class="row2">${fT(p + '.name', 'Caller name', C.name)}${fS(p + '.state', 'State', C.state, [['incoming', 'Incoming call'], ['ongoing', 'In a call']], true)}</div>
       <div class="row2">${C.state === 'ongoing' ? fT(p + '.duration', 'Call timer', C.duration) : fT(p + '.label', 'Number label', C.label, 'mobile')}</div>
       ${fImg(p + '.avatar', 'Caller photo', C.avatar, { round: true })}
@@ -3218,7 +3218,7 @@ const XED = {
   },
   igstory() {
     const S = X(st), p = 'x.igstory';
-    return `<div class="sec"><h4>Story</h4>${fImg(p + '.image', 'Story photo', S.image, { hint: 'Vertical 9:16 photos fill the screen' })}
+    return `<div class="sec"><h3>Story</h3>${fImg(p + '.image', 'Story photo', S.image, { hint: 'Vertical 9:16 photos fill the screen' })}
       <div class="row2">${fT(p + '.name', 'Username', S.name)}${fT(p + '.time', 'Posted', S.time)}</div>
       ${fImg(p + '.avatar', 'Profile photo', S.avatar, { round: true, sm: true })}
       ${fA(p + '.text', 'Text on story', S.text)}
@@ -3229,29 +3229,29 @@ const XED = {
   },
   iginbox() {
     const I = X(st), p = 'x.iginbox';
-    return `<div class="sec"><h4>Instagram inbox</h4>${fT(p + '.handle', 'Your username', I.handle)}${darkRow()}</div>
-    <div class="sec"><h4>Chats <span class="pill">${I.rows.length}</span></h4>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Chat'),
+    return `<div class="sec"><h3>Instagram inbox</h3>${fT(p + '.handle', 'Your username', I.handle)}${darkRow()}</div>
+    <div class="sec"><h3>Chats <span class="pill">${I.rows.length}</span></h3>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Chat'),
       (r, q) => `<div class="row2">${fT(q + '.name', 'Name', r.name)}${fT(q + '.time', 'Time', r.time)}</div>${fT(q + '.text', 'Last message', r.text)}${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}
         <div class="chk-row">${fC(q + '.unread', 'Unread', r.unread)}${fC(q + '.online', 'Online now', r.online)}</div>`, 'Add chat')}</div>`;
   },
   wainbox() {
     const I = X(st), p = 'x.wainbox';
-    return `<div class="sec"><h4>WhatsApp chats list</h4>${darkRow()}</div>
-    <div class="sec"><h4>Chats <span class="pill">${I.rows.length}</span></h4>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Chat'),
+    return `<div class="sec"><h3>WhatsApp chats list</h3>${darkRow()}</div>
+    <div class="sec"><h3>Chats <span class="pill">${I.rows.length}</span></h3>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Chat'),
       (r, q) => `<div class="row2">${fT(q + '.name', 'Name', r.name)}${fT(q + '.time', 'Time', r.time)}</div>${fT(q + '.text', 'Last message', r.text)}${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}
         <div class="row2">${fT(q + '.unread', 'Unread count', r.unread, 'blank = read')}${fS(q + '.status', 'Your ticks', r.status, [['', 'None'], ['sent', 'Sent'], ['delivered', 'Delivered'], ['read', 'Read (blue)']])}</div>`, 'Add chat')}</div>`;
   },
   igactivity() {
     const A = X(st), p = 'x.igactivity';
-    return `<div class="sec"><h4>Activity</h4>${darkRow()}<p class="hint">Rows with the same section name are grouped under one heading.</p></div>
-    <div class="sec"><h4>Notifications <span class="pill">${A.rows.length}</span></h4>${listEd(p + '.rows', A.rows, (r) => esc(r.name || 'Row'),
+    return `<div class="sec"><h3>Activity</h3>${darkRow()}<p class="hint">Rows with the same section name are grouped under one heading.</p></div>
+    <div class="sec"><h3>Notifications <span class="pill">${A.rows.length}</span></h3>${listEd(p + '.rows', A.rows, (r) => esc(r.name || 'Row'),
       (r, q) => `<div class="row2">${fT(q + '.name', 'Username', r.name)}${fT(q + '.sec', 'Section', r.sec, 'New / Today…')}</div>${fT(q + '.text', 'Text', r.text)}
         <div class="row2">${fT(q + '.time', 'Time', r.time)}${fS(q + '.right', 'Right side', r.right, [['post', 'Post thumbnail'], ['follow', 'Follow button'], ['following', 'Following button'], ['none', 'Nothing']], true)}</div>
         ${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}${r.right === 'post' ? fImg(q + '.thumb', 'Post thumbnail', r.thumb, { sm: true }) : ''}`, 'Add notification')}</div>`;
   },
   ttfeed() {
     const F = X(st), p = 'x.ttfeed';
-    return `<div class="sec"><h4>Feed video</h4>${fImg(p + '.image', 'Video frame', F.image, { hint: 'A vertical 9:16 still works best' })}
+    return `<div class="sec"><h3>Feed video</h3>${fImg(p + '.image', 'Video frame', F.image, { hint: 'A vertical 9:16 still works best' })}
       <div class="row2">${fT(p + '.name', 'Creator name', F.name)}${fS(p + '.tab', 'Top tab', F.tab, [['foryou', 'For You'], ['following', 'Following']])}</div>
       ${fImg(p + '.avatar', 'Creator photo', F.avatar, { round: true, sm: true })}
       ${fA(p + '.caption', 'Caption', F.caption)}${fT(p + '.music', 'Sound', F.music)}
@@ -3261,20 +3261,20 @@ const XED = {
   },
   igprofile() {
     const P = X(st), p = 'x.igprofile';
-    return `<div class="sec"><h4>Profile</h4>
+    return `<div class="sec"><h3>Profile</h3>
       <div class="row2">${fT(p + '.handle', 'Username', P.handle)}${fT(p + '.name', 'Name', P.name)}</div>
       ${fImg(p + '.avatar', 'Profile photo', P.avatar, { round: true })}
       <div class="row2">${fT(p + '.category', 'Category', P.category)}${fT(p + '.link', 'Link', P.link)}</div>
       ${fA(p + '.bio', 'Bio', P.bio)}
       <div class="row3">${fT(p + '.posts', 'Posts', P.posts)}${fT(p + '.followers', 'Followers', P.followers)}${fT(p + '.following', 'Following', P.following)}</div>
       <div class="chk-row">${fC(p + '.verified', 'Verified', P.verified)}${fC(p + '.own', 'Your own profile', P.own)}${P.own ? '' : fC(p + '.followed', 'Following', P.followed)}${darkRow()}</div></div>
-    <div class="sec"><h4>Posts grid</h4>${fGal(p + '.grid', P.grid, 'Grid photos', { hint: 'Photos repeat to fill the grid. Empty = soft colour tiles.' })}</div>
-    <div class="sec"><h4>Story highlights <span class="pill">${P.highlights.length}</span></h4>${listEd(p + '.highlights', P.highlights, (h) => esc(h.title || 'Highlight'),
+    <div class="sec"><h3>Posts grid</h3>${fGal(p + '.grid', P.grid, 'Grid photos', { hint: 'Photos repeat to fill the grid. Empty = soft colour tiles.' })}</div>
+    <div class="sec"><h3>Story highlights <span class="pill">${P.highlights.length}</span></h3>${listEd(p + '.highlights', P.highlights, (h) => esc(h.title || 'Highlight'),
       (h, q) => `${fT(q + '.title', 'Title', h.title)}${fImg(q + '.img', 'Cover', h.img, { round: true, sm: true })}`, 'Add highlight')}</div>`;
   },
   ttpost() {
     const P = st.post;
-    return `<div class="sec"><h4>TikTok post</h4>${postImgs('Video cover / photos')}
+    return `<div class="sec"><h3>TikTok post</h3>${postImgs('Video cover / photos')}
       <div class="row2">${fT('post.handle', 'Creator name', P.handle)}${fT('post.music', 'Sound', P.music)}</div>
       ${fImg('post.avatar', 'Creator photo', P.avatar, { round: true, sm: true })}
       ${fA('post.caption', 'Caption', P.caption)}
@@ -3284,7 +3284,7 @@ const XED = {
   },
   ytpost() {
     const P = st.post;
-    return `<div class="sec"><h4>YouTube video</h4>${postImgs('Thumbnail', 'A 16:9 image fits best.')}
+    return `<div class="sec"><h3>YouTube video</h3>${postImgs('Thumbnail', 'A 16:9 image fits best.')}
       ${fA('post.title', 'Video title', P.title)}
       <div class="row3">${fT('post.duration', 'Length', P.duration)}${fT('post.views', 'Views', P.views)}${fT('post.time', 'Posted', P.time)}</div>
       <div class="row2">${fT('post.name', 'Channel name', P.name)}${fT('post.subs', 'Subscribers', P.subs)}</div>
@@ -3295,7 +3295,7 @@ const XED = {
   },
   fbpost() {
     const P = st.post;
-    return `<div class="sec"><h4>Facebook post</h4>
+    return `<div class="sec"><h3>Facebook post</h3>
       <div class="row2">${fT('post.name', 'Page or name', P.name)}${fT('post.time', 'Time', P.time)}</div>
       ${fImg('post.avatar', 'Profile photo', P.avatar, { round: true })}
       ${fA('post.text', 'Post text', P.text)}${postImgs('Photos')}
@@ -3304,7 +3304,7 @@ const XED = {
   },
   threadspost() {
     const P = st.post;
-    return `<div class="sec"><h4>Threads post</h4>
+    return `<div class="sec"><h3>Threads post</h3>
       <div class="row2">${fT('post.handle', 'Username', P.handle)}${fT('post.ttime', 'Time', P.ttime)}</div>
       ${fImg('post.avatar', 'Profile photo', P.avatar, { round: true })}
       ${fA('post.text', 'Post text', P.text)}${postImgs('Photos')}
@@ -3314,7 +3314,7 @@ const XED = {
   },
   redditpost() {
     const P = st.post;
-    return `<div class="sec"><h4>Reddit post</h4>
+    return `<div class="sec"><h3>Reddit post</h3>
       <div class="row2">${fT('post.subreddit', 'Community', P.subreddit, 'webdev')}${fT('post.rtime', 'Time', P.rtime)}</div>
       ${fImg('post.avatar', 'Community icon', P.avatar, { round: true, sm: true })}
       ${fT('post.handle', 'Username', P.handle)}${fA('post.title', 'Title', P.title)}${fA('post.text', 'Body text (shown when there is no image)', P.text)}
@@ -3324,7 +3324,7 @@ const XED = {
   },
   lipost() {
     const P = st.post;
-    return `<div class="sec"><h4>LinkedIn post</h4>
+    return `<div class="sec"><h3>LinkedIn post</h3>
       <div class="row2">${fT('post.name', 'Name', P.name)}${fS('post.degree', 'Connection', P.degree, [['1st', '1st'], ['2nd', '2nd'], ['3rd+', '3rd+']])}</div>
       ${fT('post.headline', 'Headline', P.headline)}
       ${fImg('post.avatar', 'Profile photo', P.avatar, { round: true })}
@@ -3682,7 +3682,7 @@ async function exportVideo() {
 function appShell() {
   const logo = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><defs><linearGradient id="aplg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#DB2777"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#aplg)"/><path d="M9.6 7.5H15.6a7.5 7.5 0 0 1 0 15H11.6L7.4 25.3c-.6.4-1.3-.1-1.1-.8L8.2 19.6V8.9a1.4 1.4 0 0 1 1.4-1.4z" fill="#fff"/><circle cx="12.3" cy="15" r="1.45" fill="#7C3AED"/><circle cx="15.8" cy="15" r="1.45" fill="#A23AD8"/><circle cx="19.3" cy="15" r="1.45" fill="#DB2777"/></svg>';
   return `
-<div class="ap">
+<div class="ap"><h2 class="sr-only">Editor</h2>
   <nav class="ap-rail" aria-label="Studio">
     <a class="ap-logo" href="/" title="DummyDetail home">${logo}</a>
     ${[['editor', 'Editor'], ['projects', 'Projects'], ['gallery', 'Gallery'], ['library', 'Library'], ['export', 'Export']].map(([v, l]) => `<button type="button" class="ap-railbtn" data-view="${v}">${ICONS[v]}<span>${l}</span></button>`).join('')}
@@ -3711,7 +3711,7 @@ function appShell() {
     </div>
   </div>
   <section class="ap-main">
-    <div class="ap-docs" role="tablist" aria-label="Open documents"></div>
+    <div class="ap-docs" role="group" aria-label="Open documents"></div>
     <div class="ap-stage"><canvas class="st-canvas" role="img" aria-label="Live mockup preview"></canvas></div>
     <div class="ap-qetip" hidden><span>👆</span><p>Tap any text, picture or name in the phone to edit it.</p><button type="button" data-act="qe-tipx" aria-label="Close">${ICONS.x}</button></div>
     <div class="ap-tools" role="toolbar" aria-label="Document">
@@ -3759,7 +3759,7 @@ function appShell() {
     <p class="wl-legal">For entertainment purposes only. Everything you make here is a fictional mockup. <a href="/acceptable-use/" target="_blank" rel="noopener">Acceptable use</a></p>
     <div class="wl-foot"><button type="button" class="wl-tour" data-act="tour">${ICONS.eye}<span>Show me around (30 sec)</span></button><button type="button" class="link" data-act="wl-close">Just explore</button></div>
   </div></div>
-  <div class="ap-tour" hidden><div class="tour-spot"></div><div class="tour-tip" role="dialog" aria-live="polite"></div></div>
+  <div class="ap-tour" hidden><div class="tour-spot"></div><div class="tour-tip" role="dialog" aria-label="Quick tour" aria-live="polite"></div></div>
   <div class="ap-msheet ap-mmenu" role="dialog" aria-label="Menu" hidden><div class="ap-mhead"><b>Menu</b><button type="button" class="ap-shbtn" data-act="m-closeall" aria-label="Close">${ICONS.x}</button></div>
     <button type="button" data-act="help"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2h.01"/></svg><span>What can I make?</span></button>
     <button type="button" data-act="tour">${ICONS.eye}<span>Take the quick tour</span></button>
@@ -3801,7 +3801,7 @@ function appRenderAll() {
   if (ui.view === 'gallery') drawThumbs();
 }
 function renderDocs() {
-  root.querySelector('.ap-docs').innerHTML = docs.map((d, i) => `<div class="ap-doc ${i === active ? 'on' : ''}" role="tab" aria-selected="${i === active}"><button type="button" data-act="doc-open" data-k="${i}" title="Double-click to rename">${esc(i === active ? (d.name || docName(st)) : docTitle(d))}</button>${docs.length > 1 ? `<button type="button" class="x" data-act="doc-close" data-k="${i}" aria-label="Close document">${ICONS.x}</button>` : ''}</div>`).join('')
+  root.querySelector('.ap-docs').innerHTML = docs.map((d, i) => `<div class="ap-doc ${i === active ? 'on' : ''}" aria-current="${i === active ? 'true' : 'false'}"><button type="button" data-act="doc-open" data-k="${i}" title="Double-click to rename">${esc(i === active ? (d.name || docName(st)) : docTitle(d))}</button>${docs.length > 1 ? `<button type="button" class="x" data-act="doc-close" data-k="${i}" aria-label="Close document">${ICONS.x}</button>` : ''}</div>`).join('')
     + `<button type="button" class="ap-docmore" data-act="m-docmenu" aria-label="View actions"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><button type="button" class="ap-docadd" data-act="doc-new" title="New document" aria-label="Add view">${ICONS.plus}</button>`;
 }
 function appAfterRender() {
@@ -4065,23 +4065,23 @@ function drawThumbs() {
 function panelLib() {
   const chars = LS.get('cs_chars', []), stickers = LS.get('cs_stickers', []);
   return `<div class="ap-pad"><h3>Library</h3>
-    <div class="sec"><h4>Characters <small>(${chars.length}/100)</small></h4><p class="hint">Reusable contacts with name, status and photo.</p>
+    <div class="sec"><h3>Characters <small>(${chars.length}/100)</small></h3><p class="hint">Reusable contacts with name, status and photo.</p>
     <div class="chips">${chars.map((c, k) => `<span class="chip"><button type="button" data-act="char-apply" data-k="${k}">${c.avatar ? `<img src="${c.avatar}" alt="">` : ''}${esc(c.name)}</button><button type="button" class="x" data-act="char-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">No characters yet.</span>'}</div>
     <button type="button" class="btn btn-sm" data-act="char-save">+ Save current contact</button></div>
-    <div class="sec"><h4>Stickers</h4><div class="chips">${stickers.map((src, k) => `<span class="chip chip-st"><button type="button" data-act="sticker-add" data-k="${k}" title="Add to chat"><img src="${src}" alt=""></button><button type="button" class="x" data-act="sticker-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">Upload PNG stickers to reuse them.</span>'}</div>
+    <div class="sec"><h3>Stickers</h3><div class="chips">${stickers.map((src, k) => `<span class="chip chip-st"><button type="button" data-act="sticker-add" data-k="${k}" title="Add to chat"><img src="${src}" alt=""></button><button type="button" class="x" data-act="sticker-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">Upload PNG stickers to reuse them.</span>'}</div>
     ${fF('data-stickerlib="1"', 'Upload sticker', false)}</div></div>`;
 }
 function panelExport() {
   const post = isPost(st);
   return `<div class="ap-pad"><h3>Export</h3>
-    <div class="sec"><h4>Image (PNG)</h4>
+    <div class="sec"><h3>Image (PNG)</h3>
       <label class="f"><span>Size</span><select data-ui="scale">${[[1, '1× (390px)'], [2, '2× HD'], [3, '3× Full HD'], [4, '4× Ultra']].map(([v, l]) => `<option value="${v}" ${ui.scale === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       ${post ? '' : fC('longShot', 'Long screenshot (whole conversation)', st.longShot)}
       <div class="add-row"><button type="button" class="btn btn-sm btn-primary" data-act="png">⬇ Download PNG</button><button type="button" class="btn btn-sm" data-act="copy">Copy image</button>${post && (st.post.images || []).length > 1 ? '<button type="button" class="btn btn-sm" data-act="slides-zip">⬇ All slides (ZIP)</button>' : ''}</div>
     </div>
     ${post ? '' : panelVideo()}
     <p class="ent-note" role="note"><strong>For entertainment purposes only.</strong> Your export is a fictional mockup. Don't present it as a real conversation or use it to mislead, impersonate, harass or defraud anyone. <a href="/acceptable-use/" target="_blank" rel="noopener">Acceptable use</a></p>
-    <div class="sec"><h4>Share</h4><p class="hint">Creates a link that opens this document in the studio. Large photos are left out to keep links short.</p><button type="button" class="btn btn-sm" data-act="share">Copy share link</button></div></div>`;
+    <div class="sec"><h3>Share</h3><p class="hint">Creates a link that opens this document in the studio. Large photos are left out to keep links short.</p><button type="button" class="btn btn-sm" data-act="share">Copy share link</button></div></div>`;
 }
 
 /* docs */
@@ -4126,7 +4126,7 @@ function togglePop() {
   const p = root.querySelector('.ap-pop');
   if (!p.hidden) { p.hidden = true; return; }
   p.hidden = false;
-  p.innerHTML = `<h4>Version history</h4><ol>${hist.map((h, i) => `<li><button type="button" data-act="hist-go" data-k="${i}" class="${i === hidx ? 'on' : ''}">${new Date(h.at).toLocaleTimeString()}${i === hidx ? ' · current' : ''}</button></li>`).reverse().join('') || '<li class="hint">No changes yet.</li>'}</ol><p class="hint">Kept for this session. Save to Projects to keep a version.</p>`;
+  p.innerHTML = `<h3>Version history</h3><ol>${hist.map((h, i) => `<li><button type="button" data-act="hist-go" data-k="${i}" class="${i === hidx ? 'on' : ''}">${new Date(h.at).toLocaleTimeString()}${i === hidx ? ' · current' : ''}</button></li>`).reverse().join('') || '<li class="hint">No changes yet.</li>'}</ol><p class="hint">Kept for this session. Save to Projects to keep a version.</p>`;
 }
 /* composing */
 function addFromCompose(type = 'text', extra = {}, other = false) {
