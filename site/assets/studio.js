@@ -2855,11 +2855,15 @@ function setLang(l) {
 // Embedded editor: chat, post and comment pages share one chip row; other types show only their own styles.
 const KIND_OF = (p) => (KINDS.find((k) => k[2].includes(p)) || ['chat'])[0];
 const embedChips = () => { const k = KIND_OF(PLATFORM); if (['chat', 'post', 'comments'].includes(k)) { const base = [...CORE_CHAT, ...POST, ...COMMENTS]; return base.includes(PLATFORM) ? base : [PLATFORM, ...base]; } return KINDS.find((x) => x[0] === k)[2]; };
+// Each style has its own page: on content pages the chips are links, so the URL changes and the edits carry over (saved state).
+// Pages that open a specific tab or group mode (video, story, group chat) switch in place instead.
+let LINKS = {}; try { LINKS = JSON.parse(root.dataset.links || '{}'); } catch {}
+const chipLink = (p) => (!APP && !root.dataset.startTab && !root.dataset.group && LINKS[p] && LINKS[p] !== location.pathname ? LINKS[p] : '');
 const DPR = Math.min(2, window.devicePixelRatio || 1) * 1.25;
 root.innerHTML = APP ? appShell() : `
 <div class="st">
   <div class="st-side">
-    <div class="st-plat" role="group" aria-label="App style">${embedChips().map((p) => `<button type="button" data-plat="${p}">${KIND_OF(p) === 'chat' || POST.includes(p) || COMMENTS.includes(p) ? LABELS[p] : CHIP[p] || LABELS[p]}</button>`).join('')}</div>
+    <div class="st-plat" role="group" aria-label="App style">${embedChips().map((p) => { const lb = KIND_OF(p) === 'chat' || POST.includes(p) || COMMENTS.includes(p) ? LABELS[p] : CHIP[p] || LABELS[p]; const href = chipLink(p); return href ? `<a href="${href}" data-plat="${p}">${lb}</a>` : `<button type="button" data-plat="${p}">${lb}</button>`; }).join('')}</div>
     <div class="st-tabs" role="tablist"></div>
     <div class="st-body"></div>
   </div>
@@ -2888,6 +2892,7 @@ function schedule() {
 }
 function persist() {
   if (!APP) { LS.set('cs_state_v1', st); return; }
+  try { const q = new URLSearchParams(location.search); if (q.get('platform') !== st.platform) { q.set('platform', st.platform); q.set('mode', KIND_OF(st.platform)); q.delete('start'); history.replaceState(history.state, '', location.pathname + '?' + q); } } catch {}
   docs[active].state = st;
   commitHistory(); updateUndo();
   LS.set('cs_docs', docs); LS.set('cs_docs_active', active);
@@ -3438,7 +3443,7 @@ root.addEventListener('paste', async (e) => {
 root.addEventListener('click', async (e) => {
   const b = e.target.closest('button,[data-plat]'); if (!b || !root.contains(b)) return;
   if (APP && await appClick(b)) { schedule(); return; }
-  if (b.dataset.plat) { stopPlay(); st.platform = b.dataset.plat; renderAll(); return; }
+  if (b.dataset.plat) { if (b.tagName === 'A') { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); stopPlay(); clearTimeout(saveT); LS.set('cs_state_v1', { ...st, platform: b.dataset.plat }); location.href = b.getAttribute('href'); return; } stopPlay(); st.platform = b.dataset.plat; renderAll(); return; }
   if (b.dataset.tab) { ui.tab = b.dataset.tab; renderAll(); return; }
   const act = b.dataset.act; if (!act) return;
   if (act.startsWith('c-') && commentAct(act, b)) { schedule(); return; }

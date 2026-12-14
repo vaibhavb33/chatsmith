@@ -25,6 +25,7 @@ const platPages = PLATFORMS.map((x) => ({ ...x, type: 'plat', platform: x.p, h1:
 const hubOf = (pl) => typePages.find((t) => t.key === typeOf[pl]);
 const pageFor = (pl) => bySlug[EXISTING[pl]] || platPages.find((x) => x.platform === pl);
 pages.push(...typePages, ...platPages);
+const PLAT_LINKS = JSON.stringify(Object.fromEntries(Object.keys(typeOf).map((pl) => [pl, pageFor(pl)]).filter(([, t]) => t).map(([pl, t]) => [pl, `/${t.slug}/`])));
 for (const g of pages) bySlug[g.slug] = g;
 
 const SRC = dirname(fileURLToPath(import.meta.url));
@@ -139,7 +140,7 @@ ${p.studio ? `<script src="/assets/studio.js?v=${VER}" defer></script>` : ''}
 }
 
 const crumbsHtml = (p) => `<nav class="crumbs wrap" aria-label="Breadcrumb"><ol>${trail(p).map(([n, sl], i, a) => i === a.length - 1 ? `<li aria-current="page">${esc(n)}</li>` : `<li><a href="${path(sl)}">${esc(n)}</a></li>`).join('')}</ol></nav>`;
-const studioDiv = (p) => `<div id="studio" data-platform="${p.platform}"${p.tab ? ` data-start-tab="${p.tab}"` : ''}${p.group ? ' data-group="1"' : ''}><noscript><p>The ${BRAND} editor needs JavaScript. Everything runs locally in your browser.</p></noscript></div>`;
+const studioDiv = (p) => `<div id="studio" data-platform="${p.platform}" data-links="${esc(PLAT_LINKS)}"${p.tab ? ` data-start-tab="${p.tab}"` : ''}${p.group ? ' data-group="1"' : ''}><noscript><p>The ${BRAND} editor needs JavaScript. Everything runs locally in your browser.</p></noscript></div>`;
 const NOTE_SHORT = `<strong>For entertainment purposes only.</strong> Everything made with ${BRAND} is a fictional mockup, not a real conversation, post or person. Please don't use it to mislead, impersonate, harass or defraud anyone. <a href="/acceptable-use/">Acceptable use</a>`;
 const noteBox = `<p class="ent-note" role="note">${NOTE_SHORT}</p>`;
 const badges = `<ul class="badges"><li>100% free</li><li>No watermark</li><li>No sign-up</li><li>Nothing uploaded</li></ul>`;
@@ -240,7 +241,7 @@ const startGrid = `<div class="start"><h2 class="start-h">What do you want to ma
 function homePage(p) {
   p.studio = true;
   const feats = [
-    ['6 chat styles, 2 post styles, 4 comment styles', 'WhatsApp, iMessage, Instagram DM, Messenger, Telegram, Discord, Instagram and X posts, plus Instagram, TikTok, YouTube comments and X replies.'],
+    ['81 app styles, each with its own page', 'Chats in 28 apps, plus posts, comments, stories, profiles, notifications, reels, inbox lists, AI chats, emails and phone screens.'],
     ['Chat video export', 'Typing indicators, typed replies, auto-scroll. 9:16, 1:1, 4:5, 16:9 up to 4K/60 FPS.'],
     ['Script assistant', 'Generate funny, drama, romance, horror, mystery or prank stories — or paste your own script.'],
     ['Character & sticker library', 'Save recurring characters and stickers and reuse them in any chat.'],
@@ -250,7 +251,7 @@ function homePage(p) {
     ['Private by design', 'Rendering happens on your device. Nothing is uploaded.'],
   ];
   const main = `<div class="wrap"><div class="hero"><h1><span class="grad">Fake Chat Generator</span> for Screenshots, Posts & Chat Videos</h1><p class="lead">${esc(p.lead)}</p>${badges}
-${startGrid}</div><div class="try-head"><h2>Or try it right here</h2><p class="sub">Edit the chat below — changes show instantly. <a href="/generators/">Browse all ${toolPages.length} generators →</a></p></div>${studioDiv(p)}${noteBox}</div>
+${startGrid}</div><div class="try-head"><h2>Or try it right here</h2><p class="sub">Edit the chat below — changes show instantly. <a href="/generators/">Browse all ${toolPages.length + platPages.length + typePages.length} generators →</a></p></div>${studioDiv(p)}${noteBox}</div>
 <section><div class="wrap narrow"><h2>What is ${BRAND}?</h2><p class="answer">${esc(ENTITY)} Everything is drawn on your device, so your chats and photos are never uploaded.</p><h3>Key facts</h3><ul class="facts">${FACTS.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>${updatedLine(UPDATED)}</div></section>
 <section><div class="wrap"><div class="stats"><div><b>80+</b><span>mockup styles</span></div><div><b>4K</b><span>video export</span></div><div><b>4×</b><span>PNG export</span></div><div><b>$0</b><span>every feature</span></div></div></div></section>
 <section><div class="wrap"><h2>Everything a fake message generator should do — free</h2><p class="sub">No “Pro” plan. Video, AI-style script help, carousels, batch export and libraries are included for everyone.</p><div class="grid">${feats.map(([h, d]) => `<div class="card"><h3>${h}</h3><p>${d}</p></div>`).join('')}</div></div></section>

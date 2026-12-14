@@ -73,8 +73,9 @@ table.cmp{width:100%;border-collapse:collapse;background:#fff;border:1px solid v
 @media(max-width:900px){.st{grid-template-columns:1fr}.st-main{order:-1}}
 .st-side{display:flex;flex-direction:column;min-width:0;max-height:880px}
 .st-plat{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.st-plat button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
-.st-plat button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.st-plat button,.st-plat a{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
+.st-plat a{text-decoration:none;display:inline-block}
+.st-plat button.on,.st-plat a.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .st-tabs{display:flex;gap:2px;background:#F2F1F5;border-radius:11px;padding:3px;margin-bottom:10px}
 .st-tabs button{flex:1;border:0;background:none;font:inherit;font-size:13.5px;font-weight:600;padding:7px 4px;border-radius:9px;cursor:pointer;color:var(--muted)}
 .st-tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
@@ -541,7 +542,7 @@ html.ap-darkui .up-btn:not(.up-btn-primary){background:#2E2546;color:#C4B5FD}
   .pills,.st-plat{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-left:-16px;margin-right:-16px;padding:2px 16px 6px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 28px),transparent)}
   .st-plat{margin-left:-12px;margin-right:-12px;padding:2px 12px 6px}
   .pills::-webkit-scrollbar,.st-plat::-webkit-scrollbar{display:none}
-  .pills a,.st-plat button{flex:none;scroll-snap-align:start;min-height:40px;display:inline-flex;align-items:center}
+  .pills a,.st-plat button,.st-plat a{flex:none;scroll-snap-align:start;min-height:40px;display:inline-flex;align-items:center}
   section{padding:32px 0}
   .st{padding:12px;border-radius:18px;gap:14px}
   .st input,.st textarea,.st select{font-size:16px!important}
