@@ -215,7 +215,7 @@ Vol/KD are directional estimates (H/M/L). Validate in Ahrefs, Semrush or Google 
 | `/gmail-screenshot-generator/` | 56 | 141 | Gmail Screenshot Generator |
 | `/outlook-email-generator/` | 52 | 142 | Fake Outlook Email Generator |
 | `/redacted-email-generator/` | 45 | 111 | Redacted Email Mockup Generator |
-| `/iphone-notification-generator/` | 55 | 138 | Fake iPhone Notification Generator |
+| `/iphone-notification-generator/` | 55 | 156 | Fake iPhone Notification Generator |
 | `/iphone-home-screen-generator/` | 53 | 135 | Fake iPhone Home Screen Maker |
 | `/call-screen-generator/` | 47 | 130 | Fake Call Screen Generator |
 | `/instagram-story-generator/` | 57 | 133 | Fake Instagram Story Maker |

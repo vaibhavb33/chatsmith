@@ -1726,10 +1726,11 @@ const XDEF = {
     { role: 'ai', text: '"Salt in the air, sand in places I will never talk about." 😂\n\nWant a few more in this style?', img: '' }] }),
   email: () => ({ box: 'Inbox', subject: 'Your interview is confirmed for Thursday', name: 'Priya Shah', addr: 'priya@northwind.example', avatar: '', to: 'me', time: '9:41 AM', starred: false,
     body: 'Hi Alex,\n\nThanks for taking the time to chat last week. We would love to meet you in person on Thursday at 10:00.\n\nThe address and a short brief are attached. Let me know if the time works for you.\n\nBest,\nPriya', image: '', attach: 'Interview-brief.pdf', attachSize: '248 KB' }),
-  lockscreen: () => ({ wallpaper: '', date: 'Tuesday 9 December', time: '9:41', notifs: [
-    { app: 'Messages', icon: '', color: '#34C759', title: 'Alex', text: 'are you awake?? check the group chat 👀', time: 'now' },
-    { app: 'Instagram', icon: '', color: '#E1306C', title: 'novastudio', text: 'started following you.', time: '2m ago' },
-    { app: 'Calendar', icon: '', color: '#FF3B30', title: 'Team standup', text: 'Starts in 15 minutes · Room 4', time: '9:30 AM' }] }),
+  lockscreen: () => ({ wallpaper: '', date: 'Tue 9 Dec', time: '9:41', carrier: 'Carrier', silent: true, lowPower: true, style: 'glass', glassClock: true, island: true,
+    weather: true, wIcon: 'moon', temp: '24°', cond: 'Clear', range: 'H:30° L:17°', stocks: true, tickers: 'AAPL | 241.84 | up\nBTC | 94,310.55 | down\nGOLD | 2,654.10 | up', notifs: [
+    { app: 'Telegram', icon: '', color: '#1C1C1E', sender: 'Design Crew', avatar: '', avatarColor: '#2EC4D6', title: 'Design Crew → mira', text: 'Sam: 🔥😳', time: 'now' },
+    { app: 'Messages', icon: '', color: '#34C759', sender: 'Alex', avatar: '', avatarColor: '#8E8E93', title: 'Alex', text: 'are you awake?? check the group chat 👀', time: '3m ago' }
+  ] }),
   callscreen: () => ({ name: 'Mom ❤️', label: 'mobile', avatar: '', wallpaper: '', state: 'incoming', duration: '02:14' }),
   homescreen: () => ({ wallpaper: '', widget: true, city: 'San Francisco', temp: '21°', cond: 'Mostly sunny', range: 'H:24°  L:15°', apps: 'FaceTime, Calendar, Photos, Camera, Mail, Clock, Maps, Weather, Notes, Reminders, Stocks, Books, App Store, Podcasts, TV, Health', dock: 'Phone, Safari, Messages, Music', badges: 'Messages:3, Mail:12, App Store:2' }),
   igstory: () => ({ name: 'novastudio', avatar: '', time: '2h', image: '', text: 'new drop this friday 👀', textStyle: 'pill', segs: 4, seg: 2, music: '', link: '', reply: 'Send message', liked: false }),
@@ -1784,7 +1785,7 @@ const XDEF = {
 };
 const XNEW = {
   'aichat.msgs': () => ({ role: 'user', text: 'New message', img: '' }),
-  'lockscreen.notifs': () => ({ app: 'Messages', icon: '', color: '#34C759', title: 'New notification', text: 'Tap to edit', time: 'now' }),
+  'lockscreen.notifs': () => ({ app: 'Messages', icon: '', color: '#34C759', sender: '', avatar: '', avatarColor: '#2EC4D6', title: 'New notification', text: 'Tap to edit', time: 'now' }),
   'iginbox.rows': () => ({ name: 'New chat', avatar: '', text: 'Sent a message', time: 'now', unread: true, online: false, ring: 'none' }),
   'msgrinbox.notes': () => ({ name: 'Friend', avatar: '', online: true }),
   'msgrinbox.rows': () => ({ name: 'New chat', avatar: '', avatar2: '', group: false, text: 'Sent a message', time: 'now', unread: true, online: false, seen: false }),
@@ -2023,33 +2024,114 @@ function scrBg(ctx, src, grad, dim = 0) {
   pic(ctx, src, 0, 0, W, H, 0, grad);
   if (dim) { ctx.fillStyle = `rgba(0,0,0,${dim})`; ctx.fillRect(0, 0, W, H); }
 }
+function glassBox(ctx, x, y, w, h, r, tint, blur = 14, rim = 0.55) {
+  ctx.save(); rr(ctx, x, y, w, h, r); ctx.clip();
+  if (ctx.canvas && 'filter' in ctx) { const m = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'blur(' + (blur * m.a) + 'px)'; ctx.drawImage(ctx.canvas, 0, 0); ctx.filter = 'none'; ctx.setTransform(m); }
+  ctx.fillStyle = tint; ctx.fillRect(x, y, w, h); ctx.restore();
+  ctx.save(); const g = ctx.createLinearGradient(x, y, x + w * 0.35, y + h); g.addColorStop(0, 'rgba(255,255,255,' + rim + ')'); g.addColorStop(0.45, 'rgba(255,255,255,' + rim * 0.15 + ')'); g.addColorStop(1, 'rgba(255,255,255,' + rim * 0.6 + ')');
+  ctx.strokeStyle = g; ctx.lineWidth = 1.2; rr(ctx, x + 0.6, y + 0.6, w - 1.2, h - 1.2, r - 0.6); ctx.stroke(); ctx.restore();
+}
+function glassText(ctx, t, cx, base, font, sx = 1) {
+  const c = ctx.canvas, m = ctx.getTransform();
+  if (!c || typeof document === 'undefined') { ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(t, cx, base); return; }
+  const off = document.createElement('canvas'); off.width = c.width; off.height = c.height; const o = off.getContext('2d');
+  o.setTransform(m); o.translate(cx, 0); o.scale(sx, 1); o.font = font; o.textAlign = 'center'; o.textBaseline = 'alphabetic'; o.fillStyle = '#fff'; o.fillText(t, 0, base);
+  o.globalCompositeOperation = 'source-in'; o.setTransform(1, 0, 0, 1, 0, 0); if ('filter' in o) o.filter = 'blur(' + (5 * m.a) + 'px) brightness(1.3) saturate(1.15)'; o.drawImage(c, 0, 0); o.filter = 'none';
+  o.globalCompositeOperation = 'source-atop'; o.setTransform(m); const g = o.createLinearGradient(0, base - 92, 0, base); g.addColorStop(0, 'rgba(255,255,255,.46)'); g.addColorStop(0.55, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,.32)'); o.fillStyle = g; o.fillRect(0, 0, W, H);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 12 * m.a; ctx.shadowOffsetY = 2 * m.a; ctx.drawImage(off, 0, 0); ctx.restore();
+  ctx.save(); ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineWidth = 1.5; ctx.lineJoin = 'round';
+  const rg = ctx.createLinearGradient(0, base - 92, 0, base); rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(0.5, 'rgba(255,255,255,.3)'); rg.addColorStop(1, 'rgba(255,255,255,.8)'); ctx.strokeStyle = rg; ctx.translate(cx, 0); ctx.scale(sx, 1); ctx.lineWidth = 1.5 / sx; ctx.strokeText(t, 0, base); ctx.restore();
+}
+function lockShadow(ctx, on) { if (on) { ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 0.5; } else { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; } }
+function lockStatus(ctx, s, L) {
+  if (s.show && s.show.status === false) return;
+  if (s.os === 'android') return statusBarAndroid(ctx, s, '#fff');
+  const N = netState(s), y = 28;
+  ctx.save(); lockShadow(ctx, true);
+  const cf = '600 15.5px ' + FONT, car = L.carrier == null ? 'Carrier' : L.carrier;
+  txt(ctx, car, 24, y, cf, '#fff'); let x = 24 + measure(cf, car) + 7;
+  if (L.silent) { // bell with a slash (Silent mode)
+    ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; const bx = x + 7, by = y;
+    ctx.beginPath(); ctx.moveTo(bx - 5.6, by + 4); ctx.lineTo(bx - 4.4, by + 2.4); ctx.lineTo(bx - 4.4, by - 1.6); ctx.bezierCurveTo(bx - 4.4, by - 5.4, bx - 2.2, by - 6.8, bx, by - 6.8); ctx.bezierCurveTo(bx + 2.2, by - 6.8, bx + 4.4, by - 5.4, bx + 4.4, by - 1.6); ctx.lineTo(bx + 4.4, by + 2.4); ctx.lineTo(bx + 5.6, by + 4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx, by + 5.6, 1.7, 0, Math.PI); ctx.fill();
+    ctx.lineWidth = 3.6; ctx.strokeStyle = 'rgba(0,0,0,.0)'; ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.moveTo(bx - 7, by - 7.6); ctx.lineTo(bx + 7.4, by + 7.6); ctx.strokeStyle = '#000'; ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
+    ctx.lineWidth = 1.6; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(bx - 6.8, by - 7.4); ctx.lineTo(bx + 7.2, by + 7.4); ctx.stroke(); }
+  ctx.fillStyle = '#fff'; const sx = W - 108;
+  if (N.net === 'none' || N.bars === 0) txt(ctx, N.net === 'none' ? 'No Service' : 'SOS', W - 66, y, '600 13px ' + FONT, '#fff', 'right');
+  else [4.2, 6.6, 9, 11.4].forEach((h, i) => { ctx.globalAlpha = i < N.bars ? 1 : 0.35; rr(ctx, sx + i * 4.8, y + 5 - h, 3.1, h, 1); ctx.fill(); });
+  ctx.globalAlpha = 1;
+  if (N.label) txt(ctx, N.label, W - 74, y + 0.5, '600 13px ' + FONT, '#fff', 'center');
+  else if (N.wifi) { const wx = W - 76, wy = y + 5.4; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.arc(wx, wy, 11.6, -Math.PI * 0.75, -Math.PI * 0.25); ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; [8.1, 4.4].forEach((r) => { ctx.beginPath(); ctx.arc(wx, wy, r, -Math.PI * 0.78, -Math.PI * 0.22); ctx.stroke(); }); ctx.globalCompositeOperation = 'source-over'; }
+  lockShadow(ctx, false);
+  const b = clamp(+s.battery || 0, 0, 100), bx = W - 55, low = !!L.lowPower, bc = low ? '#FFD60A' : b <= 20 ? '#FF3B30' : '#fff';
+  ctx.fillStyle = 'rgba(255,255,255,.4)'; rr(ctx, bx, y - 6.5, 27, 13, 4.2); ctx.fill(); rr(ctx, bx + 28, y - 2.2, 1.8, 4.4, 1); ctx.fill();
+  ctx.save(); rr(ctx, bx, y - 6.5, 27, 13, 4.2); ctx.clip(); ctx.fillStyle = bc; ctx.fillRect(bx, y - 6.5, 27 * b / 100, 13); ctx.restore();
+  txt(ctx, String(b), bx + 13.5, y + 0.5, '700 10.5px ' + FONT, low || b > 20 ? (low ? '#000' : 'rgba(0,0,0,.85)') : '#fff', 'center');
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; rr(ctx, W - 98, y + 16, 52, 2.6, 1.3); ctx.fill(); // Control Centre grabber
+  ctx.restore();
+}
+function lockAppGlyph(ctx, app, x, y, sz) { // small white glyph for common apps
+  const k = String(app || '').toLowerCase(); ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round'; const u = sz / 20;
+  if (k.includes('telegram')) { ctx.beginPath(); ctx.moveTo(x - 7 * u, y - 0.6 * u); ctx.lineTo(x + 7 * u, y - 6 * u); ctx.lineTo(x + 4.6 * u, y + 6.4 * u); ctx.lineTo(x + 0.4 * u, y + 3.2 * u); ctx.lineTo(x - 1.6 * u, y + 5.6 * u); ctx.lineTo(x - 2.2 * u, y + 1.8 * u); ctx.closePath(); ctx.fill(); }
+  else if (/messages|imessage|sms|whatsapp|signal/.test(k)) { ctx.beginPath(); ctx.ellipse(x, y - 0.6 * u, 7.4 * u, 6.2 * u, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 5 * u, y + 3 * u); ctx.lineTo(x - 6.6 * u, y + 6.8 * u); ctx.lineTo(x - 1.6 * u, y + 5 * u); ctx.fill(); }
+  else txt(ctx, [...String(app || '?')][0].toUpperCase(), x, y + 0.5, '700 ' + (11 * u) + 'px ' + FONT, '#fff', 'center');
+  ctx.restore();
+}
+function lockIcon(ctx, n, x, y, sz) { if (n.icon) { pic(ctx, n.icon, x, y, sz, sz, sz * 0.24); return; } const g = ctx.createLinearGradient(x, y, x, y + sz); g.addColorStop(0, n.color || '#34C759'); g.addColorStop(1, n.color || '#34C759'); ctx.fillStyle = g; rr(ctx, x, y, sz, sz, sz * 0.24); ctx.fill(); lockAppGlyph(ctx, n.app, x + sz / 2, y + sz / 2, sz); }
 function drawLock(ctx, s) {
-  const L = X(s), d = s.dark;
-  scrBg(ctx, L.wallpaper, ['#1E1B4B', '#6D28D9', '#DB2777'], L.wallpaper ? 0.08 : 0);
-  statusBar(ctx, s, '#fff');
-  IX.lock(ctx, W / 2, SB + 14, '#fff');
-  txt(ctx, L.date || '', W / 2, SB + 66, `600 20px ${FONT}`, 'rgba(255,255,255,.92)', 'center');
-  txt(ctx, L.time || '9:41', W / 2, SB + 140, `700 96px ${FONT}`, 'rgba(255,255,255,.95)', 'center');
-  const cw = W - 24, tf = `15px ${FONT}`;
-  const cards = (L.notifs || []).map((n) => { const ls = lns(tf, n.text, cw - 80, 3); return { n, ls, h: 40 + ls.length * 19 }; });
-  const tot = cards.reduce((a, c) => a + c.h + 8, 0);
-  let y = Math.max(SB + 220, H - 132 - tot);
+  const L = X(s), style = L.style || (s.dark ? 'dark' : 'glass');
+  scrBg(ctx, L.wallpaper, ['#2A1B5E', '#7C3AED', '#E0679B', '#F6A962'], L.wallpaper ? 0.04 : 0);
+  if (L.island !== false) { ctx.fillStyle = '#000'; rr(ctx, 132, 11, 126, 37, 18.5); ctx.fill(); }
+  lockStatus(ctx, s, L);
+  ctx.save(); lockShadow(ctx, true); txt(ctx, L.date || '', W / 2, 91, '600 21px ' + FONT, 'rgba(255,255,255,.96)', 'center'); ctx.restore();
+  const cfam = 'ui-rounded, "SF Pro Rounded", ' + FONT; mctx.font = '600 100px ' + cfam; const asc = mctx.measureText('0').actualBoundingBoxAscent || 72; const clockFont = '600 ' + Math.round(100 * 86 / asc) + 'px ' + cfam; mctx.font = clockFont; const zw = mctx.measureText('0').width, sx = clamp(0.735 * 86 / (zw || 60), 1, 1.22);
+  if (L.glassClock === false) { ctx.save(); lockShadow(ctx, true); ctx.font = clockFont; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.translate(W / 2, 0); ctx.scale(sx, 1); ctx.fillText(L.time || '9:41', 0, 198); ctx.restore(); }
+  else glassText(ctx, L.time || '9:41', W / 2, 198, clockFont, sx);
+  // widgets
+  const wgt = L.weather !== false || L.stocks !== false, wy = H - 174;
+  if (wgt) { ctx.save(); lockShadow(ctx, true); const f = '500 15.5px ' + FONT;
+    if (L.weather !== false) { const ix = 41, iy = wy;
+      ctx.fillStyle = '#fff'; const ic = L.wIcon || 'moon';
+      if (ic === 'moon') { ctx.beginPath(); ctx.arc(ix, iy + 0.5, 7.6, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(ix + 4.6, iy - 3.6, 6.6, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; const st2 = (x2, y2, r2) => { ctx.beginPath(); ctx.moveTo(x2, y2 - r2); ctx.quadraticCurveTo(x2, y2, x2 + r2, y2); ctx.quadraticCurveTo(x2, y2, x2, y2 + r2); ctx.quadraticCurveTo(x2, y2, x2 - r2, y2); ctx.quadraticCurveTo(x2, y2, x2, y2 - r2); ctx.fill(); }; st2(ix + 5.2, iy - 5.6, 2.6); }
+      else if (ic === 'sun') { ctx.beginPath(); ctx.arc(ix, iy, 4.6, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.7; ctx.lineCap = 'round'; for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(ix + Math.cos(an) * 6.8, iy + Math.sin(an) * 6.8); ctx.lineTo(ix + Math.cos(an) * 8.8, iy + Math.sin(an) * 8.8); ctx.stroke(); } }
+      else { ctx.beginPath(); ctx.arc(ix - 3.4, iy + 1.4, 4.4, 0, 7); ctx.arc(ix + 1.2, iy - 1.6, 5.6, 0, 7); ctx.arc(ix + 5.6, iy + 2, 3.8, 0, 7); ctx.fill(); rr(ctx, ix - 7.8, iy + 1.6, 17.2, 4.2, 2); ctx.fill(); if (ic === 'rain') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; [-4, 0.5, 5].forEach((dx) => { ctx.beginPath(); ctx.moveTo(ix + dx, iy + 8.6); ctx.lineTo(ix + dx - 1.4, iy + 11.6); ctx.stroke(); }); } }
+      txt(ctx, L.temp || '', 53, wy + 0.5, '700 17px ' + FONT, '#fff');
+      txt(ctx, L.cond || '', 33, wy + 20.5, f, '#fff');
+      txt(ctx, L.range || '', 33, wy + 40.5, f, 'rgba(255,255,255,.62)'); }
+    if (L.stocks !== false) { String(L.tickers || '').split('\n').filter((r) => r.trim()).slice(0, 3).forEach((row, i) => {
+      const [sym, val, dir] = row.split('|').map((v) => (v || '').trim()); const ry = wy + 0.5 + i * 20, tx = 227;
+      if (/^(down|up)$/i.test(dir || '')) { ctx.fillStyle = '#fff'; ctx.beginPath(); if (/down/i.test(dir)) { ctx.moveTo(211, ry - 4.6); ctx.lineTo(225, ry - 4.6); ctx.lineTo(218, ry + 3.6); } else { ctx.moveTo(211, ry + 3.6); ctx.lineTo(225, ry + 3.6); ctx.lineTo(218, ry - 4.6); } ctx.closePath(); ctx.fill(); }
+      txt(ctx, sym || '', tx, ry, f, '#fff'); txt(ctx, val || '', 357, ry, f, '#fff', 'right'); }); }
+    ctx.restore(); }
+  // notifications, stacked from the bottom up
+  const cw = 361, cx = 14.5, tf = '400 15px ' + FONT, ttf = '600 15.5px ' + FONT;
+  const ink = style === 'light' ? '#000' : '#fff', sub = style === 'light' ? 'rgba(60,60,67,.6)' : 'rgba(255,255,255,.62)';
+  const tint = style === 'light' ? 'rgba(246,246,248,.78)' : style === 'dark' ? 'rgba(28,28,30,.6)' : 'rgba(255,255,255,.12)';
+  const cards = (L.notifs || []).map((n) => { const ls = lns(tf, n.text, cw - 78 - 18, 3); return { n, ls, h: 46 + ls.length * 19 }; });
+  const tot = cards.reduce((t, c) => t + c.h + 8, -8);
+  let y = Math.max(214, (wgt ? H - 207 : H - 132) - tot);
   cards.forEach(({ n, ls, h }) => {
-    if (y + h > H - 110) return;
-    ctx.fillStyle = d ? 'rgba(38,38,40,.78)' : 'rgba(246,246,248,.82)'; rr(ctx, 12, y, cw, h, 22); ctx.fill();
-    const ink = d ? '#FFFFFF' : '#000000', sub = d ? 'rgba(235,235,245,.6)' : 'rgba(60,60,67,.65)';
-    const iy = y + h / 2 - 19;
-    if (n.icon) pic(ctx, n.icon, 26, iy, 38, 38, 9); else { ctx.fillStyle = n.color || '#34C759'; rr(ctx, 26, iy, 38, 38, 9); ctx.fill(); txt(ctx, [...String(n.app || '?')][0].toUpperCase(), 45, iy + 19.5, `700 18px ${FONT}`, '#fff', 'center'); }
-    txt(ctx, fit(`600 15px ${FONT}`, n.title, cw - 150), 76, y + 22, `600 15px ${FONT}`, ink);
-    txt(ctx, n.time || '', W - 28, y + 22, `13px ${FONT}`, sub, 'right');
-    para(ctx, ls, 76, y + 41, 19, tf, ink);
+    if (y + h > (wgt ? H - 199 : H - 110)) return;
+    glassBox(ctx, cx, y, cw, h, 24, tint, style === 'glass' ? 10 : 22, style === 'glass' ? 0.6 : 0.25);
+    const ay = y + h / 2 - 18.5, person = (n.sender || '').trim() || n.avatar;
+    if (person) { avatar(ctx, { name: n.sender || '?', avatar: n.avatar, color: n.avatarColor || '#2EC4D6' }, 28, ay, 37); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(ctx, 50.5, ay + 22.5, 16, 16, 4.4); ctx.fill(); ctx.restore(); lockIcon(ctx, n, 51.5, ay + 23.5, 14); }
+    else lockIcon(ctx, n, 28, ay, 37);
+    txt(ctx, fit(ttf, n.title, cw - 78 - 52), 78, y + 21, ttf, ink);
+    txt(ctx, n.time || '', cx + cw - 17, y + 21, '400 14px ' + FONT, sub, 'right');
+    para(ctx, ls, 78, y + 41.5, 19, tf, ink);
     y += h + 8;
   });
-  [[52, 'flash'], [W - 52, 'cam']].forEach(([x, k]) => {
-    ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.arc(x, H - 84, 25, 0, 7); ctx.fill();
-    if (k === 'cam') IC.camera(ctx, x, H - 85, '#fff');
-    else { ctx.fillStyle = '#fff'; rr(ctx, x - 4.5, H - 92, 9, 17, 2.5); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 7, H - 98); ctx.lineTo(x + 7, H - 98); ctx.lineTo(x + 4.5, H - 92); ctx.lineTo(x - 4.5, H - 92); ctx.closePath(); ctx.fill(); }
-  });
+  // torch and camera buttons
+  [[74, 'flash'], [W - 74, 'cam']].forEach(([x, k]) => {
+    ctx.save(); ctx.beginPath(); ctx.arc(x, (H - 77), 28.5, 0, 7); ctx.clip();
+    if (ctx.canvas && 'filter' in ctx) { const m = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'blur(' + 8 * m.a + 'px)'; ctx.drawImage(ctx.canvas, 0, 0); ctx.filter = 'none'; ctx.setTransform(m); }
+    const rg = ctx.createRadialGradient(x, (H - 77), 10, x, (H - 77), 29); rg.addColorStop(0, 'rgba(255,255,255,.06)'); rg.addColorStop(1, 'rgba(255,255,255,.2)'); ctx.fillStyle = L.wallpaper ? rg : 'rgba(255,255,255,.14)'; ctx.fillRect(x - 30, (H - 107), 60, 60); ctx.restore();
+    ctx.save(); const sg = ctx.createLinearGradient(x - 28, (H - 105), x + 28, (H - 49)); sg.addColorStop(0, 'rgba(255,255,255,.7)'); sg.addColorStop(0.5, 'rgba(255,255,255,.12)'); sg.addColorStop(1, 'rgba(255,255,255,.5)'); ctx.strokeStyle = sg; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, (H - 77), 27.9, 0, 7); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.fillStyle = '#fff'; lockShadow(ctx, true);
+    if (k === 'cam') { rr(ctx, x - 13.6, (H - 84.8), 27.2, 19.4, 4.6); ctx.fill(); rr(ctx, x - 5.4, (H - 88), 10.8, 5, 2); ctx.fill(); lockShadow(ctx, false); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(x, (H - 75.2), 6.4, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; ctx.beginPath(); ctx.arc(x, (H - 75.2), 4.4, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(x + 9, (H - 80.6), 1.3, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+    else { ctx.beginPath(); ctx.moveTo(x - 5.6, (H - 91.4)); ctx.lineTo(x + 5.6, (H - 91.4)); ctx.lineTo(x + 5.6, (H - 86.6)); ctx.lineTo(x + 3.4, (H - 82.4)); ctx.lineTo(x + 3.4, (H - 63)); ctx.arcTo(x + 3.4, (H - 61.4), x + 1.8, (H - 61.4), 1.6); ctx.lineTo(x - 1.8, (H - 61.4)); ctx.arcTo(x - 3.4, (H - 61.4), x - 3.4, (H - 63), 1.6); ctx.lineTo(x - 3.4, (H - 82.4)); ctx.lineTo(x - 5.6, (H - 86.6)); ctx.closePath(); ctx.fill(); lockShadow(ctx, false); ctx.globalCompositeOperation = 'destination-out'; rr(ctx, x - 5.6, (H - 86.4), 11.2, 1.3, 0.6); ctx.fill(); ctx.beginPath(); ctx.arc(x, (H - 76.4), 1.4, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.restore(); });
   homeInd(ctx, s, '#fff');
 }
 function drawCall(ctx, s) {
@@ -3439,9 +3521,16 @@ const XED = {
   lockscreen() {
     const L = X(st), p = 'x.lockscreen';
     return `<div class="sec"><h3>Lock screen</h3>${fImg(p + '.wallpaper', 'Wallpaper', L.wallpaper, { hint: 'Tall photos look best · drop or paste an image' })}
-      <div class="row2">${fT(p + '.time', 'Big clock', L.time)}${fT(p + '.date', 'Date line', L.date)}</div>${fC('dark', 'Dark notifications', st.dark)}</div>
+      <div class="row2">${fT(p + '.time', 'Big clock', L.time)}${fT(p + '.date', 'Date line', L.date)}</div>
+      <div class="row2">${fC(p + '.glassClock', 'Glass clock (iOS 26)', L.glassClock !== false)}${fS(p + '.style', 'Notification style', L.style || (st.dark ? 'dark' : 'glass'), [['glass', 'Clear glass'], ['light', 'Light'], ['dark', 'Dark']])}</div>
+      <div class="row2">${fT(p + '.carrier', 'Carrier name', L.carrier)}${fC(p + '.silent', 'Silent mode bell', L.silent)}</div>
+      <div class="row2">${fC(p + '.lowPower', 'Low Power Mode (yellow battery)', L.lowPower)}${fC(p + '.island', 'Dynamic Island', L.island !== false)}</div></div>
+    <div class="sec"><h3>Widgets</h3>${fC(p + '.weather', 'Weather widget', L.weather !== false, true)}
+      ${L.weather !== false ? `<div class="row2">${fS(p + '.wIcon', 'Icon', L.wIcon || 'moon', [['moon', 'Clear night'], ['sun', 'Sunny'], ['cloud', 'Cloudy'], ['rain', 'Rain']])}${fT(p + '.temp', 'Temperature', L.temp)}</div><div class="row2">${fT(p + '.cond', 'Condition', L.cond)}${fT(p + '.range', 'High / low', L.range)}</div>` : ''}
+      ${fC(p + '.stocks', 'Stocks widget', L.stocks !== false, true)}${L.stocks !== false ? fA(p + '.tickers', 'Rows: name | price | up or down (max 3)', L.tickers) : ''}</div>
     <div class="sec"><h3>Notifications <span class="pill">${L.notifs.length}</span></h3>${listEd(p + '.notifs', L.notifs, (n) => esc(n.app || 'App'),
       (n, q) => `<div class="row2">${fT(q + '.app', 'App name', n.app)}${fColor(q + '.color', 'Icon colour', n.color)}</div>${fImg(q + '.icon', 'App icon (optional)', n.icon, { sm: true })}
+        <div class="row2">${fT(q + '.sender', 'Contact (shows a photo circle)', n.sender, 'optional')}${fColor(q + '.avatarColor', 'Circle colour', n.avatarColor || '#2EC4D6')}</div>${fImg(q + '.avatar', 'Contact photo (optional)', n.avatar, { sm: true, round: true })}
         <div class="row2">${fT(q + '.title', 'Title', n.title)}${fT(q + '.time', 'Time', n.time)}</div>${fA(q + '.text', 'Text', n.text)}`, 'Add notification')}</div>`;
   },
   callscreen() {
