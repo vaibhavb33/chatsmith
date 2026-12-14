@@ -695,6 +695,7 @@ function doodleTile(col) {
   for (let i = 0; i < 110; i++) { const x = rnd() * S, y = rnd() * S, kind = rnd(); for (const dx of [0, -S, S]) for (const dy of [0, -S, S]) { g.beginPath(); if (kind < 0.5) g.arc(x + dx, y + dy, 1.1, 0, 7); else if (kind < 0.8) { g.arc(x + dx, y + dy, 2.4, 0, 7); } else { g.moveTo(x + dx - 2.5, y + dy); g.lineTo(x + dx + 2.5, y + dy); g.moveTo(x + dx, y + dy - 2.5); g.lineTo(x + dx, y + dy + 2.5); } kind < 0.5 ? g.fill() : g.stroke(); } }
   return (DOODLE[col] = cv);
 }
+let CHAT_MAX = 0;
 function drawChat(ctx, s, f = {}) {
   const T = TH(s), c = PAL(s), bare = !!f.bare;
   const n = f.n == null ? s.messages.length : f.n;
@@ -709,7 +710,9 @@ function drawChat(ctx, s, f = {}) {
   const tb = f.typing && T.typing === 'bubble';
   const total = L.total + (tb ? 48 : 0);
   const areaH = inTop - top;
-  const off = total > areaH ? areaH - total : 0;
+  const maxUp = Math.max(0, total - areaH), still = f.t == null && !f.long && !bare;
+  if (still) CHAT_MAX = maxUp;
+  const off = total > areaH ? areaH - total + (still ? clamp(+s.chatScroll || 0, 0, maxUp) : 0) : 0;
   ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, areaH); ctx.clip(); ctx.translate(0, top + off);
   if (HIT) {
     const st0 = (it) => Math.min(...[it.replyY, it.headY, it.top, it.by].filter((v) => v != null));
@@ -3282,7 +3285,7 @@ function renderAll() {
 }
 function renderBody() {
   const scroll = body.scrollTop;
-  if (APP) { body.innerHTML = appPanel(); body.scrollTop = scroll; return; }
+  if (APP) { body.innerHTML = appPanel(); body.scrollTop = scroll; const ab = root.querySelector('.ap-shadd span'); if (ab) ab.textContent = ['text', 'sticker'].includes(ui.ctype) ? (ui.replyTo ? 'Add reply' : 'Add to chat') : 'Done'; return; }
   body.innerHTML = ({ Chat: panelChat, Style: panelStyle, Video: panelVideo, Library: panelLibrary, Script: panelScript, Post: panelPost }[ui.tab])() + (ui.tab === 'Post' ? `<div class="sec pv-ctl"><h3>Output size</h3>${previewControls(false)}</div>` : '');
   body.scrollTop = scroll;
 }
@@ -4503,6 +4506,7 @@ function addFromCompose(type = 'text', extra = {}, other = false) {
   const from = side === 'me' ? 'me' : 'them';
   const pid = st.group && from === 'them' ? side : st.people[0]?.id;
   const lastT = [...st.messages].reverse().find((m) => m.type !== 'date')?.time || st.clock || '9:41';
+  st.chatScroll = 0;
   st.messages.push(mkMsg({ from, pid, type, text: type === 'sticker' && extra.img ? '' : text, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read', replyTo: ui.replyTo || '', viewOnce: type === 'image' && !!ui.viewOnce, ...extra }));
   ui.replyTo = null;
   if (ta) ta.value = '';
@@ -4820,7 +4824,7 @@ function qeAction(act, b) {
       const from = q.side === 'me' ? 'me' : 'them', pid = st.group && from === 'them' ? q.side : st.people[0]?.id;
       const lastT = [...st.messages].reverse().find((m) => m.type !== 'date')?.time || st.clock || '9:41';
       const rep = q.replyTo && st.messages.some((x) => x.id === q.replyTo) ? q.replyTo : '';
-      st.messages.push(mkMsg({ from, pid, type: 'text', text, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read', replyTo: rep }));
+      st.chatScroll = 0; st.messages.push(mkMsg({ from, pid, type: 'text', text, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read', replyTo: rep }));
       q.draft = ''; q.replyTo = ''; qeRender(); qeLive(); renderBody(); schedule(); toast(rep ? 'Reply added' : 'Message added');
       requestAnimationFrame(() => root.querySelector('.ap-qe [data-qe="draft"]')?.focus());
       return true;
@@ -4899,10 +4903,10 @@ async function appClick(b) {
     case 'compose-add': if (addFromCompose(ui.ctype === 'sticker' ? 'sticker' : 'text')) { afterAdd(); schedule(); toast('Message added'); } else { toast('Type a message first'); root.querySelector('[data-ui="compose"]')?.focus(); } return true;
     case 'compose-sticker': addFromCompose('sticker', { img: LS.get('cs_stickers', [])[+k] }); afterAdd(); return true;
     case 'compose-type':
-      if (k === 'date') st.messages.push(mkMsg({ type: 'date', text: 'Today' }));
+      if (k === 'date') { st.chatScroll = 0; st.messages.push(mkMsg({ type: 'date', text: 'Today' })); }
       else if (k === 'voice') addFromCompose('voice', { dur: '0:12', text: '' });
       else addFromCompose('call', { call: k === 'voice-call' ? 'voice' : k, text: '' });
-      afterAdd(); return true;
+      afterAdd(); schedule(); preview(); toast({ date: 'Date line', voice: 'Voice note', 'voice-call': 'Voice call', video: 'Video call', 'missed-voice': 'Missed call', declined: 'Declined call' }[k] + ' added'); return true;
     case 'bulk-apply': importText(root.querySelector('[data-ui="bulk"]').value); ui.compose = 'write'; renderBody(); return true;
     case 'color-reset': st.colors[k] = ''; renderBody(); return true;
     case 'color-default': st.colors[k] = ''; st.colors[k + 'Text'] = ''; renderBody(); return true;
@@ -4937,7 +4941,8 @@ async function appClick(b) {
     case 'm-addsend': {
       if (ui.ctype === 'text' || ui.ctype === 'sticker') {
         if (!addFromCompose(ui.ctype)) { toast('Type a message first'); root.querySelector('[data-ui="compose"]')?.focus(); return true; }
-        renderBody(); schedule(); toast('Message added');
+        renderBody(); schedule(); toast('Message added'); preview();
+        setTimeout(() => root.querySelector('[data-ui="compose"]')?.focus(), 30); return true;
       }
       mSheet(null); return true;
     }
@@ -5038,8 +5043,20 @@ if (APP) {
   });
   window.addEventListener('resize', () => { schedule(); mScrim(); });
   root.querySelector('.ap-scrim')?.addEventListener('click', () => mCloseAll());
+  { const cv = root.querySelector('.st-canvas'); let y0 = null, s0 = 0, moved = false;
+    const can = () => !isPost(st) && !ui.playing && CHAT_MAX > 0;
+    const setScroll = (v) => { const n = clamp(Math.round(v), 0, CHAT_MAX); if (n === (+st.chatScroll || 0)) return; st.chatScroll = n; preview(); schedule(); };
+    const unit = () => 390 / cv.getBoundingClientRect().width;
+    cv.addEventListener('wheel', (e) => { if (!can()) return; const cur = +st.chatScroll || 0, n = cur - e.deltaY * unit(); if ((e.deltaY < 0 && cur >= CHAT_MAX) || (e.deltaY > 0 && cur <= 0)) return; e.preventDefault(); setScroll(n); }, { passive: false });
+    cv.addEventListener('touchstart', (e) => { if (!can() || e.touches.length > 1) { y0 = null; return; } y0 = e.touches[0].clientY; s0 = +st.chatScroll || 0; moved = false; }, { passive: true });
+    cv.addEventListener('touchmove', (e) => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; if (!moved && Math.abs(dy) < 8) return; moved = true; e.preventDefault(); setScroll(s0 + dy * unit()); }, { passive: false });
+    cv.addEventListener('touchend', () => { y0 = null; if (moved) { cv._noTap = Date.now(); } });
+    cv.addEventListener('mousedown', (e) => { if (!can() || e.button) return; y0 = e.clientY; s0 = +st.chatScroll || 0; moved = false; });
+    window.addEventListener('mousemove', (e) => { if (y0 == null || e.buttons !== 1) return; const dy = e.clientY - y0; if (!moved && Math.abs(dy) < 6) return; moved = true; setScroll(s0 + dy * unit()); });
+    window.addEventListener('mouseup', () => { if (y0 != null && moved) cv._noTap = Date.now(); y0 = null; }); }
   root.querySelector('.st-canvas').addEventListener('click', (e) => {
     if (root.querySelector('.ap.ap-viewonly')) return;
+    if (e.currentTarget._noTap && Date.now() - e.currentTarget._noTap < 400) return;
     const cv = e.currentTarget, r = cv.getBoundingClientRect(), k = cv.width / r.width;
     const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
     const hit = (cv._hits || []).slice().reverse().find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
