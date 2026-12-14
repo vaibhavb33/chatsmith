@@ -1718,11 +1718,32 @@ const XDEF = {
   igprofile: () => ({ handle: 'novastudio', name: 'Nova Studio', avatar: '', verified: true, posts: '248', followers: '128K', following: '312', category: 'Design studio',
     bio: 'We build free tools for creators ✨\nLisbon · Remote', link: 'dummydetail.app', own: false, followed: false, grid: [],
     highlights: [{ title: 'Studio', img: '' }, { title: 'Team', img: '' }, { title: 'Launch', img: '' }, { title: 'Q&A', img: '' }] }),
+  msgrinbox: () => ({ me: '', myNote: 'Post a note', notes: [
+      { name: 'Leo', avatar: '', online: true }, { name: 'Priya', avatar: '', online: true }, { name: 'Marcus', avatar: '', online: true }, { name: 'Ana', avatar: '', online: false }],
+    rows: [
+      { name: 'Leo, Priya, Marcus, Ana, Sam', avatar: '', avatar2: '', group: true, text: 'Leo: Hello', time: '2 Nov', unread: false, online: false, seen: false },
+      { name: 'Priya Shah', avatar: '', text: 'You sent an attachment.', time: '27 Sep', unread: false, online: false, seen: true },
+      { name: 'Marcus Lee', avatar: '', text: 'Ok bro', time: '7 Nov 2025', unread: false, online: false, seen: false },
+      { name: 'Ana Costa', avatar: '', text: 'Thanks for visiting my page!', time: '27 Aug 2025', unread: false, online: false, seen: false },
+      { name: 'Green Leaf Café', avatar: '', text: 'Hi, thank you for showing interest in our menu', time: '14 Aug 2025', unread: false, online: false, seen: false },
+      { name: 'Sam Patel', avatar: '', text: 'See you tomorrow', time: '12 Aug 2025', unread: false, online: false, seen: false },
+      { name: 'Nina Roy', avatar: '', text: 'Haha yes', time: '3 Aug 2025', unread: false, online: false, seen: false }] }),
+  imsginbox: () => ({ searchBar: true, rows: [
+      { name: 'NOVABK-S', avatar: '', kind: 'business', text: 'Dear customer, your November statement is ready to view in the Nova Bank app.', time: '4:58 PM', unread: true },
+      { name: 'QUIKPAY-T', avatar: '', kind: 'business', text: 'Your order #4821 has been packed and will be shipped today. Track it in the app.', time: '1:28 PM', unread: true },
+      { name: 'CITYGYM-P', avatar: '', kind: 'business', text: 'New year offer: 20% off annual plans this week only.', time: '12:16 PM', unread: true },
+      { name: 'Alex', avatar: '', kind: 'person', text: 'Are we still on for dinner tonight?', time: 'Yesterday', unread: true },
+      { name: 'SHOPX-S', avatar: '', kind: 'business', text: 'Extra 5% off your next order. Use code WINTER5 at checkout before Sunday.', time: 'Yesterday', unread: false },
+      { name: 'Mom', avatar: '', kind: 'person', text: 'Call me when you are free ❤️', time: 'Yesterday', unread: false },
+      { name: 'Jordan', avatar: '', kind: 'person', text: 'Sent a photo', time: 'Monday', unread: false }] }),
 };
 const XNEW = {
   'aichat.msgs': () => ({ role: 'user', text: 'New message', img: '' }),
   'lockscreen.notifs': () => ({ app: 'Messages', icon: '', color: '#34C759', title: 'New notification', text: 'Tap to edit', time: 'now' }),
   'iginbox.rows': () => ({ name: 'New chat', avatar: '', text: 'Sent a message', time: 'now', unread: true, online: false, ring: 'none' }),
+  'msgrinbox.notes': () => ({ name: 'Friend', avatar: '', online: true }),
+  'msgrinbox.rows': () => ({ name: 'New chat', avatar: '', avatar2: '', group: false, text: 'Sent a message', time: 'now', unread: true, online: false, seen: false }),
+  'imsginbox.rows': () => ({ name: 'New contact', avatar: '', kind: 'person', text: 'New message', time: 'now', unread: true }),
   'iginbox.notes': () => ({ name: 'Friend', avatar: '', note: 'Song title', sub: 'Artist', song: true }),
   'wainbox.rows': () => ({ name: 'New chat', avatar: '', text: 'Hello!', time: 'now', unread: '1', status: '' }),
   'igactivity.rows': () => ({ sec: 'New', name: 'new.user', avatar: '', text: 'liked your photo.', time: 'now', right: 'post', thumb: '' }),
@@ -1730,7 +1751,7 @@ const XNEW = {
 };
 // Variant platforms share their source format's data and editor; only the look changes.
 const XALIAS = { aiclaude: 'aichat', aigemini: 'aichat', aigrok: 'aichat', aiperplexity: 'aichat', gmail: 'email', outlook: 'email', redactedmail: 'email',
-  wastatus: 'igstory', ttstory: 'igstory', snapstory: 'igstory', imsginbox: 'iginbox', ttinbox: 'iginbox', msgrinbox: 'iginbox',
+  wastatus: 'igstory', ttstory: 'igstory', snapstory: 'igstory', ttinbox: 'iginbox',
   ttactivity: 'igactivity', xactivity: 'igactivity', fbactivity: 'igactivity', threadsactivity: 'igactivity', igfeed: 'ttfeed', fbfeed: 'ttfeed',
   waprofile: 'igprofile', ttprofile: 'igprofile', xprofile: 'igprofile', fbprofile: 'igprofile', snapprofile: 'igprofile', discordprofile: 'igprofile' };
 const XPLAT = [...Object.keys(XDEF), ...Object.keys(XALIAS)];
@@ -2158,6 +2179,94 @@ function drawIGInbox2(ctx, s) {
       const x = xs[3] - 1.6, y = ny2 - 1.6; ctx.strokeStyle = fg; ctx.lineWidth = 1.9; ctx.beginPath(); ctx.arc(x, y, 8.6, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 6.6, y + 6.6); ctx.lineTo(x + 11.6, y + 11.4); ctx.stroke(); }
     ctx.restore();
     avatar(ctx, { name: I.handle || 'Me', avatar: I.me, color: '#A1A1AA' }, xs[4] - 12, ny2 - 12, 24);
+  }
+  homeInd(ctx, s, fg);
+}
+function drawMsgrInbox(ctx, s) {
+  const I = X(s), d = s.dark, fg = d ? '#E4E6EB' : '#050505', grey = d ? '#B0B3B8' : '#65676B', bg = d ? '#000' : '#fff', field = d ? '#242526' : '#F0F2F5', blue = '#0866FF';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); statusBar(ctx, s, fg);
+  const top = SB, hy = top + 37;
+  stroke(ctx, [[29, hy - 10], [19, hy], [29, hy + 10]], fg, 2.4);
+  txt(ctx, 'Chats', 45, hy + 1, `700 31px ${FONT}`, fg);
+  ctx.save(); ctx.translate(322, hy); ctx.strokeStyle = fg; ctx.lineWidth = 2.1; ctx.lineJoin = 'round'; ctx.beginPath();
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 - Math.PI / 16, r = i % 2 ? 8.6 : 11.4; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, 7); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.strokeStyle = fg; ctx.lineWidth = 2.1; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; const cx0 = 366, cy0 = hy;
+  ctx.beginPath(); ctx.moveTo(cx0 - 1, cy0 - 10); ctx.lineTo(cx0 - 6, cy0 - 10); ctx.arcTo(cx0 - 11, cy0 - 10, cx0 - 11, cy0 + 10, 4.5); ctx.arcTo(cx0 - 11, cy0 + 10, cx0 + 10, cy0 + 10, 4.5); ctx.arcTo(cx0 + 10, cy0 + 10, cx0 + 10, cy0 - 10, 4.5); ctx.lineTo(cx0 + 10, cy0 + 1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx0 - 4, cy0 + 4); ctx.lineTo(cx0 - 3, cy0 - 0.5); ctx.lineTo(cx0 + 8, cy0 - 11.5); ctx.lineTo(cx0 + 12, cy0 - 7.5); ctx.lineTo(cx0 + 1, cy0 + 3.5); ctx.closePath(); ctx.stroke(); ctx.restore();
+  // search + Meta AI mark
+  const sy = top + 63; ctx.fillStyle = field; rr(ctx, 16, sy, 326, 34, 17); ctx.fill();
+  ctx.strokeStyle = grey; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(37, sy + 16, 7.5, 0, 7); ctx.stroke(); stroke(ctx, [[42.5, sy + 21.5], [47, sy + 26]], grey, 2);
+  txt(ctx, 'Search', 55, sy + 17, `17px ${FONT}`, grey);
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 - Math.PI / 2, px = 362 + Math.cos(a) * 7.2, py = sy + 17 + Math.sin(a) * 7.2; const g = ctx.createLinearGradient(354, sy + 9, 370, sy + 25); g.addColorStop(0, '#2F7CFF'); g.addColorStop(0.5, '#9B3BF2'); g.addColorStop(1, '#E83BCB'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, py, 3.6, 4.6, a + Math.PI / 2, 0, 7); ctx.fill(); }
+  // notes row
+  const ny = top + 182, ar = 36;
+  const ppl = [{ me: true, name: 'Your note', avatar: I.me }, ...(I.notes || [])];
+  ppl.forEach((n, i) => { const cx = 45 + i * 88; if (cx - ar > W) return;
+    avatar(ctx, { name: n.me ? 'Me' : n.name, avatar: n.avatar, color: n.me ? '#A1A1AA' : COLORS[(n.name || '').length % COLORS.length] }, cx - ar, ny - ar, ar * 2);
+    if (n.online) { ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(cx + 25.5, ny + 25.5, 8.6, 0, 7); ctx.fill(); ctx.fillStyle = '#31A24C'; ctx.beginPath(); ctx.arc(cx + 25.5, ny + 25.5, 6.2, 0, 7); ctx.fill(); }
+    txt(ctx, fit(`15px ${FONT}`, n.name || '', 84), cx, ny + 50, `15px ${FONT}`, n.me ? grey : fg, 'center'); });
+  if ((I.myNote || '').trim()) { const nf = `14px ${FONT}`, t = fit(nf, I.myNote, 120), w = measure(nf, t) + 26, bx = 8, by = ny - 67;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.14)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 1; ctx.fillStyle = d ? '#3A3B3C' : '#fff'; rr(ctx, bx, by, w, 28, 14); ctx.fill(); ctx.beginPath(); ctx.arc(bx + 28, by + 31, 3.5, 0, 7); ctx.fill(); ctx.restore();
+    txt(ctx, t, bx + w / 2, by + 14.5, nf, grey, 'center'); }
+  // tabs
+  const ty = top + 277, tf = `600 17px ${FONT}`; ctx.fillStyle = d ? '#1D3A5E' : '#EBF5FF'; rr(ctx, 16, ty - 17, 60, 34, 17); ctx.fill();
+  txt(ctx, 'Inbox', 46, ty + 0.5, tf, d ? '#4599FF' : '#0064D1', 'center');
+  let tx = 97; ['Unread', 'Communities', 'General', 'Requests'].forEach((t) => { if (tx < W) txt(ctx, t, tx, ty + 0.5, tf, fg); tx += measure(tf, t) + 25; });
+  // rows
+  let y = top + 336;
+  (I.rows || []).forEach((r) => { if (y > H + 30) return;
+    const c = COLORS[(r.name || '').length % COLORS.length];
+    if (r.group) { avatar(ctx, { name: r.name.split(',')[1] || r.name, avatar: r.avatar2, color: COLORS[(r.name.length + 3) % COLORS.length] }, 58 + 9.6 - 18, y - 6 - 18, 36);
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(47.5, y + 12.5, 20.5, 0, 7); ctx.fill(); avatar(ctx, { name: r.name, avatar: r.avatar, color: c }, 47.5 - 18, y + 12.5 - 18, 36); }
+    else avatar(ctx, { name: r.name, avatar: r.avatar, color: c }, 58 - 29.5, y - 29.5, 59);
+    if (r.online && !r.group) { ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(79, y + 21, 8.6, 0, 7); ctx.fill(); ctx.fillStyle = '#31A24C'; ctx.beginPath(); ctx.arc(79, y + 21, 6.2, 0, 7); ctx.fill(); }
+    const u = !!r.unread, nf = `${u ? 600 : 400} 18px ${FONT}`, mf = `${u ? 600 : 400} 16px ${FONT}`, rightPad = (u || r.seen) ? 44 : 20;
+    txt(ctx, fit(nf, r.name, W - 100 - rightPad), 100, y - 9, nf, fg);
+    const tm = (r.time || '').trim() ? ` · ${r.time}` : '', tmw = measure(`16px ${FONT}`, tm), msg = fit(mf, r.text, Math.max(40, W - 100 - rightPad - tmw)), mw = measure(mf, msg);
+    txt(ctx, msg, 100, y + 13, mf, u ? fg : grey); txt(ctx, tm, 100 + mw, y + 13, `16px ${FONT}`, grey);
+    if (u) { ctx.fillStyle = blue; ctx.beginPath(); ctx.arc(W - 25, y, 6, 0, 7); ctx.fill(); }
+    else if (r.seen) avatar(ctx, { name: r.name, avatar: r.avatar, color: c }, W - 32, y - 7, 14);
+    y += 75.5; });
+  homeInd(ctx, s, fg);
+}
+function drawIMsgInbox(ctx, s) {
+  const I = X(s), d = s.dark, fg = d ? '#fff' : '#000', grey = d ? '#98989F' : '#8A8A8E', bg = d ? '#000' : '#fff', pill = d ? '#262628' : '#F2F2F7', sep = d ? '#38383A' : '#C6C6C8', blue = d ? '#0A84FF' : '#007AFF';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); statusBar(ctx, s, fg);
+  const top = SB;
+  const glass = (fn) => { ctx.save(); ctx.shadowColor = d ? 'rgba(0,0,0,.5)' : 'rgba(0,0,0,.12)'; ctx.shadowBlur = 10; ctx.fillStyle = pill; fn(); ctx.fill(); ctx.restore(); ctx.strokeStyle = d ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)'; ctx.lineWidth = 1; fn(); ctx.stroke(); };
+  glass(() => rr(ctx, 16, top + 12, 61, 42, 21)); txt(ctx, 'Edit', 46.5, top + 33.5, `17px ${FONT}`, fg, 'center');
+  glass(() => { ctx.beginPath(); ctx.arc(352, top + 33, 22, 0, 7); });
+  [[10, -5.3], [7.5, 0], [4.2, 5.3]].forEach(([hw, dy]) => stroke(ctx, [[352 - hw, top + 33 + dy], [352 + hw, top + 33 + dy]], fg, 2));
+  txt(ctx, 'Messages', 17, top + 89, `700 34px ${FONT}`, fg);
+  let y = top + 162; const pf = `16px ${FONT}`;
+  (I.rows || []).forEach((r) => { if (y > H + 40) return;
+    if (r.unread) { ctx.fillStyle = blue; ctx.beginPath(); ctx.arc(13, y, 5.8, 0, 7); ctx.fill(); }
+    const im = getImg(r.avatar);
+    if (im) avatar(ctx, r, 26, y - 22, 44);
+    else if (r.kind === 'business') {
+      const g = ctx.createLinearGradient(0, y - 22, 0, y + 22); g.addColorStop(0, d ? '#4B4A61' : '#A9ABB8'); g.addColorStop(1, d ? '#33324A' : '#868898'); ctx.fillStyle = g; rr(ctx, 26, y - 22, 44, 44, 12); ctx.fill();
+      ctx.fillStyle = '#fff'; rr(ctx, 37, y - 11, 13, 23, 1.5); ctx.fill(); rr(ctx, 51.5, y - 4, 8.5, 16, 1.5); ctx.fill();
+      ctx.fillStyle = d ? '#3B3A52' : '#9799A8'; for (let cI = 0; cI < 3; cI++) for (let rI = 0; rI < 5; rI++) ctx.fillRect(39 + cI * 3.7, y - 8.5 + rI * 4, 2, 2.4); for (let cI = 0; cI < 2; cI++) for (let rI = 0; rI < 3; rI++) ctx.fillRect(53 + cI * 3.4, y - 1.5 + rI * 4, 1.9, 2.4);
+    } else {
+      const g = ctx.createLinearGradient(0, y - 22, 0, y + 22); g.addColorStop(0, d ? '#5E5D73' : '#A5A8B5'); g.addColorStop(1, d ? '#3B3A4E' : '#858897'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(48, y, 22, 0, 7); ctx.fill();
+      const ini = [...String(r.name || '?').trim()][0] || '?'; txt(ctx, ini.toUpperCase(), 48, y + 1, `600 20px ${FONT}`, '#fff', 'center'); }
+    const tw = measure(pf, r.time || '');
+    txt(ctx, fit(`600 17px ${FONT}`, r.name || '', W - 83 - tw - 46), 83, y - 23, `600 17px ${FONT}`, fg);
+    txt(ctx, r.time || '', W - 37, y - 23, pf, grey, 'right');
+    stroke(ctx, [[W - 22, y - 29], [W - 17, y - 23], [W - 22, y - 17]], d ? '#5A5A5E' : '#C4C4C7', 2);
+    lns(pf, r.text, W - 83 - 16, 2).forEach((l, i) => txt(ctx, l, 83, y + i * 21.6, pf, grey));
+    ctx.fillStyle = sep; ctx.fillRect(83, y + 46, W - 83 - 16, d ? 1 : 0.6);
+    y += 91.5; });
+  if (I.searchBar !== false) {
+    const by = H - 75, g = ctx.createLinearGradient(0, by - 50, 0, H); g.addColorStop(0, d ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,0)'); g.addColorStop(0.5, d ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.8)'); g.addColorStop(1, d ? 'rgba(0,0,0,.9)' : 'rgba(255,255,255,.95)'); ctx.fillStyle = g; ctx.fillRect(0, by - 50, W, H - by + 50);
+    glass(() => rr(ctx, 28, by, 274, 48, 24));
+    ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(48, by + 23, 7.5, 0, 7); ctx.stroke(); stroke(ctx, [[53.5, by + 28.5], [58, by + 33]], fg, 2.2);
+    txt(ctx, 'Search', 69, by + 24, `17px ${FONT}`, grey);
+    const mx = 279, my = by + 24; ctx.strokeStyle = fg; ctx.lineWidth = 1.8; rr(ctx, mx - 3.5, my - 10, 7, 13, 3.5); ctx.stroke(); ctx.beginPath(); ctx.arc(mx, my - 1, 7, 0.15, Math.PI - 0.15); ctx.stroke(); stroke(ctx, [[mx, my + 6], [mx, my + 10]], fg, 1.8);
+    glass(() => { ctx.beginPath(); ctx.arc(338, by + 24, 24, 0, 7); });
+    ctx.save(); ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.lineJoin = 'round'; const cx0 = 338, cy0 = by + 24;
+    ctx.beginPath(); ctx.moveTo(cx0 - 1, cy0 - 9); ctx.lineTo(cx0 - 5, cy0 - 9); ctx.arcTo(cx0 - 9.5, cy0 - 9, cx0 - 9.5, cy0 + 9, 4); ctx.arcTo(cx0 - 9.5, cy0 + 9, cx0 + 9, cy0 + 9, 4); ctx.arcTo(cx0 + 9, cy0 + 9, cx0 + 9, cy0 - 9, 4); ctx.lineTo(cx0 + 9, cy0 + 1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx0 - 3.5, cy0 + 3.5); ctx.lineTo(cx0 - 2.5, cy0 - 0.5); ctx.lineTo(cx0 + 7.5, cy0 - 10.5); ctx.lineTo(cx0 + 11, cy0 - 7); ctx.lineTo(cx0 + 1, cy0 + 3); ctx.closePath(); ctx.stroke(); ctx.restore();
   }
   homeInd(ctx, s, fg);
 }
@@ -2713,12 +2822,13 @@ function drawProfile2(ctx, s) {
 
 const XR = {
   aichat: fixedScreen(drawAIChat), email: fixedScreen(drawEmail), lockscreen: fixedScreen(drawLock), callscreen: fixedScreen(drawCall), igstory: fixedScreen(drawStory),
-  iginbox: fixedScreen((ctx, s) => (s.platform === 'iginbox' ? drawIGInbox2 : drawIGInbox)(ctx, s)), wainbox: fixedScreen(drawWAInbox), igactivity: fixedScreen(drawActivity), ttfeed: fixedScreen(drawFeed), igprofile: fixedScreen(drawProfile),
+  iginbox: fixedScreen((ctx, s) => ({ iginbox: drawIGInbox2, msgrinbox: drawMsgrInbox, imsginbox: drawIMsgInbox }[s.platform] || drawIGInbox)(ctx, s)), wainbox: fixedScreen(drawWAInbox), igactivity: fixedScreen(drawActivity), ttfeed: fixedScreen(drawFeed), igprofile: fixedScreen(drawProfile),
   homescreen: fixedScreen(drawHome), waprofile: fixedScreen(drawProfile2), ttprofile: fixedScreen(drawProfile2), xprofile: fixedScreen(drawProfile2), fbprofile: fixedScreen(drawProfile2), snapprofile: fixedScreen(drawProfile2), discordprofile: fixedScreen(drawProfile2),
   ttpost: fixedScreen(drawTTPost), ytpost: flowPost(390, drawYT), fbpost: flowPost(500, drawFB), threadspost: flowPost(500, drawThreads), redditpost: flowPost(500, drawReddit), lipost: flowPost(500, drawLI),
 };
 
 for (const [k, v] of Object.entries(XALIAS)) XR[k] ||= XR[v];
+XR.msgrinbox = XR.imsginbox = XR.iginbox;
 
 /* ───────────────────────── render to canvas / blob ───────────────────────── */
 const isPost = (s) => !CHAT.includes(s.platform);
@@ -3320,6 +3430,21 @@ const XED = {
       <div class="row2">${fT(p + '.segs', 'Stories in row', S.segs)}${fT(p + '.seg', 'Current story', S.seg)}</div>
       <div class="row2">${fT(p + '.music', 'Music line', S.music, 'Artist · Song')}${fT(p + '.reply', 'Reply placeholder', S.reply)}</div>
       ${fC(p + '.liked', 'Liked (red heart)', S.liked)}</div>`;
+  },
+  msgrinbox() {
+    const I = X(st), p = 'x.msgrinbox';
+    return `<div class="sec"><h3>Messenger chats</h3>${fImg(p + '.me', 'Your profile photo', I.me, { round: true, sm: true })}${fT(p + '.myNote', 'Note bubble on your photo', I.myNote, 'blank = none')}${darkRow()}</div>
+    <div class="sec"><h3>Notes row <span class="pill">${(I.notes || []).length}</span></h3>${listEd(p + '.notes', I.notes || [], (r) => esc(r.name || 'Friend'), (r, q) => `${fT(q + '.name', 'Name', r.name)}${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}${fC(q + '.online', 'Online now', r.online)}`, 'Add friend')}</div>
+    <div class="sec"><h3>Chats <span class="pill">${I.rows.length}</span></h3>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Chat'),
+      (r, q) => `<div class="row2">${fT(q + '.name', 'Name', r.name)}${fT(q + '.time', 'Time', r.time)}</div>${fT(q + '.text', 'Last message', r.text)}${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}${r.group ? fImg(q + '.avatar2', 'Second photo (group)', r.avatar2, { round: true, sm: true }) : ''}
+        <div class="chk-row">${fC(q + '.group', 'Group chat', r.group, true)}${fC(q + '.unread', 'Unread', r.unread)}${fC(q + '.online', 'Online now', r.online)}${fC(q + '.seen', 'Seen (small photo)', r.seen)}</div>`, 'Add chat')}</div>`;
+  },
+  imsginbox() {
+    const I = X(st), p = 'x.imsginbox';
+    return `<div class="sec"><h3>Messages list</h3>${darkRow()}${fC(p + '.searchBar', 'Search bar at the bottom', I.searchBar !== false)}</div>
+    <div class="sec"><h3>Conversations <span class="pill">${I.rows.length}</span></h3>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Conversation'),
+      (r, q) => `<div class="row2">${fT(q + '.name', 'Name or sender ID', r.name)}${fT(q + '.time', 'Time', r.time)}</div>${fA(q + '.text', 'Last message (2 lines shown)', r.text)}
+        <div class="row2">${fS(q + '.kind', 'Picture', r.kind, [['person', 'Contact (initial)'], ['business', 'Business (building)']])}${fC(q + '.unread', 'Unread', r.unread)}</div>${fImg(q + '.avatar', 'Photo (optional)', r.avatar, { round: true, sm: true })}`, 'Add conversation')}</div>`;
   },
   iginbox() {
     const I = X(st), p = 'x.iginbox';

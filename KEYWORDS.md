@@ -236,9 +236,9 @@ Vol/KD are directional estimates (H/M/L). Validate in Ahrefs, Semrush or Google 
 | `/tiktok-reply-to-comment-generator/` | 56 | 131 | TikTok Reply to Comment Template Generator |
 | `/instagram-inbox-generator/` | 54 | 146 | Fake Instagram Inbox Generator |
 | `/whatsapp-chat-list-mockup/` | 39 | 90 | WhatsApp Chat List Mockup |
-| `/imessage-list-mockup/` | 47 | 85 | iMessage Conversation List Mockup |
+| `/imessage-list-mockup/` | 47 | 149 | iMessage Conversation List Mockup |
 | `/tiktok-inbox-mockup/` | 33 | 63 | TikTok Inbox Mockup |
-| `/messenger-chat-list-mockup/` | 40 | 85 | Messenger Chat List Mockup |
+| `/messenger-chat-list-mockup/` | 40 | 144 | Messenger Chat List Mockup |
 | `/instagram-notification-generator/` | 53 | 136 | Instagram Notification Generator |
 | `/tiktok-notification-generator/` | 55 | 132 | Fake TikTok Notification Generator |
 | `/twitter-notification-generator/` | 53 | 124 | Fake Twitter Notification Generator |
