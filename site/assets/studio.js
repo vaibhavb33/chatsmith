@@ -4530,7 +4530,13 @@ async function addImageFiles(files) {
   for (const f of imgs) addFromCompose('image', { img: await readImage(f, 1280) });
   afterAdd(); schedule(); toast(imgs.length > 1 ? `${imgs.length} photos added` : 'Photo added'); return true;
 }
-function afterAdd() { renderBody(); const l = root.querySelector('.ap-msgs'); if (l) l.scrollTop = l.scrollHeight; root.querySelector('[data-ui="compose"]')?.focus(); }
+function afterAdd() {
+  const a = root.querySelector('.ap');
+  if (APP && isMobile() && a && (a.classList.contains('m-add') || a.classList.contains('m-edit'))) { // phones: close the sheet and show the chat with the new message
+    document.activeElement?.blur?.(); st.chatScroll = 0; renderBody(); mSheet(null); preview(); return;
+  }
+  renderBody(); const l = root.querySelector('.ap-msgs'); if (l) l.scrollTop = l.scrollHeight; root.querySelector('[data-ui="compose"]')?.focus();
+}
 
 /* onboarding: welcome picker, guided tour */
 const visibleEl = (sel) => [...root.querySelectorAll(sel)].find((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; });
@@ -4825,7 +4831,9 @@ function qeAction(act, b) {
       const lastT = [...st.messages].reverse().find((m) => m.type !== 'date')?.time || st.clock || '9:41';
       const rep = q.replyTo && st.messages.some((x) => x.id === q.replyTo) ? q.replyTo : '';
       st.chatScroll = 0; st.messages.push(mkMsg({ from, pid, type: 'text', text, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read', replyTo: rep }));
-      q.draft = ''; q.replyTo = ''; qeRender(); qeLive(); renderBody(); schedule(); toast(rep ? 'Reply added' : 'Message added');
+      q.draft = ''; q.replyTo = ''; schedule(); toast(rep ? 'Reply added' : 'Message added');
+      if (isMobile()) { document.activeElement?.blur?.(); qeClose('save'); preview(); return true; }
+      qeRender(); qeLive(); renderBody();
       requestAnimationFrame(() => root.querySelector('.ap-qe [data-qe="draft"]')?.focus());
       return true;
     }
@@ -4941,8 +4949,7 @@ async function appClick(b) {
     case 'm-addsend': {
       if (ui.ctype === 'text' || ui.ctype === 'sticker') {
         if (!addFromCompose(ui.ctype)) { toast('Type a message first'); root.querySelector('[data-ui="compose"]')?.focus(); return true; }
-        renderBody(); schedule(); toast('Message added'); preview();
-        setTimeout(() => root.querySelector('[data-ui="compose"]')?.focus(), 30); return true;
+        schedule(); toast('Message added'); afterAdd(); return true;
       }
       mSheet(null); return true;
     }
