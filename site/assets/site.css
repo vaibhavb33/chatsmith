@@ -1029,3 +1029,18 @@ main .wrap.narrow.guide>*{max-width:none}
 }
 .mega-all{display:none}
 @media(max-width:860px){.mega-all{display:block}.nav .mega-all a{color:var(--brand)}}
+/* Generators menu in the site palette */
+@media(min-width:861px){
+  .mega-in{border-color:#E4DCF7}
+  .mega-lead{background:linear-gradient(160deg,#F6F1FF,#FCEFF6);color:var(--ink);border-right:1px solid #EDE6FA}
+  .mega-lead b{background:linear-gradient(90deg,#6D28D9,#DB2777);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:22px}
+  .mega-lead p{color:var(--muted)}
+  .mega-lead>a{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:10px 14px}
+  .mega-lead>a:hover{background:#5B21B6}
+  .mega-vid a{color:var(--ink);background:#fff;border:1px solid #EDE6FA}
+  .mega-vid a svg{color:var(--brand)}
+  .mega-vid a:hover{background:var(--soft);color:var(--brand)}
+}
+.mega-grid .mi{background:var(--soft);border:0;color:var(--brand)}
+.mega-grid a:hover .mi,.mega-grid a:focus-visible .mi{background:linear-gradient(135deg,#7C3AED,#DB2777);color:#fff}
+.mega-grid a:hover b{color:var(--brand)}
