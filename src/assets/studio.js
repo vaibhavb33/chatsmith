@@ -3013,9 +3013,11 @@ if (APP) {
   if (root.dataset.group === '1' && !st.group) { st.group = true; st.title = 'Roommates 🏠'; st.subtitle = ''; st.messages = groupSample(); }
 }
 st.colors = st.colors || { out: '', outText: '', in: '', inText: '' };
-const ui = { tab: root.dataset.startTab || (isPost(st) ? 'Post' : 'Chat'), playing: false, exporting: false, scale: 3,
+const KEEP_TABS = ['Video', 'Script'];
+const QTAB = new URLSearchParams(location.search).get('tab');
+const ui = { tab: root.dataset.startTab || (KEEP_TABS.includes(QTAB) && !isPost(st) ? QTAB : '') || (isPost(st) ? 'Post' : 'Chat'), playing: false, exporting: false, scale: 3,
   view: 'editor', open: { format: true, contact: false, messages: true, display: false, settings: false, post: true }, compose: 'write', ctype: 'text', sendAs: 'me', openMsg: null, pop: null };
-if (root.dataset.startTab === 'Video') st.video.format = st.video.format || '9:16';
+if (ui.tab === 'Video') st.video.format = st.video.format || '9:16';
 if (isPost(st) && !['Post', 'Library'].includes(ui.tab)) ui.tab = 'Post';
 
 /* ───────── app language (UI labels) ───────── */
@@ -3058,11 +3060,11 @@ function setLang(l) {
 
 // Embedded editor: chat, post and comment pages share one chip row; other types show only their own styles.
 const KIND_OF = (p) => (KINDS.find((k) => k[2].includes(p)) || ['chat'])[0];
-const embedChips = () => { const k = KIND_OF(PLATFORM); if (['chat', 'post', 'comments'].includes(k)) { const base = [...CORE_CHAT, ...POST, ...COMMENTS]; return base.includes(PLATFORM) ? base : [PLATFORM, ...base]; } return KINDS.find((x) => x[0] === k)[2]; };
+const embedChips = () => { const k = KIND_OF(PLATFORM); if (root.dataset.startTab || root.dataset.group === '1') return CHAT.includes(PLATFORM) ? CHAT : [PLATFORM, ...CHAT]; if (['chat', 'post', 'comments'].includes(k)) { const base = [...CORE_CHAT, ...POST, ...COMMENTS]; return base.includes(PLATFORM) ? base : [PLATFORM, ...base]; } return KINDS.find((x) => x[0] === k)[2]; };
 // Each style has its own page: on content pages the chips are links, so the URL changes and the edits carry over (saved state).
 // Pages that open a specific tab or group mode (video, story, group chat) switch in place instead.
 let LINKS = {}; try { LINKS = JSON.parse(root.dataset.links || '{}'); } catch {}
-const chipLink = (p) => (!APP && !root.dataset.startTab && !root.dataset.group && LINKS[p] && LINKS[p] !== location.pathname ? LINKS[p] : '');
+const chipLink = (p) => (!APP && LINKS[p] && LINKS[p] !== location.pathname ? LINKS[p] + (KEEP_TABS.includes(root.dataset.startTab) ? `?tab=${root.dataset.startTab}` : '') : '');
 const DPR = Math.min(2, window.devicePixelRatio || 1) * 1.25;
 root.innerHTML = APP ? appShell() : `
 <div class="st"><h2 class="sr-only">Editor</h2>
@@ -3664,7 +3666,7 @@ root.addEventListener('paste', async (e) => {
 root.addEventListener('click', async (e) => {
   const b = e.target.closest('button,[data-plat]'); if (!b || !root.contains(b)) return;
   if (APP && await appClick(b)) { schedule(); return; }
-  if (b.dataset.plat) { if (b.tagName === 'A') { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); stopPlay(); clearTimeout(saveT); LS.set('cs_state_v1', { ...st, platform: b.dataset.plat }); location.href = b.getAttribute('href'); return; } stopPlay(); st.platform = b.dataset.plat; renderAll(); return; }
+  if (b.dataset.plat) { if (b.tagName === 'A') { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); stopPlay(); clearTimeout(saveT); LS.set('cs_state_v1', { ...st, platform: b.dataset.plat }); const u = new URL(b.getAttribute('href'), location.href); if (KEEP_TABS.includes(ui.tab)) u.searchParams.set('tab', ui.tab); else u.searchParams.delete('tab'); location.href = u.pathname + u.search; return; } stopPlay(); st.platform = b.dataset.plat; renderAll(); return; }
   if (b.dataset.tab) { ui.tab = b.dataset.tab; renderAll(); return; }
   const act = b.dataset.act; if (!act) return;
   if (act.startsWith('c-') && commentAct(act, b)) { schedule(); return; }
