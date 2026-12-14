@@ -390,7 +390,7 @@ export const pages = [
 <p>No. DummyDetail is independent and is not affiliated with, endorsed by or sponsored by Meta, WhatsApp, Instagram, Apple, Telegram, Discord, TikTok, YouTube or X. Product names are used only to describe the style of each mockup.</p>
 <h2 id="contact">How can I contact you?</h2>
 <p>Email <a href="mailto:dummydetaills@gmail.com?subject=DummyDetail">dummydetaills@gmail.com</a> to report a bug, request a new app style, suggest a feature or report misuse of a mockup.</p>
-<p class="contact-btns"><a class="btn btn-primary" href="mailto:dummydetaills@gmail.com?subject=DummyDetail">Email us</a> <a class="btn" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=dummydetaills@gmail.com&amp;su=DummyDetail" target="_blank" rel="noopener">Open in Gmail</a></p>` },
+<p class="contact-btns"><a class="btn btn-primary" href="mailto:dummydetaills@gmail.com?subject=DummyDetail">Email us</a></p>` },
   { type: 'page', slug: 'acceptable-use', nav: 'Acceptable use',
     kw: { primary: 'is it legal to make fake text messages', intent: 'Informational', vol: 'L', kd: 'Low', secondary: ['fake chat acceptable use'], longtail: [] },
     title: 'Acceptable Use: Making Mockups Responsibly | DummyDetail', desc: 'What you can and can\'t do with DummyDetail mockups: parody, design and storytelling are fine; fraud, impersonation, harassment and fake evidence are not.', h1: 'Acceptable Use Policy',
