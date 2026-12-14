@@ -4291,7 +4291,7 @@ function composer() {
   if (ui.compose === 'bulk') return `<div class="ap-compose">${tabs}<p class="hint">One message per line: <code>Name: text</code>, <code>Me: text</code>, <code>--- Today</code> for a date line. Applying replaces the conversation (photos, stickers and calls are not kept).</p><textarea data-ui="bulk" rows="10" spellcheck="false">${esc(serialize())}</textarea><button type="button" class="btn btn-primary btn-sm" data-act="bulk-apply">Apply</button></div>`;
   const ct = ui.ctype;
   let input = '';
-  if (ct === 'text') input = `<textarea data-ui="compose" rows="3" placeholder="Type message…" aria-label="New message"></textarea><div class="ap-fx"><button type="button" class="link" data-act="ins" data-k="[1s]" title="Pause while typing in the video">+ Pause</button><button type="button" class="link" data-act="ins" data-k="→" title="Animated typo fix: select the wrong word, click, then type the right one">+ Typo fix (wrong→right)</button></div><p class="hint">Enter adds the message · Ctrl/⌘ + Enter adds it as the other side · Shift + Enter for a line break</p>`;
+  if (ct === 'text') input = `<textarea data-ui="compose" rows="3" placeholder="${ui.replyTo ? 'Type your reply…' : 'Type message…'}" aria-label="New message" enterkeyhint="send"></textarea><div class="ap-fx"><button type="button" class="link" data-act="ins" data-k="[1s]" title="Pause while typing in the video">+ Pause</button><button type="button" class="link" data-act="ins" data-k="→" title="Animated typo fix: select the wrong word, click, then type the right one">+ Typo fix (wrong→right)</button></div><p class="hint">Enter adds the message · Ctrl/⌘ + Enter adds it as the other side · Shift + Enter for a line break</p>`;
   else if (ct === 'image') input = `<textarea data-ui="compose" rows="2" placeholder="Add caption (optional)"></textarea>
     <div class="ap-imgopts"><span>Image</span><button type="button" data-act="toggle-once" class="ap-once ${ui.viewOnce ? 'on' : ''}" aria-pressed="${!!ui.viewOnce}">${ICONS.eye} VIEW ONCE</button></div>
     <div class="ap-drop up-zone" data-drop="1"><span class="upz-ic">${ICONS.upload}</span><b>Drag &amp; drop photos here</b><small>or paste with Ctrl/⌘ + V · up to 30 at once · GIFs keep their badge</small>
@@ -4303,7 +4303,7 @@ function composer() {
   if (!rq) ui.replyTo = null;
   const rbar = rq ? `<div class="ap-replybar">${ICONS.reply}<div><b>Replying to ${esc(rq.name)}</b><span>${esc(rq.snip)}</span></div><button type="button" data-act="reply-clear" aria-label="Cancel reply">${ICONS.x}</button></div>` : '';
   return `<div class="ap-compose">${tabs}${rbar}<div class="ap-ctypes">${[['text', 'Text'], ['image', 'Photo'], ['sticker', 'Sticker'], ['more', 'More']].map(([k, l]) => `<button type="button" data-act="ctype" data-k="${k}" class="${ct === k ? 'on' : ''}">${l}</button>`).join('')}</div>${input}
-    <div class="ap-sendas"><span>Send as</span><div class="ap-seg">${sendOpts.map(([v, l]) => `<button type="button" data-act="sendas" data-k="${esc(v)}" class="${ui.sendAs === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div></div>`;
+    <div class="ap-sendas"><span>Send as</span><div class="ap-seg">${sendOpts.map(([v, l]) => `<button type="button" data-act="sendas" data-k="${esc(v)}" class="${ui.sendAs === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>${ct === 'text' ? `<button type="button" class="btn btn-primary btn-sm ap-addbtn" data-act="compose-add">${ui.replyTo ? 'Add reply' : 'Add message'}</button>` : ''}</div>`;
 }
 function messagesBody() {
   const cards = st.messages.map((m, i) => (ui.openMsg === m.id ? `<div class="ap-msgedit">${msgRow(m, i)}<button type="button" class="btn btn-sm" data-act="msg-close">Done</button></div>` : msgCard(m, i))).join('');
@@ -4729,10 +4729,11 @@ function qeRender() {
   let icon = ICONS.chat, title = 'Edit message', body = '', del = '', more = true;
   let saveAct = 'qe-save', saveLabel = 'Save';
   if (q.kind === 'compose') {
-    icon = ICONS.chat; title = 'New message'; more = false; saveAct = 'qe-add'; saveLabel = 'Add message';
+    icon = q.replyTo ? ICONS.reply : ICONS.chat; title = q.replyTo ? 'Reply' : 'New message'; more = false; saveAct = 'qe-add'; saveLabel = q.replyTo ? 'Add reply' : 'Add message';
     const opts = st.group ? [...st.people.map((p) => [p.id, p.name]), ['me', st.meName || 'You']] : [['them', st.title || 'Them'], ['me', st.meName || 'You']];
     body = '<div class="qe-f"><span>Sent by</span>' + qeSeg('side', opts, q.side === 'me' ? 'me' : st.group ? q.side : 'them') + '</div>'
-      + qeField('Message', '<textarea data-qe="draft" rows="2" placeholder="Type a message…" enterkeyhint="send">' + esc(q.draft || '') + '</textarea>')
+      + (q.replyTo && quoteOf(st, q.replyTo) ? (() => { const rq = quoteOf(st, q.replyTo); return '<div class="ap-replybar qe-rbar">' + ICONS.reply + '<div><b>Replying to ' + esc(rq.name) + '</b><span>' + esc(rq.snip) + '</span></div><button type="button" data-act="qe-reply-clear" aria-label="Cancel reply">' + ICONS.x + '</button></div>'; })() : '')
+      + qeField('Message', '<textarea data-qe="draft" rows="2" placeholder="' + (q.replyTo ? 'Type your reply…' : 'Type a message…') + '" enterkeyhint="send">' + esc(q.draft || '') + '</textarea>')
       + '<p class="qe-hint">Press Enter to add it. It shows in the typing bar while you write.</p>';
   } else if (q.kind === 'status') {
     const part = q.id, b = clamp(+st.battery || 0, 0, 100), sig = clamp(st.signal == null ? 100 : +st.signal, 0, 100), bars = sig <= 0 ? 0 : Math.max(1, Math.ceil(sig / 25));
@@ -4772,6 +4773,10 @@ function qeRender() {
     body += '<div class="qe-2">' + qeField('Time', '<input type="text" data-qe="time" value="' + esc(m.time || '') + '" placeholder="9:41">');
     if (m.from === 'me') body += '<div class="qe-f"><span>Status</span>' + qeSeg('status', [['sent', 'Sent'], ['delivered', 'Delivered'], ['read', 'Read']], m.status || 'read') + '</div>';
     body += '</div><div class="qe-f"><span>Reaction</span><div class="qe-reacts"><button type="button" data-act="qe-set" data-f="reaction" data-v="" class="none ' + (!m.reaction ? 'on' : '') + '">None</button>' + QE_REACTS.map((e) => '<button type="button" data-act="qe-set" data-f="reaction" data-v="' + e + '" class="' + (m.reaction === e ? 'on' : '') + '">' + e + '</button>').join('') + '</div></div>';
+    { const rq = m.replyTo ? quoteOf(st, m.replyTo) : null;
+      const others = st.messages.filter((x) => x.id !== m.id && x.type !== 'date');
+      body += '<button type="button" class="qe-reply" data-act="qe-reply">' + ICONS.reply + '<span><b>Reply to this message</b><small>Write a new message that quotes this one</small></span>' + ICONS.chev + '</button>';
+      body += qeField('This message replies to', '<select data-qe="replyTo"><option value="">Not a reply</option>' + others.map((x) => { const q2 = quoteOf(st, x.id); return q2 ? '<option value="' + x.id + '"' + (m.replyTo === x.id ? ' selected' : '') + '>' + esc(q2.name + ': ' + q2.snip).slice(0, 60) + '</option>' : ''; }).join('') + '</select>' + (rq ? '<small class="qe-note">Shows a quote of ' + esc(rq.name) + '\u2019s message above this one.</small>' : '')); }
   }
   const acts = q.kind === 'msg' ? '<button type="button" class="qe-ic" data-act="qe-move" data-d="-1" aria-label="Move up">' + ICONS.up + '</button><button type="button" class="qe-ic flip" data-act="qe-move" data-d="1" aria-label="Move down">' + ICONS.up + '</button><button type="button" class="qe-ic" data-act="qe-dup" aria-label="Duplicate">' + ICONS.copy + '</button>' : '';
   const keep = card.querySelector('.qe-body')?.scrollTop || 0;
@@ -4804,14 +4809,19 @@ function qeAction(act, b) {
   const q = ui.qe; if (!q) return false;
   switch (act) {
     case 'qe-cancel': qeClose('cancel'); return true;
+    case 'qe-reply': { const m = qeMsg(); if (!m) return true; const side = m.from === 'me' ? (st.group ? st.people[0]?.id : 'them') : 'me';
+      ui.qe = { kind: 'compose', id: 'compose', snap: JSON.stringify(st), confirm: false, draft: '', side, replyTo: m.id }; ui.sendAs = side;
+      qeRender(); qeLive(); requestAnimationFrame(() => { qePlace(); root.querySelector('.ap-qe [data-qe="draft"]')?.focus(); }); return true; }
+    case 'qe-reply-clear': q.replyTo = ''; qeRender(); qeLive(); return true;
     case 'qe-save': qeClose('save'); toast('Saved'); return true;
     case 'qe-add': {
       const text = (q.draft || '').trim();
       if (!text) { toast('Type a message first'); root.querySelector('.ap-qe [data-qe="draft"]')?.focus(); return true; }
       const from = q.side === 'me' ? 'me' : 'them', pid = st.group && from === 'them' ? q.side : st.people[0]?.id;
       const lastT = [...st.messages].reverse().find((m) => m.type !== 'date')?.time || st.clock || '9:41';
-      st.messages.push(mkMsg({ from, pid, type: 'text', text, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read' }));
-      q.draft = ''; qeRender(); qeLive(); renderBody(); schedule(); toast('Message added');
+      const rep = q.replyTo && st.messages.some((x) => x.id === q.replyTo) ? q.replyTo : '';
+      st.messages.push(mkMsg({ from, pid, type: 'text', text, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read', replyTo: rep }));
+      q.draft = ''; q.replyTo = ''; qeRender(); qeLive(); renderBody(); schedule(); toast(rep ? 'Reply added' : 'Message added');
       requestAnimationFrame(() => root.querySelector('.ap-qe [data-qe="draft"]')?.focus());
       return true;
     }
@@ -4886,7 +4896,7 @@ async function appClick(b) {
       const s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e);
       ta.setRangeText(k === '→' ? `${sel}→` : `${s && ta.value[s - 1] !== ' ' ? ' ' : ''}${k} `, s, e, 'end'); ta.focus(); return true;
     }
-    case 'compose-add': if (addFromCompose(ui.ctype === 'sticker' ? 'sticker' : 'text')) afterAdd(); return true;
+    case 'compose-add': if (addFromCompose(ui.ctype === 'sticker' ? 'sticker' : 'text')) { afterAdd(); schedule(); toast('Message added'); } else { toast('Type a message first'); root.querySelector('[data-ui="compose"]')?.focus(); } return true;
     case 'compose-sticker': addFromCompose('sticker', { img: LS.get('cs_stickers', [])[+k] }); afterAdd(); return true;
     case 'compose-type':
       if (k === 'date') st.messages.push(mkMsg({ type: 'date', text: 'Today' }));

@@ -1044,3 +1044,15 @@ main .wrap.narrow.guide>*{max-width:none}
 .mega-grid .mi{background:var(--soft);border:0;color:var(--brand)}
 .mega-grid a:hover .mi,.mega-grid a:focus-visible .mi{background:linear-gradient(135deg,#7C3AED,#DB2777);color:#fff}
 .mega-grid a:hover b{color:var(--brand)}
+/* replies: Reply button in the edit sheet, reply bar, Add button in the composer */
+.qe-reply{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:1px solid #DDD6FE;border-radius:12px;background:var(--soft);color:var(--brand)!important;font:inherit;text-align:left;cursor:pointer}
+.qe-reply>svg{width:20px;height:20px;flex:none}
+.qe-reply span{flex:1;display:flex;flex-direction:column;min-width:0}
+.qe-reply b{font-size:14.5px}.qe-reply small{font-size:12px;color:var(--ap-muted)}
+.qe-reply>svg:last-child{width:16px;height:16px;opacity:.6}
+html.ap-darkui .qe-reply{background:#2E2546;border-color:#4C3B7A;color:#C4B5FD!important}
+.qe-f select{font:inherit;font-size:16px;width:100%;border:1px solid var(--ap-line);border-radius:11px;padding:10px 12px;background:var(--ap-bg);color:var(--ap-ink)}
+.qe-note{font-size:12px;color:var(--ap-muted)}
+.qe-rbar{margin:0}
+.ap-addbtn{display:flex;width:100%;justify-content:center;gap:6px;margin-top:8px}
+.qe-reply>svg:last-child{transform:rotate(-90deg)}
