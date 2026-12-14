@@ -471,10 +471,10 @@ function groupSample() {
   ].map(mkMsg);
 }
 function defaultPost() {
-  return { name: 'Nova Studio', handle: 'novastudio', avatar: '', verified: true, badge: 'blue', location: 'Lisbon, Portugal', partner: '', images: [], slide: 0, ratio: '1:1',
-    caption: 'Golden hour hits different when the whole team finally ships 🚀 #behindthescenes', likes: '12,408', likedBy: '', comments: '214', time: '2 hours ago', liked: false, saved: false,
+  return { name: 'Nova Studio', handle: 'novastudio', avatar: '', verified: true, badge: 'blue', location: 'Lisbon, Portugal', partner: '', images: [], slide: 0, ratio: '4:5',
+    caption: 'Golden hour hits different when the whole team finally ships 🚀 #behindthescenes', likes: '12.4K', likedBy: 'mira.designs', comments: '214', time: '2 hours ago', liked: false, saved: false,
     text: 'We just shipped the feature you asked for most.\n\nIt\'s free. Forever. 🎉', date: '9:41 AM · Dec 9, 2026', views: '1.2M', reposts: '1,204', quotes: '86', xlikes: '9,882', bookmarks: '640',
-    title: 'I built a free mockup studio in 7 days (full breakdown)', duration: '12:48', subs: '1.24M subscribers', topComment: 'Okay this is genuinely useful, subscribed 🙌', music: 'original sound - novastudio', saves: '31.4K', shares: '56',
+    title: 'I built a free mockup studio in 7 days (full breakdown)', duration: '12:48', subs: '1.24M subscribers', topComment: 'Okay this is genuinely useful, subscribed 🙌', music: 'original sound - novastudio', saves: '31.4K', shares: '56', igMusic: '', igReposts: '18', igShares: '1.2K', social: 'liked', collab: '', ring: true, ad: false, cta: '', ctaColor: '#E0483E', video: false, translate: false, phone: true, followers: '24K',
     reactions: '2.4K', headline: 'Design studio · Free tools for creators', degree: '2nd', subreddit: 'webdev', upvotes: '4.2k', rtime: '5h', ttime: '2h' };
 }
 function defaultState(platform = 'whatsapp') {
@@ -1303,54 +1303,99 @@ function drawInput(ctx, s, T, c, y, SH, f) {
 /* ───────────────────────── post drawing ───────────────────────── */
 const PW = { igpost: 390, xpost: 560 };
 function postSize(s) { if (XR[s.platform]) return XR[s.platform].size(s); if (COMMENTS.includes(s.platform)) return { w: 390, h: drawComments(null, s) }; return { w: PW[s.platform], h: s.platform === 'igpost' ? igLayout(s).h : xLayout(s).h }; }
-function igLayout(s) {
-  const P = s.post, w = 390;
-  const imgH = P.ratio === '4:5' ? 487 : 390;
-  let y = 56 + imgH + 46 + 22;
-  const hb = measure(`600 14px ${FONT}`, P.handle) + 6;
-  mctx.font = `14px ${FONT}`;
-  const lines = P.caption ? wrap(P.caption, w - 28, hb) : [];
-  y += lines.length * 18;
-  if (+String(P.comments).replace(/\D/g, '') > 0) y += 22;
-  y += 26;
-  return { w, h: Math.ceil(y), imgH, lines, hb };
+function drawIGTabBar(ctx, d, fg, field, navTop, sel, me, handle) {
+    const g = ctx.createLinearGradient(0, navTop - 40, 0, navTop + 10); g.addColorStop(0, d ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,0)'); g.addColorStop(1, d ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,.9)'); ctx.fillStyle = g; ctx.fillRect(0, navTop - 40, W, H - navTop + 40);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.14)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 3; ctx.fillStyle = d ? '#1C1C1E' : '#fff'; rr(ctx, 21, navTop, W - 42, 58, 29); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = d ? '#2C2C2E' : '#ECECEC'; ctx.lineWidth = 1; rr(ctx, 21.5, navTop + 0.5, W - 43, 57, 28.5); ctx.stroke();
+    const xs = [64, 129, 195, 259, 325], ny2 = navTop + 29;
+    ctx.fillStyle = field; rr(ctx, xs[sel] - 38, navTop + 5, 76, 48, 24); ctx.fill();
+    // icons traced from the current Instagram tab bar
+    const rpath = (pts, r) => { const n = pts.length; ctx.beginPath(); ctx.moveTo((pts[0][0] + pts[n - 1][0]) / 2, (pts[0][1] + pts[n - 1][1]) / 2); for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; ctx.arcTo(p[0], p[1], q[0], q[1], r); } ctx.closePath(); };
+    ctx.save(); ctx.strokeStyle = fg; ctx.fillStyle = fg; ctx.lineWidth = 1.9; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    { // home: rounded house with an arched door
+      const x = xs[0], y = ny2; ctx.beginPath(); ctx.moveTo(x - 4.2, y + 10.8); ctx.lineTo(x - 4.2, y + 3.2); ctx.arc(x, y + 3.2, 4.2, Math.PI, 0); ctx.lineTo(x + 4.2, y + 10.8);
+      ctx.arcTo(x + 10.8, y + 10.8, x + 10.8, y - 3.2, 2.6); ctx.arcTo(x + 10.8, y - 3.2, x, y - 11.2, 2.6); ctx.arcTo(x, y - 10.6, x - 10.8, y - 3.2, 2.6); ctx.arcTo(x - 10.8, y - 3.2, x - 10.8, y + 10.8, 2.6); ctx.arcTo(x - 10.8, y + 10.8, x - 4.2, y + 10.8, 2.6); ctx.closePath(); if (sel === 0) { ctx.fill(); ctx.fillStyle = field; ctx.beginPath(); ctx.moveTo(x - 4.2, y + 10.8); ctx.lineTo(x - 4.2, y + 3.2); ctx.arc(x, y + 3.2, 4.2, Math.PI, 0); ctx.lineTo(x + 4.2, y + 10.8); ctx.closePath(); ctx.fill(); ctx.fillStyle = fg; } ctx.stroke(); }
+    { // reels: tall rounded square with an outlined play button
+      const x = xs[1], y = ny2; rr(ctx, x - 9, y - 10.8, 18, 21.6, 5.6); ctx.stroke(); rpath([[x - 2.8, y - 4.6], [x + 4.6, y], [x - 2.8, y + 4.6]], 1.2); ctx.stroke(); }
+    { // messages (selected): filled paper plane with a cut, red dot
+      const x = xs[2], y = ny2; rpath([[x - 12.6, y - 9.4], [x + 12.4, y - 10.2], [x + 2.8, y + 10.6]], 3); if (sel === 2) { ctx.fill(); ctx.strokeStyle = field; } else ctx.stroke(); ctx.lineWidth = 1.9; ctx.beginPath(); ctx.moveTo(x - 4.8, y - 1.2); ctx.lineTo(x + 5.6, y - 5.6); ctx.stroke(); ctx.strokeStyle = fg;
+      ctx.fillStyle = '#FF3040'; ctx.beginPath(); ctx.arc(x + 11.8, y + 8.8, 3.2, 0, 7); ctx.fill(); }
+    { // search
+      const x = xs[3] - 1.6, y = ny2 - 1.6; ctx.strokeStyle = fg; ctx.lineWidth = 1.9; ctx.beginPath(); ctx.arc(x, y, 8.6, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 6.6, y + 6.6); ctx.lineTo(x + 11.6, y + 11.4); ctx.stroke(); }
+    ctx.restore();
+    avatar(ctx, { name: handle || 'Me', avatar: me, color: '#A1A1AA' }, xs[4] - 12, ny2 - 12, 24);
 }
+const IGP_FONT = (w, z) => `${w} ${z}px ${FONT}`;
+function igLayout(s) {
+  const P = s.post, w = 390, phone = P.phone !== false, top = phone ? SB : 0;
+  const imgH = P.ratio === '4:5' ? 488 : P.ratio === '9:16' ? 520 : 390;
+  const imgTop = top + 50, cta = (P.cta || '').trim() ? 43 : 0, base = imgTop + imgH + cta;
+  const capW = w - 26, hb = measure(IGP_FONT(600, 14), P.handle) + 5;
+  mctx.font = IGP_FONT(400, 14);
+  const paras = String(P.caption || '').split(/\n+/).filter(p => p.trim());
+  let lines = paras.length ? wrap(paras[0], capW, hb) : [];
+  const more = lines.length > 2 || paras.length > 1; if (more) { lines = lines.slice(0, 2); const k = lines.length - 1; lines[k] = fit(IGP_FONT(400, 14), lines[k], capW - (k ? 0 : hb) - measure(IGP_FONT(400, 14), '… more')).replace(/…$/, ''); }
+  const social = P.social || (P.likedBy ? 'liked' : 'none');
+  let y = base + 56.5; const socialY = social !== 'none' ? y : null; if (social !== 'none') y += social === 'followed' ? 21.5 : 18.5;
+  const capY = y; y += Math.max(0, lines.length - 1) * 18 + (lines.length ? 19.5 : 0);
+  const dateY = y; y += 26;
+  const h = Math.ceil(phone ? Math.max(y + 96, 844) : y);
+  return { w, h, imgH, imgTop, cta, base, lines, hb, more, social, socialY, capY, dateY, phone, top };
+}
+function igMenu(ctx, x, y, c) { ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 9.5, y - 5.3); ctx.lineTo(x + 9.5, y - 5.3); ctx.moveTo(x - 6.5, y + 2.1); ctx.lineTo(x + 4.6, y + 2.1); ctx.stroke(); ctx.restore(); }
+function igNote(ctx, x, y, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x - 3.6, y + 4.4, 2.8, 2.3, -0.3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(x + 4.2, y + 3.2, 2.8, 2.3, -0.3, 0, 7); ctx.fill(); ctx.fillRect(x - 1.2, y - 5.5, 1.7, 10); ctx.fillRect(x + 6.6, y - 6.7, 1.7, 10); ctx.beginPath(); ctx.moveTo(x - 1.2, y - 5.5); ctx.lineTo(x + 8.3, y - 7.6); ctx.lineTo(x + 8.3, y - 4.6); ctx.lineTo(x - 1.2, y - 2.5); ctx.closePath(); ctx.fill(); }
+function igHeart(ctx, x, y, c, fill) { ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.moveTo(0, 8.6); ctx.bezierCurveTo(-3, 6.2, -11, 1.4, -11, -3.8); ctx.bezierCurveTo(-11, -7.4, -8.4, -9.6, -5.6, -9.6); ctx.bezierCurveTo(-3.2, -9.6, -1.3, -8.2, 0, -6); ctx.bezierCurveTo(1.3, -8.2, 3.2, -9.6, 5.6, -9.6); ctx.bezierCurveTo(8.4, -9.6, 11, -7.4, 11, -3.8); ctx.bezierCurveTo(11, 1.4, 3, 6.2, 0, 8.6); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } else { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke(); } ctx.restore(); }
+function igComment(ctx, x, y, c) { ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.arc(x, y, 9.6, Math.PI * 0.42, Math.PI * 0.27 + Math.PI * 2 - 0.01 - Math.PI * 0.12); ctx.lineTo(x + 10.2, y + 9.8); ctx.closePath(); ctx.stroke(); ctx.restore(); }
+function igRepost(ctx, x, y, c) { ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 6.6, y + 3.4); ctx.lineTo(x - 6.6, y - 2.4); ctx.arcTo(x - 6.6, y - 6.8, x - 2.2, y - 6.8, 4.4); ctx.lineTo(x + 6.4, y - 6.8); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 3, y - 10.2); ctx.lineTo(x + 6.6, y - 6.8); ctx.lineTo(x + 3, y - 3.4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 6.6, y - 3.4); ctx.lineTo(x + 6.6, y + 2.4); ctx.arcTo(x + 6.6, y + 6.8, x + 2.2, y + 6.8, 4.4); ctx.lineTo(x - 6.4, y + 6.8); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 3, y + 10.2); ctx.lineTo(x - 6.6, y + 6.8); ctx.lineTo(x - 3, y + 3.4); ctx.stroke(); ctx.restore(); }
+function igShare(ctx, x, y, c) { ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 10.4, y - 8.6); ctx.lineTo(x + 10.4, y - 8.8); ctx.lineTo(x - 0.6, y + 9.6); ctx.closePath(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 3, y - 1.4); ctx.lineTo(x + 10.4, y - 8.8); ctx.stroke(); ctx.restore(); }
+function igSave(ctx, x, y, c, fill) { ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - 7.6, y + 9.4); ctx.lineTo(x - 7.6, y - 6.6); ctx.arcTo(x - 7.6, y - 9.4, x - 4.8, y - 9.4, 2.8); ctx.lineTo(x + 4.8, y - 9.4); ctx.arcTo(x + 7.6, y - 9.4, x + 7.6, y - 6.6, 2.8); ctx.lineTo(x + 7.6, y + 9.4); ctx.lineTo(x, y + 2.6); ctx.closePath(); fill ? ctx.fill() : ctx.stroke(); ctx.restore(); }
+function igMute(ctx, x, y) { ctx.fillStyle = 'rgba(38,38,38,.75)'; ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - 6.5, y - 2.6); ctx.lineTo(x - 3.8, y - 2.6); ctx.lineTo(x + 0.6, y - 6.4); ctx.lineTo(x + 0.6, y + 6.4); ctx.lineTo(x - 3.8, y + 2.6); ctx.lineTo(x - 6.5, y + 2.6); ctx.closePath(); ctx.fill(); stroke(ctx, [[x + 3, y - 3], [x + 7.6, y + 3]], '#fff', 1.6); stroke(ctx, [[x + 7.6, y - 3], [x + 3, y + 3]], '#fff', 1.6); stroke(ctx, [[x - 7.5, y - 7.5], [x + 7.5, y + 7.5]], '#fff', 1.6); }
+function richLine(ctx, parts, x, y) { for (const [t, wgt, col] of parts) { const f = IGP_FONT(wgt, 14); txt(ctx, t, x, y, f, col); x += measure(f, t); } return x; }
 function drawIG(ctx, s) {
-  const P = s.post, L = igLayout(s), d = s.dark;
-  const fg = d ? '#F5F5F5' : '#000', grey = d ? '#A8A8A8' : '#737373';
-  ctx.fillStyle = d ? '#000' : '#fff'; ctx.fillRect(0, 0, L.w, L.h);
-  const g = ctx.createLinearGradient(10, 46, 46, 10); g.addColorStop(0, '#FEDA75'); g.addColorStop(0.5, '#D62976'); g.addColorStop(1, '#4F5BD5');
-  ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(28, 28, 18, 0, 7); ctx.stroke();
-  avatar(ctx, { name: P.name || P.handle, avatar: P.avatar, color: '#8E4EC6' }, 13, 13, 30);
-  const hf = `600 14px ${FONT}`, hw = measure(hf, P.handle);
-  const two = P.partner || P.location;
-  txt(ctx, P.handle, 56, two ? 21 : 28, hf, fg);
-  if (P.verified) IC.badge(ctx, 56 + hw + 9, two ? 21 : 28, 7, '#0095F6');
-  if (P.partner) txt(ctx, fit(`12px ${FONT}`, `Paid partnership with ${P.partner}`, 280), 56, 38, `12px ${FONT}`, fg);
-  else if (P.location) txt(ctx, fit(`12px ${FONT}`, P.location, 280), 56, 38, `12px ${FONT}`, fg);
-  IC.dots(ctx, L.w - 22, 28, fg);
-  const imgs = P.images || [], idx = clamp(P.slide | 0, 0, Math.max(0, imgs.length - 1));
-  const im = getImg(imgs[idx]);
-  if (im) { ctx.save(); ctx.beginPath(); ctx.rect(0, 56, L.w, L.imgH); ctx.clip(); cover(ctx, im, 0, 56, L.w, L.imgH); ctx.restore(); }
-  else { const gg = ctx.createLinearGradient(0, 56, L.w, 56 + L.imgH); gg.addColorStop(0, '#F9CE34'); gg.addColorStop(0.5, '#EE2A7B'); gg.addColorStop(1, '#6228D7'); ctx.fillStyle = gg; ctx.fillRect(0, 56, L.w, L.imgH); txt(ctx, 'Upload an image', L.w / 2, 56 + L.imgH / 2, `600 18px ${FONT}`, 'rgba(255,255,255,.9)', 'center'); }
-  if (imgs.length > 1) {
-    ctx.fillStyle = 'rgba(0,0,0,.6)'; rr(ctx, L.w - 52, 68, 40, 24, 12); ctx.fill();
-    txt(ctx, `${idx + 1}/${imgs.length}`, L.w - 32, 80.5, `600 12px ${FONT}`, '#fff', 'center');
-  }
-  const ay = 56 + L.imgH + 23;
-  IC.heart(ctx, 24, ay - 10, 22, fg, P.liked ? '#FF3040' : null);
-  IC.comment(ctx, 64, ay, fg); IC.send(ctx, 102, ay, fg); IC.bookmark(ctx, L.w - 22, ay, fg, P.saved);
-  if (imgs.length > 1) imgs.forEach((_, i) => { ctx.fillStyle = i === idx ? '#0095F6' : (d ? '#555' : '#C7C7C7'); ctx.beginPath(); ctx.arc(L.w / 2 + (i - (imgs.length - 1) / 2) * 8, ay, 3, 0, 7); ctx.fill(); });
-  let y = 56 + L.imgH + 46 + 9;
-  txt(ctx, P.likedBy ? `Liked by ${P.likedBy} and others` : `${P.likes} likes`, 14, y, `600 14px ${FONT}`, fg);
-  y += 22;
-  L.lines.forEach((l, k) => {
-    if (k === 0) { txt(ctx, P.handle, 14, y, `600 14px ${FONT}`, fg); txt(ctx, l, 14 + L.hb, y, `14px ${FONT}`, fg); }
-    else txt(ctx, l, 14, y, `14px ${FONT}`, fg);
-    y += 18;
-  });
-  if (+String(P.comments).replace(/\D/g, '') > 0) { y += 4; txt(ctx, `View all ${P.comments} comments`, 14, y, `14px ${FONT}`, grey); y += 18; }
-  txt(ctx, P.time, 14, y + 4, `12px ${FONT}`, grey);
+  const P = s.post, L = igLayout(s), d = s.dark, w = L.w;
+  const fg = d ? '#F5F5F5' : '#000', grey = d ? '#A8A8A8' : '#737373', bg = d ? '#0C1014' : '#fff', field = d ? '#262A2E' : '#EFEFF1';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, L.h);
+  if (L.phone) statusBar(ctx, s, fg);
+  // header
+  const hy = L.top + 25, collab = (P.collab || '').trim();
+  if (collab) { avatar(ctx, { name: collab, avatar: P.collabAvatar, color: '#30A46C' }, 20, hy - 17, 22); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(19, hy + 3, 14.5, 0, 7); ctx.fill(); avatar(ctx, { name: P.name || P.handle, avatar: P.avatar, color: '#8E4EC6' }, 6, hy - 10, 26); }
+  else { if (P.ring !== false) { const g = ctx.createLinearGradient(10, hy + 16, 42, hy - 16); g.addColorStop(0, '#FEDA75'); g.addColorStop(0.4, '#FA7E1E'); g.addColorStop(0.7, '#D62976'); g.addColorStop(1, '#962FBF'); ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(26, hy, 17.4, 0, 7); ctx.stroke(); }
+    avatar(ctx, { name: P.name || P.handle, avatar: P.avatar, color: '#8E4EC6' }, 26 - 14.6, hy - 14.6, 29.2); }
+  const sub = (P.partner || '').trim() ? `Paid partnership with ${P.partner}` : P.ad ? 'Ad' : (P.igMusic || '').trim() ? P.igMusic : (P.location || '').trim();
+  const uy = sub ? hy - 8.5 : hy, hf = IGP_FONT(600, 14), hn = fit(hf, P.handle, 230); txt(ctx, hn, 52, uy, hf, fg); let ux = 52 + measure(hf, hn);
+  if (P.verified) { IC.badge(ctx, ux + 9, uy, 7, '#0095F6'); ux += 18; }
+  if (collab) { const af = IGP_FONT(400, 14); txt(ctx, ' and ', ux, uy, af, fg); ux += measure(af, ' and '); txt(ctx, fit(hf, collab, w - 60 - ux), ux, uy, hf, fg); }
+  if (sub) { let sx = 52; if (!(P.partner || '').trim() && !P.ad && (P.igMusic || '').trim()) { igNote(ctx, 57, hy + 9, fg); sx = 70; } txt(ctx, fit(IGP_FONT(400, 13.5), sub, w - sx - 50), sx, hy + 9.5, IGP_FONT(400, 13.5), fg); }
+  igMenu(ctx, w - 23, hy + 1.6, fg);
+  // media
+  const imgs = P.images || [], idx = clamp(P.slide | 0, 0, Math.max(0, imgs.length - 1)), im = getImg(imgs[idx]);
+  if (im) { ctx.save(); ctx.beginPath(); ctx.rect(0, L.imgTop, w, L.imgH); ctx.clip(); cover(ctx, im, 0, L.imgTop, w, L.imgH); ctx.restore(); }
+  else { const gg = ctx.createLinearGradient(0, L.imgTop, w, L.imgTop + L.imgH); gg.addColorStop(0, '#F9CE34'); gg.addColorStop(0.5, '#EE2A7B'); gg.addColorStop(1, '#6228D7'); ctx.fillStyle = gg; ctx.fillRect(0, L.imgTop, w, L.imgH); txt(ctx, 'Upload an image', w / 2, L.imgTop + L.imgH / 2, `600 18px ${FONT}`, 'rgba(255,255,255,.9)', 'center'); }
+  if (imgs.length > 1) { ctx.fillStyle = 'rgba(0,0,0,.6)'; rr(ctx, w - 52, L.imgTop + 12, 40, 24, 12); ctx.fill(); txt(ctx, `${idx + 1}/${imgs.length}`, w - 32, L.imgTop + 24.5, `600 12px ${FONT}`, '#fff', 'center'); }
+  if (P.video) igMute(ctx, w - 26, L.imgTop + L.imgH - 26);
+  if (L.cta) { const cy = L.imgTop + L.imgH; ctx.fillStyle = P.ctaColor || '#E0483E'; ctx.fillRect(0, cy, w, L.cta); txt(ctx, P.cta, 16, cy + L.cta / 2, IGP_FONT(600, 15), '#fff'); stroke(ctx, [[w - 23, cy + L.cta / 2 - 6.5], [w - 16.5, cy + L.cta / 2], [w - 23, cy + L.cta / 2 + 6.5]], '#fff', 2.2); }
+  // actions with counts
+  const ay = L.base + 24.6, cf = IGP_FONT(600, 14); let x = 13;
+  const item = (draw, iw, n) => { draw(x + iw / 2); x += iw; if (String(n ?? '').trim() && String(n).trim() !== '0') { x += 6; txt(ctx, String(n).trim(), x, ay + 0.5, cf, fg); x += measure(cf, String(n).trim()); } x += 18; };
+  item((cx) => igHeart(ctx, cx, ay, fg, P.liked ? '#FF3040' : null), 22, P.likes);
+  item((cx) => igComment(ctx, cx, ay, fg), 21, P.comments);
+  item((cx) => igRepost(ctx, cx, ay, fg), 16, P.igReposts);
+  item((cx) => igShare(ctx, cx, ay, fg), 21, P.igShares);
+  if (imgs.length > 1) imgs.forEach((_, i) => { ctx.fillStyle = i === idx ? '#0095F6' : (d ? '#555' : '#C7C7C7'); ctx.beginPath(); ctx.arc(w / 2 + (i - (imgs.length - 1) / 2) * 8, ay + 26, 3, 0, 7); ctx.fill(); });
+  igSave(ctx, w - 24.5, ay, fg, P.saved);
+  // liked by / followed by
+  if (L.social === 'liked') richLine(ctx, [['Liked by ', 400, fg], [P.likedBy || 'someone', 600, fg], [' and ', 400, fg], ['others', 600, fg]], 13, L.socialY);
+  else if (L.social === 'followed') { const avs = (P.followedAvatars || []).slice(0, 3); for (let i = 2; i >= 0; i--) { ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(22 + i * 12, L.socialY, 10.2, 0, 7); ctx.fill(); avatar(ctx, { name: ['A', 'K', 'M'][i], avatar: avs[i], color: COLORS[(i * 3 + 1) % COLORS.length] }, 13 + i * 12, L.socialY - 9, 18); }
+    richLine(ctx, [['Followed by ', 400, fg], [P.likedBy || 'someone', 600, fg], [' and ', 400, fg], [`${P.followers || ''} others`.trim(), 600, fg]], 65, L.socialY); }
+  // caption
+  L.lines.forEach((l, k) => { const yy = L.capY + k * 18; let lx = 13; if (k === 0) { txt(ctx, P.handle, 13, yy, IGP_FONT(600, 14), fg); lx = 13 + L.hb; }
+    txt(ctx, l, lx, yy, IGP_FONT(400, 14), fg); if (L.more && k === L.lines.length - 1) txt(ctx, '… more', lx + measure(IGP_FONT(400, 14), l), yy, IGP_FONT(400, 14), grey); });
+  const df = IGP_FONT(400, 13); let dx = 13; if ((P.time || '').trim()) { txt(ctx, P.time, dx, L.dateY, df, grey); dx += measure(df, P.time); }
+  if (P.translate !== false) { if (dx > 13) { txt(ctx, ' · ', dx, L.dateY, df, grey); dx += measure(df, ' · '); } txt(ctx, 'See Translation', dx, L.dateY, IGP_FONT(600, 13), fg); }
+  if (L.phone) { const navTop = L.h - HOME - 60; const g = ctx.createLinearGradient(0, navTop - 30, 0, navTop + 20); g.addColorStop(0, d ? 'rgba(12,16,20,0)' : 'rgba(255,255,255,0)'); g.addColorStop(1, d ? 'rgba(12,16,20,.9)' : 'rgba(255,255,255,.92)'); ctx.fillStyle = g; ctx.fillRect(0, navTop - 30, w, L.h - navTop + 30);
+    drawIGTabBar(ctx, d, fg, d ? '#3A3D42' : '#EFEFF1', navTop, 0, P.me || P.avatar, P.handle); homeInd(ctx, s, fg, L.h); }
 }
 function xLayout(s) {
   const P = s.post, w = 560;
@@ -2157,29 +2202,7 @@ function drawIGInbox2(ctx, s) {
     if (u) { ctx.fillStyle = '#3B5BFF'; ctx.beginPath(); ctx.arc(W - 20, ay, 5, 0, 7); ctx.fill(); }
     y += 71;
   });
-  if (nav) {
-    const g = ctx.createLinearGradient(0, navTop - 40, 0, navTop + 10); g.addColorStop(0, d ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,0)'); g.addColorStop(1, d ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,.9)'); ctx.fillStyle = g; ctx.fillRect(0, navTop - 40, W, H - navTop + 40);
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.14)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 3; ctx.fillStyle = d ? '#1C1C1E' : '#fff'; rr(ctx, 21, navTop, W - 42, 58, 29); ctx.fill(); ctx.restore();
-    ctx.strokeStyle = d ? '#2C2C2E' : '#ECECEC'; ctx.lineWidth = 1; rr(ctx, 21.5, navTop + 0.5, W - 43, 57, 28.5); ctx.stroke();
-    const xs = [64, 129, 195, 259, 325], ny2 = navTop + 29;
-    ctx.fillStyle = field; rr(ctx, xs[2] - 38, navTop + 5, 76, 48, 24); ctx.fill();
-    // icons traced from the current Instagram tab bar
-    const rpath = (pts, r) => { const n = pts.length; ctx.beginPath(); ctx.moveTo((pts[0][0] + pts[n - 1][0]) / 2, (pts[0][1] + pts[n - 1][1]) / 2); for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; ctx.arcTo(p[0], p[1], q[0], q[1], r); } ctx.closePath(); };
-    ctx.save(); ctx.strokeStyle = fg; ctx.fillStyle = fg; ctx.lineWidth = 1.9; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    { // home: rounded house with an arched door
-      const x = xs[0], y = ny2; ctx.beginPath(); ctx.moveTo(x - 4.2, y + 10.8); ctx.lineTo(x - 4.2, y + 3.2); ctx.arc(x, y + 3.2, 4.2, Math.PI, 0); ctx.lineTo(x + 4.2, y + 10.8);
-      ctx.arcTo(x + 10.8, y + 10.8, x + 10.8, y - 3.2, 2.6); ctx.arcTo(x + 10.8, y - 3.2, x, y - 11.2, 2.6); ctx.arcTo(x, y - 10.6, x - 10.8, y - 3.2, 2.6); ctx.arcTo(x - 10.8, y - 3.2, x - 10.8, y + 10.8, 2.6); ctx.arcTo(x - 10.8, y + 10.8, x - 4.2, y + 10.8, 2.6); ctx.closePath(); ctx.stroke(); }
-    { // reels: tall rounded square with an outlined play button
-      const x = xs[1], y = ny2; rr(ctx, x - 9, y - 10.8, 18, 21.6, 5.6); ctx.stroke(); rpath([[x - 2.8, y - 4.6], [x + 4.6, y], [x - 2.8, y + 4.6]], 1.2); ctx.stroke(); }
-    { // messages (selected): filled paper plane with a cut, red dot
-      const x = xs[2], y = ny2; rpath([[x - 12.6, y - 9.4], [x + 12.4, y - 10.2], [x + 2.8, y + 10.6]], 3); ctx.fill();
-      ctx.strokeStyle = field; ctx.lineWidth = 1.9; ctx.beginPath(); ctx.moveTo(x - 4.8, y - 1.2); ctx.lineTo(x + 5.6, y - 5.6); ctx.stroke();
-      ctx.fillStyle = '#FF3040'; ctx.beginPath(); ctx.arc(x + 11.8, y + 8.8, 3.2, 0, 7); ctx.fill(); }
-    { // search
-      const x = xs[3] - 1.6, y = ny2 - 1.6; ctx.strokeStyle = fg; ctx.lineWidth = 1.9; ctx.beginPath(); ctx.arc(x, y, 8.6, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 6.6, y + 6.6); ctx.lineTo(x + 11.6, y + 11.4); ctx.stroke(); }
-    ctx.restore();
-    avatar(ctx, { name: I.handle || 'Me', avatar: I.me, color: '#A1A1AA' }, xs[4] - 12, ny2 - 12, 24);
-  }
+  if (nav) drawIGTabBar(ctx, d, fg, field, navTop, 2, I.me, I.handle);
   homeInd(ctx, s, fg);
 }
 function drawMsgrInbox(ctx, s) {
@@ -3310,12 +3333,19 @@ function panelPost() {
   if (ig) return `<div class="sec"><h3>Instagram post</h3>
     <div class="row2">${fT('post.handle', 'Username', P.handle)}${fC('post.verified', 'Verified badge', P.verified)}</div>
     ${fF('data-file="post.avatar"', 'Profile photo', P.avatar, 'post.avatar')}
-    <div class="row2">${fT('post.location', 'Location', P.location)}${fT('post.partner', 'Paid partnership with', P.partner, 'brand (optional)')}</div>
+    <div class="row2">${fT('post.collab', 'Collaborator (… and name)', P.collab, 'optional')}${fC('post.ring', 'Story ring', P.ring !== false)}</div>
+    <div class="row2">${fT('post.igMusic', 'Music line', P.igMusic, 'Artist · Song')}${fT('post.location', 'Location', P.location)}</div>
+    <div class="row2">${fT('post.partner', 'Paid partnership with', P.partner, 'brand (optional)')}${fC('post.ad', 'Ad label', P.ad)}</div>
     ${imgs}
-    ${fS('post.ratio', 'Shape', P.ratio, [['1:1', 'Square 1:1'], ['4:5', 'Portrait 4:5']])}
+    <div class="row2">${fS('post.ratio', 'Shape', P.ratio, [['4:5', 'Portrait 4:5'], ['1:1', 'Square 1:1'], ['9:16', 'Tall (reel in feed)']])}${fC('post.video', 'Video (mute icon)', P.video)}</div>
+    <div class="row2">${fT('post.cta', 'Ad button', P.cta, 'e.g. Shop Now')}${fT('post.ctaColor', 'Button colour', P.ctaColor, '#E0483E')}</div>
     ${fA('post.caption', 'Caption', P.caption)}
-    <div class="row2">${fT('post.likes', 'Likes', P.likes)}${fT('post.likedBy', '…or “Liked by”', P.likedBy, 'username')}</div>
-    <div class="row2">${fT('post.comments', 'Comments', P.comments)}${fT('post.time', 'Time', P.time)}</div>
+    <div class="row2">${fT('post.likes', 'Likes', P.likes)}${fT('post.comments', 'Comments', P.comments)}</div>
+    <div class="row2">${fT('post.igReposts', 'Reposts', P.igReposts)}${fT('post.igShares', 'Shares', P.igShares)}</div>
+    <div class="row2">${fS('post.social', 'Line under icons', P.social || (P.likedBy ? 'liked' : 'none'), [['liked', 'Liked by … and others'], ['followed', 'Followed by … and N others'], ['none', 'None']], true)}${fT('post.likedBy', 'Username in that line', P.likedBy)}</div>
+    ${P.social === 'followed' ? fT('post.followers', 'Others count', P.followers, '154K') : ''}
+    <div class="row2">${fT('post.time', 'Date', P.time)}${fC('post.translate', 'See Translation', P.translate !== false)}</div>
+    ${fC('post.phone', 'Phone screen (status bar and tab bar)', P.phone !== false)}
     <div class="row2">${fC('post.liked', 'Liked (red heart)', P.liked)}${fC('post.saved', 'Saved', P.saved)}</div>
     ${fC('dark', 'Dark mode', st.dark)}
     ${(P.images || []).length > 1 ? '<button type="button" class="btn btn-sm btn-primary" data-act="slides-zip">⬇ Download all slides (ZIP)</button>' : ''}

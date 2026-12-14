@@ -157,7 +157,7 @@ Vol/KD are directional estimates (H/M/L). Validate in Ahrefs, Semrush or Google 
 | `/telegram-chat-generator/` | 49 | 152 | Fake Telegram Chat Generator |
 | `/discord-message-generator/` | 51 | 151 | Fake Discord Message Generator |
 | `/group-chat-generator/` | 55 | 148 | Fake Group Chat Generator |
-| `/instagram-post-generator/` | 58 | 153 | Fake Instagram Post Generator |
+| `/instagram-post-generator/` | 58 | 173 | Fake Instagram Post Generator |
 | `/tweet-generator/` | 54 | 143 | Fake Tweet Generator (X Post Maker) |
 | `/instagram-comment-generator/` | 59 | 152 | Fake Instagram Comment Generator |
 | `/tiktok-comment-generator/` | 56 | 154 | Fake TikTok Comment Generator |
