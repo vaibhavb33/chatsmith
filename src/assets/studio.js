@@ -2852,11 +2852,14 @@ function setLang(l) {
   i18n(root);
 }
 
+// Embedded editor: chat, post and comment pages share one chip row; other types show only their own styles.
+const KIND_OF = (p) => (KINDS.find((k) => k[2].includes(p)) || ['chat'])[0];
+const embedChips = () => { const k = KIND_OF(PLATFORM); if (['chat', 'post', 'comments'].includes(k)) { const base = [...CORE_CHAT, ...POST, ...COMMENTS]; return base.includes(PLATFORM) ? base : [PLATFORM, ...base]; } return KINDS.find((x) => x[0] === k)[2]; };
 const DPR = Math.min(2, window.devicePixelRatio || 1) * 1.25;
 root.innerHTML = APP ? appShell() : `
 <div class="st">
   <div class="st-side">
-    <div class="st-plat" role="group" aria-label="App style">${[...CORE_CHAT, ...POST, ...COMMENTS].map((p) => `<button type="button" data-plat="${p}">${LABELS[p]}</button>`).join('')}</div>
+    <div class="st-plat" role="group" aria-label="App style">${embedChips().map((p) => `<button type="button" data-plat="${p}">${KIND_OF(p) === 'chat' || POST.includes(p) || COMMENTS.includes(p) ? LABELS[p] : CHIP[p] || LABELS[p]}</button>`).join('')}</div>
     <div class="st-tabs" role="tablist"></div>
     <div class="st-body"></div>
   </div>

@@ -1,5 +1,12 @@
 # SEO changelog
 
+## 2026-12-14: one URL per type and per platform
+
+- 11 type hubs (chat apps, AI chats, emails, phone screens, comments, stories, posts, inbox lists, notifications, reels, profiles) and 70 platform pages. The 12 platforms that already had a page keep it.
+- Each page has its own primary keyword from Google autocomplete research (see `seo/keyword-map-platforms.md`), its own answer-first copy, and a "what it looks like" section checked against the rendered studio. Each also has its own uses, FAQs, a responsible-use note for its type, and the studio preloaded with that platform.
+- 12 platforms with no search demand (Meta Business Suite, Bluesky, old Android, Grok, Perplexity, redacted email, Threads replies and activity, and the WhatsApp, iMessage, TikTok and Messenger inbox lists) are live but `noindex,follow`, so they are not thin doorway pages.
+- Breadcrumbs are now Home › Generators › Type › Page, including on the existing platform pages. /generators/ has a "Browse by type" section, the footer has a "Browse by type" column, and llms.txt lists the pages by type. The sitemap has 93 URLs.
+
 ## 2026-12-14: SEO, GEO and trust pass
 
 The site is a custom static generator (`node src/build.mjs` → `site/`) that already outputs pre-rendered HTML, so the brief was implemented in the generator rather than by migrating to Next.js.
