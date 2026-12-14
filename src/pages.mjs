@@ -388,7 +388,8 @@ export const pages = [
 <p>DummyDetail is for entertainment, storytelling, parody, design mockups and teaching, for example texting-story videos, app and UX mockups, presentations and online-safety lessons. It must not be used to fabricate evidence, impersonate real people or businesses, or to harass, defame or defraud anyone. Read the <a href="/acceptable-use/">acceptable use policy</a> and our guide on <a href="/guides/how-to-spot-a-fake-chat-screenshot/">how to spot a fake chat screenshot</a>.</p>
 <h2>Is DummyDetail affiliated with WhatsApp, Apple or Meta?</h2>
 <p>No. DummyDetail is independent and is not affiliated with, endorsed by or sponsored by Meta, WhatsApp, Instagram, Apple, Telegram, Discord, TikTok, YouTube or X. Product names are used only to describe the style of each mockup.</p>
-<!-- TODO(owner): add a "How can I contact you?" section with a real contact email before launch. -->` },
+<h2 id="contact">How can I contact you?</h2>
+<p>Email <a href="mailto:dummydetaills@gmail.com">dummydetaills@gmail.com</a> to report a bug, request a new app style, suggest a feature or report misuse of a mockup.</p>` },
   { type: 'page', slug: 'acceptable-use', nav: 'Acceptable use',
     kw: { primary: 'is it legal to make fake text messages', intent: 'Informational', vol: 'L', kd: 'Low', secondary: ['fake chat acceptable use'], longtail: [] },
     title: 'Acceptable Use: Making Mockups Responsibly | DummyDetail', desc: 'What you can and can\'t do with DummyDetail mockups: parody, design and storytelling are fine; fraud, impersonation, harassment and fake evidence are not.', h1: 'Acceptable Use Policy',

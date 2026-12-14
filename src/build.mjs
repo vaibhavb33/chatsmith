@@ -45,7 +45,7 @@ function layout(p, main, nodes = []) {
   const canonical = url(p.slug);
   const t = trail(p);
   const graph = [
-    { '@type': 'Organization', '@id': ORG, name: BRAND, url: url(''), description: ENTITY, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png`, width: 512, height: 512 } /* TODO(owner): add sameAs profile URLs once they exist */ },
+    { '@type': 'Organization', '@id': ORG, name: BRAND, url: url(''), description: ENTITY, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png`, width: 512, height: 512 }, email: 'dummydetaills@gmail.com', contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'dummydetaills@gmail.com', availableLanguage: 'en' } /* TODO(owner): add sameAs profile URLs once they exist */ },
     { '@type': 'WebSite', '@id': WEBSITE, name: BRAND, url: url(''), description: ENTITY, publisher: { '@id': ORG }, inLanguage: 'en' },
     { '@type': p.type === 'guides' || p.type === 'hub' ? 'CollectionPage' : p.slug === 'about' ? 'AboutPage' : 'WebPage', '@id': canonical + '#webpage', url: canonical, name: p.title, description: p.desc, isPartOf: { '@id': WEBSITE }, about: { '@id': ORG }, inLanguage: 'en', dateModified: p.updated || UPDATED, primaryImageOfPage: { '@type': 'ImageObject', url: `${SITE}/${ogFor(p)}` }, ...(t.length ? { breadcrumb: { '@id': canonical + '#breadcrumb' } } : {}) },
     ...(t.length ? [{ '@type': 'BreadcrumbList', '@id': canonical + '#breadcrumb', itemListElement: t.map(([n, sl], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: url(sl) })) }] : []),

@@ -49,11 +49,11 @@ The site is a custom static generator (`node src/build.mjs` → `site/`) that al
 
 | # | Priority | Item | Owner input needed |
 |---|---|---|---|
-| 1 | High | Add the founder/maintainer name, short bio and contact email to About; switch the guide Article author to a Person | **Yes** |
+| 1 | High | Contact email added 2026-12-14. Still to do: maintainer name and bio on About, and the guide Article author as a Person | **Yes** |
 | 2 | High | Verify dummydetail.com in Google Search Console and Bing Webmaster Tools; submit the sitemap; run `node scripts/indexnow.mjs` after deploy | Yes (account access) |
 | 3 | High | Once the domain is live, add a 301 from chatsmith-ten.vercel.app to dummydetail.com, keeping the noindex header for other preview hosts | Yes |
 | 4 | High | Run the 20 AI-visibility prompts and record the baseline | — |
-| 5 | Medium | Studio link "Missing a view? Request it" points to `/about/#contact`, which has no target until the contact section exists | Contact email |
+| 5 | Done | Studio link "Request it" now resolves to `/about/#contact` | — |
 | 6 | Medium | OG images have no text (the in-repo PNG writer can't draw text); render titled OG cards with a headless browser or `@vercel/og` | — |
 | 7 | Medium | Off-site: Product Hunt launch; AlternativeTo listings as an alternative to FakeWhats, ChatFalso and TextingStory; add `sameAs` to Organization afterwards | Yes |
 | 8 | Medium | Publish the week 2–4 guides from `seo/content-calendar.md` (legal, comparison, iPhone vs Android) | — |
