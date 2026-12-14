@@ -2043,42 +2043,53 @@ function glassText(ctx, t, cx, base, font, sx = 1) {
   const rg = ctx.createLinearGradient(0, base - 92, 0, base); rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(0.5, 'rgba(255,255,255,.3)'); rg.addColorStop(1, 'rgba(255,255,255,.8)'); ctx.strokeStyle = rg; ctx.translate(cx, 0); ctx.scale(sx, 1); ctx.lineWidth = 1.5 / sx; ctx.strokeText(t, 0, base); ctx.restore();
 }
 function lockShadow(ctx, on) { if (on) { ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 0.5; } else { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; } }
+function glyph(ctx, x, y, w, h, fn, shadow) { // draw an icon on its own layer so cut-outs never erase the wallpaper
+  const k = Math.max(1, ctx.getTransform().a || 1);
+  if (typeof document === 'undefined') { fn(ctx); return; }
+  const off = document.createElement('canvas'); off.width = Math.ceil(w * k); off.height = Math.ceil(h * k);
+  const o = off.getContext('2d'); o.scale(k, k); o.translate(-x, -y); o.fillStyle = '#fff'; o.strokeStyle = '#fff'; o.lineCap = 'round'; o.lineJoin = 'round'; fn(o);
+  ctx.save(); if (shadow) lockShadow(ctx, true); ctx.drawImage(off, x, y, off.width / k, off.height / k); ctx.restore();
+}
 function lockStatus(ctx, s, L) {
   if (s.show && s.show.status === false) return;
   if (s.os === 'android') return statusBarAndroid(ctx, s, '#fff');
-  const N = netState(s), y = 28;
+  const N = netState(s), cy = 28.6, base = 34.7;
   ctx.save(); lockShadow(ctx, true);
   const cf = '600 15.5px ' + FONT, car = L.carrier == null ? 'Carrier' : L.carrier;
-  txt(ctx, car, 24, y, cf, '#fff'); let x = 24 + measure(cf, car) + 7;
-  if (L.silent) { // bell with a slash (Silent mode)
-    ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; const bx = x + 7, by = y;
-    ctx.beginPath(); ctx.moveTo(bx - 5.6, by + 4); ctx.lineTo(bx - 4.4, by + 2.4); ctx.lineTo(bx - 4.4, by - 1.6); ctx.bezierCurveTo(bx - 4.4, by - 5.4, bx - 2.2, by - 6.8, bx, by - 6.8); ctx.bezierCurveTo(bx + 2.2, by - 6.8, bx + 4.4, by - 5.4, bx + 4.4, by - 1.6); ctx.lineTo(bx + 4.4, by + 2.4); ctx.lineTo(bx + 5.6, by + 4); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.arc(bx, by + 5.6, 1.7, 0, Math.PI); ctx.fill();
-    ctx.lineWidth = 3.6; ctx.strokeStyle = 'rgba(0,0,0,.0)'; ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.moveTo(bx - 7, by - 7.6); ctx.lineTo(bx + 7.4, by + 7.6); ctx.strokeStyle = '#000'; ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
-    ctx.lineWidth = 1.6; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(bx - 6.8, by - 7.4); ctx.lineTo(bx + 7.2, by + 7.4); ctx.stroke(); }
-  ctx.fillStyle = '#fff'; const sx = W - 108;
-  if (N.net === 'none' || N.bars === 0) txt(ctx, N.net === 'none' ? 'No Service' : 'SOS', W - 66, y, '600 13px ' + FONT, '#fff', 'right');
-  else [4.2, 6.6, 9, 11.4].forEach((h, i) => { ctx.globalAlpha = i < N.bars ? 1 : 0.35; rr(ctx, sx + i * 4.8, y + 5 - h, 3.1, h, 1); ctx.fill(); });
+  txt(ctx, car, 23.6, cy, cf, '#fff'); ctx.restore();
+  const tend = 23.6 + (car ? measure(cf, car) : -13);
+  if (L.silent) glyph(ctx, tend + 3, 18, 22, 22, (o) => { // bell.slash.fill
+    const x = tend + 13.4, y = 29.2;
+    o.beginPath(); o.moveTo(x - 5.1, y + 3.8); o.quadraticCurveTo(x - 3.7, y + 2.2, x - 3.7, y - 0.6); o.lineTo(x - 3.7, y - 1.8); o.bezierCurveTo(x - 3.7, y - 5.2, x - 2, y - 6.9, x, y - 6.9); o.bezierCurveTo(x + 2, y - 6.9, x + 3.7, y - 5.2, x + 3.7, y - 1.8); o.lineTo(x + 3.7, y - 0.6); o.quadraticCurveTo(x + 3.7, y + 2.2, x + 5.1, y + 3.8); o.arcTo(x + 5.6, y + 4.4, x + 4.6, y + 4.4, 0.6); o.lineTo(x - 4.6, y + 4.4); o.arcTo(x - 5.6, y + 4.4, x - 5.1, y + 3.8, 0.6); o.closePath(); o.fill();
+    o.beginPath(); o.arc(x, y + 5.6, 1.6, 0, Math.PI); o.fill();
+    o.globalCompositeOperation = 'destination-out'; o.lineWidth = 2.9; o.beginPath(); o.moveTo(x - 7.4, y - 7.6); o.lineTo(x + 6.4, y + 6.6); o.stroke();
+    o.globalCompositeOperation = 'source-over'; o.lineWidth = 1.4; o.beginPath(); o.moveTo(x - 6.2, y - 6.3); o.lineTo(x + 6.8, y + 5.5); o.stroke();
+  }, true);
+  const sx = 279.3;
+  ctx.save(); lockShadow(ctx, true); ctx.fillStyle = '#fff';
+  if (N.net === 'none' || N.bars === 0) txt(ctx, N.net === 'none' ? 'No Service' : 'SOS', 300, cy, '600 13px ' + FONT, '#fff', 'right');
+  else [5.5, 7.5, 9.9, 12.1].forEach((h, i) => { ctx.globalAlpha = i < N.bars ? 1 : 0.32; rr(ctx, sx + i * 5.5, base - h, 3, h, 1); ctx.fill(); });
   ctx.globalAlpha = 1;
-  if (N.label) txt(ctx, N.label, W - 74, y + 0.5, '600 13px ' + FONT, '#fff', 'center');
-  else if (N.wifi) { const wx = W - 76, wy = y + 5.4; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.arc(wx, wy, 11.6, -Math.PI * 0.75, -Math.PI * 0.25); ctx.closePath(); ctx.fill();
-    ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; [8.1, 4.4].forEach((r) => { ctx.beginPath(); ctx.arc(wx, wy, r, -Math.PI * 0.78, -Math.PI * 0.22); ctx.stroke(); }); ctx.globalCompositeOperation = 'source-over'; }
-  lockShadow(ctx, false);
-  const b = clamp(+s.battery || 0, 0, 100), bx = W - 55, low = !!L.lowPower, bc = low ? '#FFD60A' : b <= 20 ? '#FF3B30' : '#fff';
-  ctx.fillStyle = 'rgba(255,255,255,.4)'; rr(ctx, bx, y - 6.5, 27, 13, 4.2); ctx.fill(); rr(ctx, bx + 28, y - 2.2, 1.8, 4.4, 1); ctx.fill();
-  ctx.save(); rr(ctx, bx, y - 6.5, 27, 13, 4.2); ctx.clip(); ctx.fillStyle = bc; ctx.fillRect(bx, y - 6.5, 27 * b / 100, 13); ctx.restore();
-  txt(ctx, String(b), bx + 13.5, y + 0.5, '700 10.5px ' + FONT, low || b > 20 ? (low ? '#000' : 'rgba(0,0,0,.85)') : '#fff', 'center');
-  ctx.fillStyle = 'rgba(255,255,255,.5)'; rr(ctx, W - 98, y + 16, 52, 2.6, 1.3); ctx.fill(); // Control Centre grabber
+  if (N.label) txt(ctx, N.label, 313.9, cy, '600 13px ' + FONT, '#fff', 'center');
+  else if (N.wifi) { const wx = 313.9, wy = base - 0.6; const lit = Math.min(3, Math.ceil(N.bars * 3 / 4));
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+    [[10.4, 2], [6.3, 1]].forEach(([r, n]) => { ctx.globalAlpha = n < lit ? 1 : 0.32; ctx.beginPath(); ctx.arc(wx, wy, r, -Math.PI * 0.73, -Math.PI * 0.27); ctx.stroke(); });
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.moveTo(wx, wy + 0.4); ctx.arc(wx, wy, 4.3, -Math.PI * 0.75, -Math.PI * 0.25); ctx.closePath(); ctx.lineWidth = 1.3; ctx.lineJoin = 'round'; ctx.fill(); ctx.stroke(); }
   ctx.restore();
+  const b = clamp(+s.battery || 0, 0, 100), bx = 330.5, by = 22, low = !!L.lowPower, bc = low ? '#FFD60A' : b <= 20 ? '#FF3B30' : '#fff';
+  ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.42)'; rr(ctx, bx, by, 25.4, 13.2, 4.2); ctx.fill(); rr(ctx, bx + 26.1, cy - 2.3, 1.9, 4.6, 0.9); ctx.fill();
+  rr(ctx, bx, by, 25.4, 13.2, 4.2); ctx.clip(); ctx.fillStyle = bc; ctx.fillRect(bx, by, 25.4 * b / 100, 13.2); ctx.restore();
+  txt(ctx, String(b), bx + 12.7, cy + 0.4, '700 11px ' + FONT, low ? '#000' : b > 20 ? '#000' : '#fff', 'center');
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; rr(ctx, 290, 44, 54.5, 2.2, 1.1); ctx.fill(); // Control Centre grabber
 }
 function lockAppGlyph(ctx, app, x, y, sz) { // small white glyph for common apps
   const k = String(app || '').toLowerCase(); ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round'; const u = sz / 20;
-  if (k.includes('telegram')) { ctx.beginPath(); ctx.moveTo(x - 7 * u, y - 0.6 * u); ctx.lineTo(x + 7 * u, y - 6 * u); ctx.lineTo(x + 4.6 * u, y + 6.4 * u); ctx.lineTo(x + 0.4 * u, y + 3.2 * u); ctx.lineTo(x - 1.6 * u, y + 5.6 * u); ctx.lineTo(x - 2.2 * u, y + 1.8 * u); ctx.closePath(); ctx.fill(); }
+  if (k.includes('telegram')) { ctx.lineJoin = 'round'; ctx.lineWidth = 0.6 * u; ctx.beginPath(); ctx.moveTo(x - 7.6 * u, y - 0.2 * u); ctx.lineTo(x + 7.4 * u, y - 6.4 * u); ctx.lineTo(x + 4.8 * u, y + 7 * u); ctx.lineTo(x + 0.2 * u, y + 3.4 * u); ctx.lineTo(x - 2 * u, y + 6 * u); ctx.lineTo(x - 2.6 * u, y + 2.2 * u); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.moveTo(x - 2.6 * u, y + 2.2 * u); ctx.lineTo(x + 5.2 * u, y - 3.6 * u); ctx.lineTo(x + 0.2 * u, y + 3.4 * u); ctx.closePath(); ctx.fill(); }
   else if (/messages|imessage|sms|whatsapp|signal/.test(k)) { ctx.beginPath(); ctx.ellipse(x, y - 0.6 * u, 7.4 * u, 6.2 * u, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 5 * u, y + 3 * u); ctx.lineTo(x - 6.6 * u, y + 6.8 * u); ctx.lineTo(x - 1.6 * u, y + 5 * u); ctx.fill(); }
   else txt(ctx, [...String(app || '?')][0].toUpperCase(), x, y + 0.5, '700 ' + (11 * u) + 'px ' + FONT, '#fff', 'center');
   ctx.restore();
 }
-function lockIcon(ctx, n, x, y, sz) { if (n.icon) { pic(ctx, n.icon, x, y, sz, sz, sz * 0.24); return; } const g = ctx.createLinearGradient(x, y, x, y + sz); g.addColorStop(0, n.color || '#34C759'); g.addColorStop(1, n.color || '#34C759'); ctx.fillStyle = g; rr(ctx, x, y, sz, sz, sz * 0.24); ctx.fill(); lockAppGlyph(ctx, n.app, x + sz / 2, y + sz / 2, sz); }
+function lockIcon(ctx, n, x, y, sz) { if (n.icon) { pic(ctx, n.icon, x, y, sz, sz, sz * 0.25); return; } const g = ctx.createLinearGradient(x, y, x, y + sz); g.addColorStop(0, n.color || '#34C759'); g.addColorStop(1, n.color || '#34C759'); ctx.fillStyle = g; rr(ctx, x, y, sz, sz, sz * 0.24); ctx.fill(); lockAppGlyph(ctx, n.app, x + sz / 2, y + sz / 2, sz); }
 function drawLock(ctx, s) {
   const L = X(s), style = L.style || (s.dark ? 'dark' : 'glass');
   scrBg(ctx, L.wallpaper, ['#2A1B5E', '#7C3AED', '#E0679B', '#F6A962'], L.wallpaper ? 0.04 : 0);
@@ -2093,7 +2104,10 @@ function drawLock(ctx, s) {
   if (wgt) { ctx.save(); lockShadow(ctx, true); const f = '500 15.5px ' + FONT;
     if (L.weather !== false) { const ix = 41, iy = wy;
       ctx.fillStyle = '#fff'; const ic = L.wIcon || 'moon';
-      if (ic === 'moon') { ctx.beginPath(); ctx.arc(ix, iy + 0.5, 7.6, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(ix + 4.6, iy - 3.6, 6.6, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; const st2 = (x2, y2, r2) => { ctx.beginPath(); ctx.moveTo(x2, y2 - r2); ctx.quadraticCurveTo(x2, y2, x2 + r2, y2); ctx.quadraticCurveTo(x2, y2, x2, y2 + r2); ctx.quadraticCurveTo(x2, y2, x2 - r2, y2); ctx.quadraticCurveTo(x2, y2, x2, y2 - r2); ctx.fill(); }; st2(ix + 5.2, iy - 5.6, 2.6); }
+      if (ic === 'moon') glyph(ctx, ix - 9, iy - 11, 20, 20, (o) => { // moon.stars.fill
+        o.beginPath(); o.arc(ix, iy + 1, 6, 0, 7); o.fill(); o.globalCompositeOperation = 'destination-out'; o.beginPath(); o.arc(ix + 3.9, iy - 2.6, 5, 0, 7); o.fill(); o.globalCompositeOperation = 'source-over';
+        const star = (x2, y2, r2) => { o.beginPath(); o.moveTo(x2, y2 - r2); o.quadraticCurveTo(x2 + r2 * 0.12, y2 - r2 * 0.12, x2 + r2, y2); o.quadraticCurveTo(x2 + r2 * 0.12, y2 + r2 * 0.12, x2, y2 + r2); o.quadraticCurveTo(x2 - r2 * 0.12, y2 + r2 * 0.12, x2 - r2, y2); o.quadraticCurveTo(x2 - r2 * 0.12, y2 - r2 * 0.12, x2, y2 - r2); o.fill(); };
+        star(ix + 5.6, iy - 3.6, 2.7); star(ix + 2.6, iy - 7.4, 1.4); }, true);
       else if (ic === 'sun') { ctx.beginPath(); ctx.arc(ix, iy, 4.6, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.7; ctx.lineCap = 'round'; for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(ix + Math.cos(an) * 6.8, iy + Math.sin(an) * 6.8); ctx.lineTo(ix + Math.cos(an) * 8.8, iy + Math.sin(an) * 8.8); ctx.stroke(); } }
       else { ctx.beginPath(); ctx.arc(ix - 3.4, iy + 1.4, 4.4, 0, 7); ctx.arc(ix + 1.2, iy - 1.6, 5.6, 0, 7); ctx.arc(ix + 5.6, iy + 2, 3.8, 0, 7); ctx.fill(); rr(ctx, ix - 7.8, iy + 1.6, 17.2, 4.2, 2); ctx.fill(); if (ic === 'rain') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; [-4, 0.5, 5].forEach((dx) => { ctx.beginPath(); ctx.moveTo(ix + dx, iy + 8.6); ctx.lineTo(ix + dx - 1.4, iy + 11.6); ctx.stroke(); }); } }
       txt(ctx, L.temp || '', 53, wy + 0.5, '700 17px ' + FONT, '#fff');
@@ -2101,7 +2115,7 @@ function drawLock(ctx, s) {
       txt(ctx, L.range || '', 33, wy + 40.5, f, 'rgba(255,255,255,.62)'); }
     if (L.stocks !== false) { String(L.tickers || '').split('\n').filter((r) => r.trim()).slice(0, 3).forEach((row, i) => {
       const [sym, val, dir] = row.split('|').map((v) => (v || '').trim()); const ry = wy + 0.5 + i * 20, tx = 227;
-      if (/^(down|up)$/i.test(dir || '')) { ctx.fillStyle = '#fff'; ctx.beginPath(); if (/down/i.test(dir)) { ctx.moveTo(211, ry - 4.6); ctx.lineTo(225, ry - 4.6); ctx.lineTo(218, ry + 3.6); } else { ctx.moveTo(211, ry + 3.6); ctx.lineTo(225, ry + 3.6); ctx.lineTo(218, ry - 4.6); } ctx.closePath(); ctx.fill(); }
+      if (/^(down|up)$/i.test(dir || '')) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.lineJoin = 'round'; ctx.lineWidth = 0.8; ctx.strokeStyle = '#fff'; if (/down/i.test(dir)) { ctx.moveTo(211.4, ry - 3); ctx.lineTo(222.6, ry - 3); ctx.lineTo(217, ry + 3.4); } else { ctx.moveTo(211.4, ry + 3.4); ctx.lineTo(222.6, ry + 3.4); ctx.lineTo(217, ry - 3); } ctx.closePath(); ctx.fill(); lockShadow(ctx, false); ctx.stroke(); lockShadow(ctx, true); }
       txt(ctx, sym || '', tx, ry, f, '#fff'); txt(ctx, val || '', 357, ry, f, '#fff', 'right'); }); }
     ctx.restore(); }
   // notifications, stacked from the bottom up
@@ -2115,7 +2129,7 @@ function drawLock(ctx, s) {
     if (y + h > (wgt ? H - 199 : H - 110)) return;
     glassBox(ctx, cx, y, cw, h, 24, tint, style === 'glass' ? 10 : 22, style === 'glass' ? 0.6 : 0.25);
     const ay = y + h / 2 - 18.5, person = (n.sender || '').trim() || n.avatar;
-    if (person) { avatar(ctx, { name: n.sender || '?', avatar: n.avatar, color: n.avatarColor || '#2EC4D6' }, 28, ay, 37); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(ctx, 50.5, ay + 22.5, 16, 16, 4.4); ctx.fill(); ctx.restore(); lockIcon(ctx, n, 51.5, ay + 23.5, 14); }
+    if (person) { avatar(ctx, { name: n.sender || '?', avatar: n.avatar, color: n.avatarColor || '#2EC4D6' }, 28, ay, 37); if (!n.avatar) { ctx.save(); ctx.beginPath(); ctx.arc(46.5, ay + 18.5, 18.5, 0, 7); ctx.clip(); const lg = ctx.createLinearGradient(0, ay, 0, ay + 37); lg.addColorStop(0, 'rgba(255,255,255,.2)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = lg; ctx.fillRect(28, ay, 37, 37); ctx.restore(); } lockIcon(ctx, n, 53.2, ay + 25, 12.8); }
     else lockIcon(ctx, n, 28, ay, 37);
     txt(ctx, fit(ttf, n.title, cw - 78 - 52), 78, y + 21, ttf, ink);
     txt(ctx, n.time || '', cx + cw - 17, y + 21, '400 14px ' + FONT, sub, 'right');
@@ -2128,9 +2142,18 @@ function drawLock(ctx, s) {
     if (ctx.canvas && 'filter' in ctx) { const m = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'blur(' + 8 * m.a + 'px)'; ctx.drawImage(ctx.canvas, 0, 0); ctx.filter = 'none'; ctx.setTransform(m); }
     const rg = ctx.createRadialGradient(x, (H - 77), 10, x, (H - 77), 29); rg.addColorStop(0, 'rgba(255,255,255,.06)'); rg.addColorStop(1, 'rgba(255,255,255,.2)'); ctx.fillStyle = L.wallpaper ? rg : 'rgba(255,255,255,.14)'; ctx.fillRect(x - 30, (H - 107), 60, 60); ctx.restore();
     ctx.save(); const sg = ctx.createLinearGradient(x - 28, (H - 105), x + 28, (H - 49)); sg.addColorStop(0, 'rgba(255,255,255,.7)'); sg.addColorStop(0.5, 'rgba(255,255,255,.12)'); sg.addColorStop(1, 'rgba(255,255,255,.5)'); ctx.strokeStyle = sg; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, (H - 77), 27.9, 0, 7); ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.fillStyle = '#fff'; lockShadow(ctx, true);
-    if (k === 'cam') { rr(ctx, x - 13.6, (H - 84.8), 27.2, 19.4, 4.6); ctx.fill(); rr(ctx, x - 5.4, (H - 88), 10.8, 5, 2); ctx.fill(); lockShadow(ctx, false); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(x, (H - 75.2), 6.4, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; ctx.beginPath(); ctx.arc(x, (H - 75.2), 4.4, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(x + 9, (H - 80.6), 1.3, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
-    else { ctx.beginPath(); ctx.moveTo(x - 5.6, (H - 91.4)); ctx.lineTo(x + 5.6, (H - 91.4)); ctx.lineTo(x + 5.6, (H - 86.6)); ctx.lineTo(x + 3.4, (H - 82.4)); ctx.lineTo(x + 3.4, (H - 63)); ctx.arcTo(x + 3.4, (H - 61.4), x + 1.8, (H - 61.4), 1.6); ctx.lineTo(x - 1.8, (H - 61.4)); ctx.arcTo(x - 3.4, (H - 61.4), x - 3.4, (H - 63), 1.6); ctx.lineTo(x - 3.4, (H - 82.4)); ctx.lineTo(x - 5.6, (H - 86.6)); ctx.closePath(); ctx.fill(); lockShadow(ctx, false); ctx.globalCompositeOperation = 'destination-out'; rr(ctx, x - 5.6, (H - 86.4), 11.2, 1.3, 0.6); ctx.fill(); ctx.beginPath(); ctx.arc(x, (H - 76.4), 1.4, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+    const cy2 = H - 76.2;
+    glyph(ctx, x - 20, cy2 - 20, 40, 40, (o) => {
+      if (k === 'cam') { // camera.fill
+        rr(o, x - 14.35, cy2 - 9, 28.7, 19.2, 4.2); o.fill(); o.beginPath(); o.moveTo(x - 6.2, cy2 - 8.6); o.lineTo(x - 4.6, cy2 - 11.2); o.arcTo(x - 4.1, cy2 - 11.9, x - 3.2, cy2 - 11.9, 1); o.lineTo(x + 3.2, cy2 - 11.9); o.arcTo(x + 4.1, cy2 - 11.9, x + 4.6, cy2 - 11.2, 1); o.lineTo(x + 6.2, cy2 - 8.6); o.closePath(); o.fill();
+        o.globalCompositeOperation = 'destination-out'; o.beginPath(); o.arc(x, cy2 + 1, 6.1, 0, 7); o.fill(); o.beginPath(); o.arc(x + 9, cy2 - 4, 1.3, 0, 7); o.fill();
+        o.globalCompositeOperation = 'source-over'; o.beginPath(); o.arc(x, cy2 + 1, 3.9, 0, 7); o.fill(); }
+      else { // flashlight.off.fill
+        rr(o, x - 6.6, cy2 - 16.3, 13.2, 4.2, 1.6); o.fill();
+        o.beginPath(); o.moveTo(x - 6.6, cy2 - 10.8); o.lineTo(x + 6.6, cy2 - 10.8); o.lineTo(x + 6.6, cy2 - 10.2); o.quadraticCurveTo(x + 6.6, cy2 - 8.6, x + 5.2, cy2 - 7.2); o.lineTo(x + 4.1, cy2 - 5.9); o.lineTo(x + 4.1, cy2 + 13.6); o.arcTo(x + 4.1, cy2 + 15.2, x + 2.5, cy2 + 15.2, 1.6); o.lineTo(x - 2.5, cy2 + 15.2); o.arcTo(x - 4.1, cy2 + 15.2, x - 4.1, cy2 + 13.6, 1.6); o.lineTo(x - 4.1, cy2 - 5.9); o.lineTo(x - 5.2, cy2 - 7.2); o.quadraticCurveTo(x - 6.6, cy2 - 8.6, x - 6.6, cy2 - 10.2); o.closePath(); o.fill();
+        o.globalCompositeOperation = 'destination-out'; rr(o, x - 2.2, cy2 - 3.2, 4.4, 9.4, 2.2); o.fill(); o.globalCompositeOperation = 'source-over';
+        o.beginPath(); o.arc(x, cy2 + 3.2, 1.4, 0, 7); o.fill(); }
+    }, true);
     ctx.restore(); });
   homeInd(ctx, s, '#fff');
 }
