@@ -2140,13 +2140,24 @@ function drawIGInbox2(ctx, s) {
     const g = ctx.createLinearGradient(0, navTop - 40, 0, navTop + 10); g.addColorStop(0, d ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,0)'); g.addColorStop(1, d ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,.9)'); ctx.fillStyle = g; ctx.fillRect(0, navTop - 40, W, H - navTop + 40);
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.14)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 3; ctx.fillStyle = d ? '#1C1C1E' : '#fff'; rr(ctx, 21, navTop, W - 42, 58, 29); ctx.fill(); ctx.restore();
     ctx.strokeStyle = d ? '#2C2C2E' : '#ECECEC'; ctx.lineWidth = 1; rr(ctx, 21.5, navTop + 0.5, W - 43, 57, 28.5); ctx.stroke();
-    const xs = [65, 130, 195, 260, 325], ny2 = navTop + 29;
+    const xs = [64, 129, 195, 259, 325], ny2 = navTop + 29;
     ctx.fillStyle = field; rr(ctx, xs[2] - 38, navTop + 5, 76, 48, 24); ctx.fill();
-    IX.home(ctx, xs[0], ny2, fg); IX.reels(ctx, xs[1], ny2, fg);
-    ctx.save(); ctx.translate(xs[2], ny2); ctx.rotate(-0.25); ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-12, -9); ctx.lineTo(12, -9); ctx.lineTo(-1, 12); ctx.lineTo(-3, -1); ctx.closePath(); ctx.fill(); stroke(ctx, [[-3, -1], [12, -9]], field, 2); ctx.restore();
-    ctx.fillStyle = '#FF3040'; ctx.beginPath(); ctx.arc(xs[2] + 11, ny2 + 9, 4, 0, 7); ctx.fill();
-    IX.search(ctx, xs[3], ny2, fg, 1.1);
-    avatar(ctx, { name: I.handle || 'Me', avatar: I.me, color: '#A1A1AA' }, xs[4] - 13, ny2 - 13, 26);
+    // icons traced from the current Instagram tab bar
+    const rpath = (pts, r) => { const n = pts.length; ctx.beginPath(); ctx.moveTo((pts[0][0] + pts[n - 1][0]) / 2, (pts[0][1] + pts[n - 1][1]) / 2); for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; ctx.arcTo(p[0], p[1], q[0], q[1], r); } ctx.closePath(); };
+    ctx.save(); ctx.strokeStyle = fg; ctx.fillStyle = fg; ctx.lineWidth = 1.9; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    { // home: rounded house with an arched door
+      const x = xs[0], y = ny2; ctx.beginPath(); ctx.moveTo(x - 4.2, y + 10.8); ctx.lineTo(x - 4.2, y + 3.2); ctx.arc(x, y + 3.2, 4.2, Math.PI, 0); ctx.lineTo(x + 4.2, y + 10.8);
+      ctx.arcTo(x + 10.8, y + 10.8, x + 10.8, y - 3.2, 2.6); ctx.arcTo(x + 10.8, y - 3.2, x, y - 11.2, 2.6); ctx.arcTo(x, y - 10.6, x - 10.8, y - 3.2, 2.6); ctx.arcTo(x - 10.8, y - 3.2, x - 10.8, y + 10.8, 2.6); ctx.arcTo(x - 10.8, y + 10.8, x - 4.2, y + 10.8, 2.6); ctx.closePath(); ctx.stroke(); }
+    { // reels: tall rounded square with an outlined play button
+      const x = xs[1], y = ny2; rr(ctx, x - 9, y - 10.8, 18, 21.6, 5.6); ctx.stroke(); rpath([[x - 2.8, y - 4.6], [x + 4.6, y], [x - 2.8, y + 4.6]], 1.2); ctx.stroke(); }
+    { // messages (selected): filled paper plane with a cut, red dot
+      const x = xs[2], y = ny2; rpath([[x - 12.6, y - 9.4], [x + 12.4, y - 10.2], [x + 2.8, y + 10.6]], 3); ctx.fill();
+      ctx.strokeStyle = field; ctx.lineWidth = 1.9; ctx.beginPath(); ctx.moveTo(x - 4.8, y - 1.2); ctx.lineTo(x + 5.6, y - 5.6); ctx.stroke();
+      ctx.fillStyle = '#FF3040'; ctx.beginPath(); ctx.arc(x + 11.8, y + 8.8, 3.2, 0, 7); ctx.fill(); }
+    { // search
+      const x = xs[3] - 1.6, y = ny2 - 1.6; ctx.strokeStyle = fg; ctx.lineWidth = 1.9; ctx.beginPath(); ctx.arc(x, y, 8.6, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 6.6, y + 6.6); ctx.lineTo(x + 11.6, y + 11.4); ctx.stroke(); }
+    ctx.restore();
+    avatar(ctx, { name: I.handle || 'Me', avatar: I.me, color: '#A1A1AA' }, xs[4] - 12, ny2 - 12, 24);
   }
   homeInd(ctx, s, fg);
 }
