@@ -1,6 +1,6 @@
-# Feature audit: reference app vs. Chatsmith studio
+# Feature audit: reference app vs. DummyDetail studio
 
-Checked one by one against the reference studio (`/app`). ✅ = present in Chatsmith and tested in the browser.
+Checked one by one against the reference studio (`/app`). ✅ = present in DummyDetail and tested in the browser.
 
 ## Layout and space
 | Feature | Status |

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /404.html
 
-Sitemap: https://chatsmith-ten.vercel.app/sitemap.xml
+Sitemap: https://dummydetail.com/sitemap.xml

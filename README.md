@@ -29,4 +29,4 @@ npx http-server site -p 5317 -c-1   # serve locally at http://localhost:5317
 ## Deploy
 
 Vercel picks up `vercel.json` at the repo root: it runs `node src/build.mjs` and serves `site/`.
-Live: https://chatsmith-ten.vercel.app
+Live: https://dummydetail.com

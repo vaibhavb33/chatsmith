@@ -7,7 +7,7 @@ import { pages, toolPages, bySlug, BRAND } from './pages.mjs';
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 const OUT = join(SRC, '..', 'site');
-const SITE = (process.env.SITE_URL || 'https://chatsmith-ten.vercel.app').replace(/\/$/, '');
+const SITE = (process.env.SITE_URL || 'https://dummydetail.com').replace(/\/$/, '');
 const TODAY = new Date().toISOString().slice(0, 10);
 const VER = Date.now().toString(36);
 
