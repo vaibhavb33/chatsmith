@@ -1081,3 +1081,16 @@ html.ap-darkui .qe-reply{background:#2E2546;border-color:#4C3B7A;color:#C4B5FD!i
 .pi-grid i{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff}
 .pi-grid i svg{width:20px;height:20px}
 .pi-box.menu .pi-who{opacity:0;pointer-events:none}
+/* reply strip above the in-phone bar, and the message menu */
+.pi-reply{position:absolute;left:6px;right:6px;bottom:calc(100% + 4px);display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;border-radius:14px;background:rgba(255,255,255,.97);box-shadow:0 6px 20px rgba(30,16,70,.18),0 0 0 1px rgba(30,16,70,.06);border-left:4px solid #7c3aed;animation:piUp .14s ease-out}
+.pi-reply[hidden]{display:none}
+.pi-reply div{flex:1;min-width:0;display:grid;gap:1px}
+.pi-reply b{font:600 12.5px/1.2 system-ui,sans-serif;color:#6d28d9}
+.pi-reply span{font:13px/1.25 system-ui,sans-serif;color:#3b3550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi-rx{border:0;background:#f1eefa;color:#4b4363;width:26px;height:26px;border-radius:50%;font:600 16px/1 system-ui,sans-serif;cursor:pointer;flex:none}
+.pi-box.menu .pi-reply{display:none}
+.pi-ctx{position:fixed;z-index:200;min-width:170px;padding:6px;background:#fff;border-radius:14px;box-shadow:0 12px 32px rgba(30,16,70,.24),0 0 0 1px rgba(30,16,70,.06);animation:piUp .12s ease-out}
+.pi-ctx[hidden]{display:none}
+.pi-ctx button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:9px 10px;border-radius:9px;font:500 14px/1.2 system-ui,sans-serif;color:#2b2140;cursor:pointer;text-align:left}
+.pi-ctx button:hover,.pi-ctx button:focus-visible{background:#f3effc;outline:none}
+.pi-ctx svg{width:18px;height:18px;flex:none}

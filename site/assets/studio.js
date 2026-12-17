@@ -700,6 +700,14 @@ function doodleTile(col) {
   return (DOODLE[col] = cv);
 }
 let CHAT_MAX = 0;
+const SWIPE = { id: '', dx: 0 };
+function swipeHint(ctx, it, d, c, s) {
+  const a = Math.min(1, d / 46), y = (it.by != null && it.bh != null) ? it.by + it.bh / 2 : (it.top ?? it.y ?? 0) + 16, x = Math.max(18, (it.bx ?? 30) - 22 + d * 0.35);
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = s.dark ? 'rgba(255,255,255,.16)' : 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.arc(x, y, 14 * (0.7 + 0.3 * a), 0, 7); ctx.fill();
+  ctx.strokeStyle = s.dark ? '#FFFFFF' : '#3A3A3C'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 1, y - 6); ctx.lineTo(x - 6, y - 1.5); ctx.lineTo(x - 1, y + 3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 6, y - 1.5); ctx.lineTo(x + 1, y - 1.5); ctx.quadraticCurveTo(x + 6, y - 1.5, x + 6, y + 5); ctx.stroke(); ctx.restore();
+}
 function drawChat(ctx, s, f = {}) {
   const T = TH(s), c = PAL(s), bare = !!f.bare;
   const n = f.n == null ? s.messages.length : f.n;
@@ -732,6 +740,7 @@ function drawChat(ctx, s, f = {}) {
   if (T.outGrad && !s.colors?.out) { grad = ctx.createLinearGradient(0, -off, 0, -off + areaH); T.outGrad.forEach((col, i) => grad.addColorStop(i / (T.outGrad.length - 1), col)); }
   L.items.forEach((it, idx) => {
     ctx.save();
+    if (SWIPE.id && it.m?.id === SWIPE.id && SWIPE.dx > 0) { const d = Math.min(SWIPE.dx, 72); swipeHint(ctx, it, d, c, s); ctx.translate(d, 0); }
     const fx = it.m?.fx;
     if (fx && idx === L.items.length - 1 && f.t != null) {
       const age = f.appear < 1 ? f.appear * 240 : Math.min(2000, (f.t || 0) - (f.shownAt || 0));
@@ -3372,7 +3381,7 @@ function persist() {
   LS.set('cs_docs', docs); LS.set('cs_docs_active', active);
 }
 /* type straight into the phone's message bar: Enter adds the message as the chosen sender */
-const INLINE = { text: '', who: 'me', el: null };
+const INLINE = { text: '', who: 'me', el: null, reply: '' };
 function inlineSenders() {
   const list = [{ id: 'me', name: st.meName || 'You', avatar: st.meAvatar, color: '#8E8E93' }];
   if (st.group) (st.people || []).forEach((p) => list.push({ id: p.id, name: p.name, avatar: p.avatar, color: p.color }));
@@ -3383,10 +3392,27 @@ function inlineWhoLabel() {
   const L = inlineSenders(); let p = L.find((x) => x.id === INLINE.who); if (!p) { INLINE.who = 'me'; p = L[0]; }
   return p;
 }
+function inlineReply(id) {
+  const m = st.messages.find((x) => x.id === id); if (!m || !INLINE.el) return;
+  INLINE.reply = id;
+  INLINE.who = m.from === 'me' ? (st.group ? (st.people[0]?.id || 'them') : 'them') : 'me';
+  inlineChip(); inlineReplyBar(); inlineMenu(false);
+  INLINE.el.querySelector('input').focus();
+}
+function inlineReplyBar() {
+  const el = INLINE.el; if (!el) return;
+  const box = el.querySelector('.pi-reply'), m = INLINE.reply && st.messages.find((x) => x.id === INLINE.reply);
+  if (!m) { INLINE.reply = ''; box.hidden = true; el.classList.remove('rep'); return; }
+  const who = m.from === 'me' ? 'You' : (st.group ? (person(st, m).name || st.title) : st.title);
+  const what = m.type === 'image' ? (m.text ? '📷 ' + m.text : '📷 Photo') : m.type === 'voice' ? '🎤 Voice note' : m.type === 'call' ? '📞 Call' : m.type === 'sticker' ? 'Sticker' : (m.text || '');
+  box.querySelector('b').textContent = 'Replying to ' + who; box.querySelector('span').textContent = what; box.hidden = false; el.classList.add('rep');
+}
 function inlinePush(fields) {
   const me = INLINE.who === 'me', from = me ? 'me' : 'them', pid = st.group && !me ? INLINE.who : st.people?.[0]?.id;
   const lastT = [...st.messages].reverse().find((m) => m.type !== 'date')?.time || st.clock || '9:41';
-  st.chatScroll = 0; st.messages.push(mkMsg({ from, pid, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read', ...fields }));
+  const rep = INLINE.reply && st.messages.some((x) => x.id === INLINE.reply) ? INLINE.reply : '';
+  st.chatScroll = 0; st.messages.push(mkMsg({ from, pid, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read', replyTo: rep, ...fields }));
+  INLINE.reply = ''; inlineReplyBar();
 }
 function inlineDone(msg) { renderBody(); preview(); schedule(); if (msg) toast(msg); }
 async function inlinePhotos(files, sticker = false) {
@@ -3406,9 +3432,7 @@ function inlineMenu(open) {
 }
 function inlineSend() {
   const text = INLINE.text.trim(); if (!text) return;
-  const me = INLINE.who === 'me', from = me ? 'me' : 'them', pid = st.group && !me ? INLINE.who : st.people?.[0]?.id;
-  const lastT = [...st.messages].reverse().find((m) => m.type !== 'date')?.time || st.clock || '9:41';
-  st.chatScroll = 0; st.messages.push(mkMsg({ from, pid, type: 'text', text, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read' }));
+  inlinePush({ type: 'text', text });
   INLINE.text = ''; if (INLINE.el) INLINE.el.querySelector('input').value = '';
   renderBody(); preview(); schedule();
 }
@@ -3422,7 +3446,7 @@ function placeInline() {
   let el = INLINE.el;
   if (!el) {
     el = INLINE.el = document.createElement('div'); el.className = 'pi-box'; el.hidden = true;
-    el.innerHTML = '<button type="button" class="pi-who" title="Switch who is sending"><span>Sending as</span><b>You</b><i aria-hidden="true">⇄</i></button><input type="text" enterkeyhint="send" autocomplete="off" aria-label="Type a message in the phone" placeholder="Type here, press Enter"><button type="button" class="pi-att" aria-label="Add a photo or more" title="Photo, voice note, call…"></button><button type="button" class="pi-send" aria-label="Add message"></button>'
+    el.innerHTML = '<button type="button" class="pi-who" title="Switch who is sending"><span>Sending as</span><b>You</b><i aria-hidden="true">⇄</i></button><input type="text" enterkeyhint="send" autocomplete="off" aria-label="Type a message in the phone" placeholder="Type here, press Enter"><button type="button" class="pi-att" aria-label="Add a photo or more" title="Photo, voice note, call…"></button><button type="button" class="pi-send" aria-label="Add message"></button><div class="pi-reply" hidden><div><b></b><span></span></div><button type="button" class="pi-rx" aria-label="Cancel reply">×</button></div>'
       + '<div class="pi-menu" hidden role="menu"><p class="pi-mh">Send as <b>You</b></p><div class="pi-grid">'
       + [['photo', 'Photos', ICONS.image, '#7C3AED'], ['camera', 'Camera', ICONS.camera, '#E11D48'], ['sticker', 'Sticker', ICONS.smile, '#F59E0B'], ['voice', 'Voice note', ICONS.play, '#0EA5E9'],
         ['voice-call', 'Voice call', ICONS.signal, '#16A34A'], ['video', 'Video call', ICONS.film, '#2563EB'], ['missed-voice', 'Missed call', ICONS.x, '#DC2626'], ['date', 'Date line', ICONS.cal, '#64748B']]
@@ -3432,7 +3456,7 @@ function placeInline() {
     inp.addEventListener('input', () => { INLINE.text = inp.value; preview(); });
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (e.ctrlKey || e.metaKey) { inlineCycle(); } inlineSend(); }
-      else if (e.key === 'Escape') { if (!el.querySelector('.pi-menu').hidden) { inlineMenu(false); return; } inp.value = ''; INLINE.text = ''; inp.blur(); preview(); }
+      else if (e.key === 'Escape') { if (!el.querySelector('.pi-menu').hidden) { inlineMenu(false); return; } if (INLINE.reply) { INLINE.reply = ''; inlineReplyBar(); return; } inp.value = ''; INLINE.text = ''; inp.blur(); preview(); }
       else if (e.key === 'Tab' && e.shiftKey === false && INLINE.text === '') { /* let Tab leave the box */ }
     });
     inp.addEventListener('focus', () => el.classList.add('on'));
@@ -3441,6 +3465,8 @@ function placeInline() {
     el.querySelector('.pi-who').addEventListener('click', () => { inlineCycle(); inp.focus(); });
     el.querySelector('.pi-send').addEventListener('mousedown', (e) => e.preventDefault());
     el.querySelector('.pi-send').addEventListener('click', () => { if (INLINE.text.trim()) { inlineSend(); inp.focus(); } else inlineMenu(); });
+    el.querySelector('.pi-rx').addEventListener('mousedown', (e) => e.preventDefault());
+    el.querySelector('.pi-rx').addEventListener('click', () => { INLINE.reply = ''; inlineReplyBar(); inp.focus(); });
     el.querySelector('.pi-att').addEventListener('mousedown', (e) => e.preventDefault());
     el.querySelector('.pi-att').addEventListener('click', () => inlineMenu());
     el.querySelectorAll('[data-pif]').forEach((fi) => fi.addEventListener('change', async () => { await inlinePhotos(fi.files, fi.dataset.pif === 'sticker'); fi.value = ''; }));
@@ -3462,6 +3488,7 @@ function placeInline() {
   const hit = (canvas._hits || []).find((x) => x.kind === 'compose');
   const off = isPost(st) || ui.playing || !hit || !!root.querySelector('.ap.ap-viewonly') || !!st.show?.messagesOnly;
   el.hidden = off; if (off) { inlineMenu(false); return; }
+  inlineReplyBar();
   const r = canvas.getBoundingClientRect(), pr = parent.getBoundingClientRect(), k = r.width / canvas.width;
   Object.assign(el.style, { left: r.left - pr.left + parent.scrollLeft + hit.x * k + 'px', top: r.top - pr.top + parent.scrollTop + hit.y * k + 'px', width: hit.w * k + 'px', height: hit.h * k + 'px' });
   inlineChip();
@@ -5124,17 +5151,44 @@ function qeAction(act, b) {
 }
 /* swipe, drag or mouse-wheel on the phone preview scrolls a long chat */
 function bindChatScroll(cv) {
-  if (!cv || cv._scrollBound) return; cv._scrollBound = 1; let y0 = null, s0 = 0, moved = false;
-    const can = () => !isPost(st) && !ui.playing && CHAT_MAX > 0;
-    const setScroll = (v) => { const n = clamp(Math.round(v), 0, CHAT_MAX); if (n === (+st.chatScroll || 0)) return; st.chatScroll = n; preview(); schedule(); };
-    const unit = () => 390 / cv.getBoundingClientRect().width;
-    cv.addEventListener('wheel', (e) => { if (!can()) return; const cur = +st.chatScroll || 0, n = cur - e.deltaY * unit(); if ((e.deltaY < 0 && cur >= CHAT_MAX) || (e.deltaY > 0 && cur <= 0)) return; e.preventDefault(); setScroll(n); }, { passive: false });
-    cv.addEventListener('touchstart', (e) => { if (!can() || e.touches.length > 1) { y0 = null; return; } y0 = e.touches[0].clientY; s0 = +st.chatScroll || 0; moved = false; }, { passive: true });
-    cv.addEventListener('touchmove', (e) => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; if (!moved && Math.abs(dy) < 8) return; moved = true; e.preventDefault(); setScroll(s0 + dy * unit()); }, { passive: false });
-    cv.addEventListener('touchend', () => { y0 = null; if (moved) { cv._noTap = Date.now(); } });
-    cv.addEventListener('mousedown', (e) => { if (!can() || e.button) return; y0 = e.clientY; s0 = +st.chatScroll || 0; moved = false; });
-    window.addEventListener('mousemove', (e) => { if (y0 == null || e.buttons !== 1) return; const dy = e.clientY - y0; if (!moved && Math.abs(dy) < 6) return; moved = true; setScroll(s0 + dy * unit()); });
-    window.addEventListener('mouseup', () => { if (y0 != null && moved) cv._noTap = Date.now(); y0 = null; }); }
+  if (!cv || cv._scrollBound) return; cv._scrollBound = 1;
+  let x0 = null, y0 = null, s0 = 0, mode = '', hitId = '';
+  const can = () => !isPost(st) && !ui.playing && CHAT_MAX > 0;
+  const chatOk = () => !isPost(st) && !ui.playing && !root.querySelector('.ap.ap-viewonly');
+  const setScroll = (v) => { const n = clamp(Math.round(v), 0, CHAT_MAX); if (n === (+st.chatScroll || 0)) return; st.chatScroll = n; preview(); schedule(); };
+  const unit = () => 390 / cv.getBoundingClientRect().width;
+  const msgAt = (cx, cy) => { const r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (cx - r.left) * k, y = (cy - r.top) * k; return (cv._hits || []).slice().reverse().find((h) => h.kind === 'msg' && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)?.id || ''; };
+  const settle = () => { const step = () => { SWIPE.dx *= 0.62; if (SWIPE.dx < 1) { SWIPE.id = ''; SWIPE.dx = 0; preview(); return; } preview(); requestAnimationFrame(step); }; requestAnimationFrame(step); };
+  const start = (cx, cy) => { x0 = cx; y0 = cy; s0 = +st.chatScroll || 0; mode = ''; hitId = chatOk() ? msgAt(cx, cy) : ''; };
+  const move = (cx, cy, e) => {
+    if (y0 == null) return;
+    const dx = cx - x0, dy = cy - y0;
+    if (!mode) { if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return; mode = hitId && dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2 ? 'swipe' : (can() ? 'scroll' : 'none'); }
+    if (mode === 'swipe') { e?.preventDefault?.(); const was = SWIPE.dx >= 52; SWIPE.id = hitId; SWIPE.dx = Math.max(0, dx * unit() * 0.8); if (!was && SWIPE.dx >= 52 && navigator.vibrate) navigator.vibrate(8); preview(); }
+    else if (mode === 'scroll') { e?.preventDefault?.(); setScroll(s0 + dy * unit()); }
+  };
+  const end = () => { if (y0 == null) return; if (mode) cv._noTap = Date.now(); if (mode === 'swipe') { const id = SWIPE.id, go = SWIPE.dx >= 52; settle(); if (go) inlineReply(id); } x0 = y0 = null; mode = ''; };
+  cv.addEventListener('wheel', (e) => { if (!can()) return; const cur = +st.chatScroll || 0, n = cur - e.deltaY * unit(); if ((e.deltaY < 0 && cur >= CHAT_MAX) || (e.deltaY > 0 && cur <= 0)) return; e.preventDefault(); setScroll(n); }, { passive: false });
+  cv.addEventListener('touchstart', (e) => { if (e.touches.length > 1) { y0 = null; return; } start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  cv.addEventListener('touchmove', (e) => move(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
+  cv.addEventListener('touchend', end); cv.addEventListener('touchcancel', end);
+  cv.addEventListener('mousedown', (e) => { if (e.button) return; start(e.clientX, e.clientY); });
+  window.addEventListener('mousemove', (e) => { if (y0 != null && e.buttons === 1) move(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', end);
+  cv.addEventListener('contextmenu', (e) => { const id = chatOk() ? msgAt(e.clientX, e.clientY) : ''; if (!id) return; e.preventDefault(); msgMenu(id, e.clientX, e.clientY); });
+}
+/* small menu on right-click / long press of a message */
+function msgMenu(id, x, y) {
+  let m = document.querySelector('.pi-ctx');
+  if (!m) { m = document.createElement('div'); m.className = 'pi-ctx'; m.setAttribute('role', 'menu'); document.body.appendChild(m);
+    document.addEventListener('pointerdown', (e) => { if (!m.hidden && !m.contains(e.target)) m.hidden = true; });
+    window.addEventListener('scroll', () => { m.hidden = true; }, { passive: true });
+    m.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; m.hidden = true; const mid = m.dataset.id;
+      if (b.dataset.m === 'reply') inlineReply(mid);
+      else { const h = (canvas._hits || []).find((q) => q.kind === 'msg' && q.id === mid); if (h) qeOpen(h); } }); }
+  m.dataset.id = id; m.innerHTML = '<button type="button" role="menuitem" data-m="reply">' + (ICONS.reply || '') + '<span>Reply</span></button><button type="button" role="menuitem" data-m="edit">' + (ICONS.pencil || '') + '<span>Edit message</span></button>';
+  m.hidden = false; const w = 170; m.style.left = Math.min(window.innerWidth - w - 8, x) + 'px'; m.style.top = Math.min(window.innerHeight - 100, y) + 'px';
+}
 async function appClick(b) {
   if (b.dataset.view) { stopPlay(); ui.view = b.dataset.view; appRenderAll(); if (isMobile()) { mCloseMenus(); mSheet('edit'); } return true; }
   const act = b.dataset.act; if (!act) return false;
