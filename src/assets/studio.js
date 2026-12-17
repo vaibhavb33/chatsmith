@@ -115,7 +115,7 @@ const SPEC = {
 };
 Object.assign(SPEC.whatsapp, { doodle: ['rgba(150,132,104,.13)', 'rgba(255,255,255,.045)'] }); SPEC.whatsapp.hdr = { ...SPEC.whatsapp.hdr, pill: 1, av: 34 };
 Object.assign(SPEC.telegram, { doodle: ['rgba(60,110,40,.16)', 'rgba(255,255,255,.04)'] });
-SPEC.instagram = { ...SPEC.instagram, hdr: { glass: 1, pill: 1, av: 34, nameF: `700 15px ${FONT}`, right: ['phone', 'video'] }, hdrA: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 } };
+SPEC.instagram = { ...SPEC.instagram, intro: 'ig', hdr: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 }, hdrA: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 } };
 Object.assign(SPEC.line, { style: 'side', avTop: 34, nameAlways: 1, timeOut: 1, readOut: 'Read', avatarIn: false, time12: 0 });
 Object.assign(SPEC.kakaotalk, { style: 'side', avTop: 38, avSq: 14, nameAlways: 1, timeOut: 1, unreadOne: 1, avatarIn: false });
 Object.assign(SPEC.wechat, { style: 'tri', radius: 5, avTop: 40, avSq: 5, avMe: 1, timeOut: 'none', avatarIn: false });
@@ -539,7 +539,8 @@ function bubbleLayout(s, msgs, T) {
   const same = (a, b) => a && b && a.type !== 'date' && b.type !== 'date' && a.from === b.from && (a.from === 'me' || !s.group || a.pid === b.pid);
   let lastMe = -1;
   msgs.forEach((m, i) => { if (m.from === 'me' && m.type !== 'date') lastMe = i; });
-  let y = 10;
+  let y = 10, intro = null;
+  if (T.intro === 'ig' && !s.group && s.profileCard !== false) { intro = { y: 14 }; y += 250; }
   msgs.forEach((m, i) => {
     const prev = msgs[i - 1], next = msgs[i + 1];
     const it = { m, mine: m.from === 'me', first: !same(prev, m), last: !same(m, next) };
@@ -607,11 +608,11 @@ function bubbleLayout(s, msgs, T) {
     if (it.avTop && y < it.top + T.avTop) y = it.top + T.avTop;
     items.push(it);
   });
-  return { items, total: y + 8 };
+  return { items, total: y + 8, intro };
 }
 function flatLayout(s, msgs) {
   const items = []; let y = 6, intro = null;
-  if (TH(s).intro && !s.group) { intro = { y: 18 }; y += 176; }
+  if (TH(s).intro === 'ig' ? !s.group && s.profileCard !== false : TH(s).intro && !s.group) { intro = { y: 18 }; y += TH(s).intro === 'ig' ? 250 : 176; }
   const tx = TH(s).snap ? 20 : 72, maxT = W - tx - 14;
   msgs.forEach((m, i) => {
     const prev = msgs[i - 1];
@@ -1174,6 +1175,18 @@ function drawInputSpec(ctx, s, T, c, y, SH, f, I) {
 }
 function drawIntro(ctx, s, c, y) {
   const p = { name: s.title, avatar: s.avatar, color: s.people[0]?.color };
+  if (TH(s).intro === 'ig') {
+    const handle = (s.handle || s.title).toLowerCase().replace(/[^a-z0-9._]+/g, '.').replace(/^\.+|\.+$/g, '') || 'user';
+    avatar(ctx, p, W / 2 - 48, y + 6, 96);
+    const nf = `700 20px ${FONT}`, nm = fit(nf, s.title, W - 60);
+    txt(ctx, nm, W / 2 - (s.verified ? 10 : 0), y + 124, nf, c.headerText, 'center');
+    if (s.verified) IC.badge(ctx, W / 2 + measure(nf, nm) / 2 + 2, y + 124, 7, '#0095F6');
+    txt(ctx, fit(`14px ${FONT}`, handle + ' · Instagram', W - 60), W / 2, y + 148, `14px ${FONT}`, c.sub, 'center');
+    const bf = `600 14px ${FONT}`, bw = measure(bf, 'View profile') + 32;
+    ctx.fillStyle = s.dark ? '#363636' : '#EFEFEF'; rr(ctx, W / 2 - bw / 2, y + 170, bw, 32, 8); ctx.fill();
+    txt(ctx, 'View profile', W / 2, y + 186, bf, c.headerText, 'center');
+    return;
+  }
   avatar(ctx, p, 16, y, 76);
   txt(ctx, fit(`800 24px ${FONT}`, s.title, W - 32), 16, y + 98, `800 24px ${FONT}`, c.headerText);
   const handle = (s.handle || s.title).toLowerCase().replace(/\s+/g, '.');
@@ -1266,7 +1279,7 @@ function drawInput(ctx, s, T, c, y, SH, f) {
   ctx.fillStyle = c.field; rr(ctx, fx, cy - fh / 2, fw, fh, fr); ctx.fill();
   if (c.fieldStroke) { ctx.strokeStyle = c.fieldStroke; ctx.lineWidth = 1; ctx.stroke(); }
   let tx = fx + 14;
-  if (PB(s) === 'instagram') { ctx.fillStyle = c.accent; ctx.beginPath(); ctx.arc(fx + 22, cy, 16, 0, 7); ctx.fill(); IC.camera(ctx, fx + 22, cy - 1, '#fff'); tx = fx + 46; }
+  if (PB(s) === 'instagram') { ctx.fillStyle = s.platform === 'instagram' ? '#3797F0' : c.accent; ctx.beginPath(); ctx.arc(fx + 22, cy, 16, 0, 7); ctx.fill(); IC.camera(ctx, fx + 22, cy - 1, '#fff'); tx = fx + 46; }
   ctx.save(); rr(ctx, fx, cy - fh / 2, fw, fh, fr); ctx.clip();
   const avail = fx + fw - tx - 40;
   if (text) {
@@ -1286,8 +1299,8 @@ function drawInput(ctx, s, T, c, y, SH, f) {
       if (text) { ctx.fillStyle = c.send; ctx.beginPath(); ctx.arc(fx + fw - 18, cy, 14, 0, 7); ctx.fill(); stroke(ctx, [[fx + fw - 18, cy + 7], [fx + fw - 18, cy - 7]], '#fff', 2.4); stroke(ctx, [[fx + fw - 24, cy - 1], [fx + fw - 18, cy - 7], [fx + fw - 12, cy - 1]], '#fff', 2.4); }
       else IC.mic(ctx, fx + fw - 18, cy, c.sub); break;
     case 'instagram':
-      if (text) txt(ctx, 'Send', fx + fw - 16, cy, `600 15px ${FONT}`, c.accent, 'right');
-      else { IC.mic(ctx, fx + fw - 96, cy, c.icon); IC.image(ctx, fx + fw - 60, cy, c.icon); IC.smile(ctx, fx + fw - 24, cy, c.icon); } break;
+      if (text) { ctx.fillStyle = s.platform === 'instagram' ? '#3797F0' : c.accent; rr(ctx, fx + fw - 52, cy - 16, 46, 32, 16); ctx.fill(); IC.send(ctx, fx + fw - 29, cy, '#FFFFFF'); }
+      else { IC.mic(ctx, fx + fw - 96, cy, c.icon); IC.image(ctx, fx + fw - 60, cy, c.icon); (s.platform === 'instagram' ? GL.sticker : IC.smile)(ctx, fx + fw - 24, cy, c.icon); } break;
     case 'messenger':
       if (text) IC.send(ctx, W - 24, cy, c.accent); else txt(ctx, '👍', W - 24, cy + 1, `24px ${FONT}`, c.accent, 'center');
       IC.smile(ctx, fx + fw - 18, cy, c.accent); break;
@@ -3333,7 +3346,7 @@ function panelChat() {
     <h3>${st.group ? 'Group' : 'Contact'}</h3>
     <div class="row2">${fT('title', st.group ? 'Group name' : 'Name', st.title)}${fT('subtitle', 'Status line', st.subtitle, st.group ? 'Auto: member names' : 'online / Active now / last seen…')}</div>
     ${fF('data-file="avatar"', 'Profile photo', st.avatar, 'avatar')}
-    <div class="row2">${fC('group', 'Group chat', st.group, true)}${fT('meName', 'Your name', st.meName, 'You')}</div>
+    <div class="row2">${fC('group', 'Group chat', st.group, true)}${fT('meName', 'Your name', st.meName, 'You')}</div>${st.platform === 'instagram' && !st.group ? `<div class="chk-row">${fC('profileCard', 'Profile card at the top', st.profileCard !== false)}</div>` : ''}
   </div>${people}
   <div class="sec"><h3>Messages <small>(${st.messages.length})</small></h3>
     <div class="msgs">${st.messages.map(msgRow).join('')}</div>
@@ -4877,6 +4890,19 @@ function qeAction(act, b) {
   }
   return false;
 }
+/* swipe, drag or mouse-wheel on the phone preview scrolls a long chat */
+function bindChatScroll(cv) {
+  if (!cv || cv._scrollBound) return; cv._scrollBound = 1; let y0 = null, s0 = 0, moved = false;
+    const can = () => !isPost(st) && !ui.playing && CHAT_MAX > 0;
+    const setScroll = (v) => { const n = clamp(Math.round(v), 0, CHAT_MAX); if (n === (+st.chatScroll || 0)) return; st.chatScroll = n; preview(); schedule(); };
+    const unit = () => 390 / cv.getBoundingClientRect().width;
+    cv.addEventListener('wheel', (e) => { if (!can()) return; const cur = +st.chatScroll || 0, n = cur - e.deltaY * unit(); if ((e.deltaY < 0 && cur >= CHAT_MAX) || (e.deltaY > 0 && cur <= 0)) return; e.preventDefault(); setScroll(n); }, { passive: false });
+    cv.addEventListener('touchstart', (e) => { if (!can() || e.touches.length > 1) { y0 = null; return; } y0 = e.touches[0].clientY; s0 = +st.chatScroll || 0; moved = false; }, { passive: true });
+    cv.addEventListener('touchmove', (e) => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; if (!moved && Math.abs(dy) < 8) return; moved = true; e.preventDefault(); setScroll(s0 + dy * unit()); }, { passive: false });
+    cv.addEventListener('touchend', () => { y0 = null; if (moved) { cv._noTap = Date.now(); } });
+    cv.addEventListener('mousedown', (e) => { if (!can() || e.button) return; y0 = e.clientY; s0 = +st.chatScroll || 0; moved = false; });
+    window.addEventListener('mousemove', (e) => { if (y0 == null || e.buttons !== 1) return; const dy = e.clientY - y0; if (!moved && Math.abs(dy) < 6) return; moved = true; setScroll(s0 + dy * unit()); });
+    window.addEventListener('mouseup', () => { if (y0 != null && moved) cv._noTap = Date.now(); y0 = null; }); }
 async function appClick(b) {
   if (b.dataset.view) { stopPlay(); ui.view = b.dataset.view; appRenderAll(); if (isMobile()) { mCloseMenus(); mSheet('edit'); } return true; }
   const act = b.dataset.act; if (!act) return false;
@@ -5050,17 +5076,7 @@ if (APP) {
   });
   window.addEventListener('resize', () => { schedule(); mScrim(); });
   root.querySelector('.ap-scrim')?.addEventListener('click', () => mCloseAll());
-  { const cv = root.querySelector('.st-canvas'); let y0 = null, s0 = 0, moved = false;
-    const can = () => !isPost(st) && !ui.playing && CHAT_MAX > 0;
-    const setScroll = (v) => { const n = clamp(Math.round(v), 0, CHAT_MAX); if (n === (+st.chatScroll || 0)) return; st.chatScroll = n; preview(); schedule(); };
-    const unit = () => 390 / cv.getBoundingClientRect().width;
-    cv.addEventListener('wheel', (e) => { if (!can()) return; const cur = +st.chatScroll || 0, n = cur - e.deltaY * unit(); if ((e.deltaY < 0 && cur >= CHAT_MAX) || (e.deltaY > 0 && cur <= 0)) return; e.preventDefault(); setScroll(n); }, { passive: false });
-    cv.addEventListener('touchstart', (e) => { if (!can() || e.touches.length > 1) { y0 = null; return; } y0 = e.touches[0].clientY; s0 = +st.chatScroll || 0; moved = false; }, { passive: true });
-    cv.addEventListener('touchmove', (e) => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; if (!moved && Math.abs(dy) < 8) return; moved = true; e.preventDefault(); setScroll(s0 + dy * unit()); }, { passive: false });
-    cv.addEventListener('touchend', () => { y0 = null; if (moved) { cv._noTap = Date.now(); } });
-    cv.addEventListener('mousedown', (e) => { if (!can() || e.button) return; y0 = e.clientY; s0 = +st.chatScroll || 0; moved = false; });
-    window.addEventListener('mousemove', (e) => { if (y0 == null || e.buttons !== 1) return; const dy = e.clientY - y0; if (!moved && Math.abs(dy) < 6) return; moved = true; setScroll(s0 + dy * unit()); });
-    window.addEventListener('mouseup', () => { if (y0 != null && moved) cv._noTap = Date.now(); y0 = null; }); }
+  bindChatScroll(root.querySelector('.st-canvas'));
   root.querySelector('.st-canvas').addEventListener('click', (e) => {
     if (root.querySelector('.ap.ap-viewonly')) return;
     if (e.currentTarget._noTap && Date.now() - e.currentTarget._noTap < 400) return;
@@ -5138,7 +5154,9 @@ if (APP) {
 
 if (!APP) {
   canvas.style.cursor = 'pointer';
+  bindChatScroll(canvas);
   canvas.addEventListener('click', () => {
+    if (canvas._noTap && Date.now() - canvas._noTap < 400) return;
     if (ui.playing || document.querySelector('.cs-pop')) return;
     const pop = document.createElement('div');
     pop.className = 'cs-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-labelledby', 'cs-pop-t');
