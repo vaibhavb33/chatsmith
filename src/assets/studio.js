@@ -1081,24 +1081,24 @@ function igCircle(ctx, s, cx, cy) {
 }
 const IGI = {
   effects(ctx, x, y, c) {
-    ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    const bx = x + 4, by = y - 3.9, fx = x - 3.6, fy = y + 3.6;
-    ctx.save(); ctx.beginPath(); ctx.rect(x - 20, y - 20, 40, 40); ctx.arc(fx, fy, 9.6, 0, 7, true); ctx.clip('evenodd');
-    ctx.beginPath(); ctx.arc(bx, by, 7.6, 0, 7); ctx.stroke(); ctx.restore();
-    stroke(ctx, [[bx - 3.4, by], [bx + 3.4, by]], c, 2); stroke(ctx, [[bx, by - 3.4], [bx, by + 3.4]], c, 2);
-    ctx.beginPath(); ctx.arc(fx, fy, 7.7, 0, 7); ctx.stroke();
-    ctx.beginPath(); ctx.arc(fx - 2.6, fy - 1.4, 1.1, 0, 7); ctx.arc(fx + 2.6, fy - 1.4, 1.1, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(fx, fy + 0.6, 3.3, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    const bx = x + 4.7, by = y - 4.4, fx = x - 3.8, fy = y + 4.6;
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 22, y - 22, 44, 44); ctx.moveTo(fx + 11.2, fy); ctx.arc(fx, fy, 11.2, 0, Math.PI * 2, true); ctx.clip('evenodd');
+    ctx.beginPath(); ctx.arc(bx, by, 7.9, 0, 7); ctx.stroke(); ctx.restore();
+    stroke(ctx, [[bx - 3.6, by], [bx + 3.6, by]], c, 2.5); stroke(ctx, [[bx, by - 3.6], [bx, by + 3.6]], c, 2.5);
+    ctx.beginPath(); ctx.arc(fx, fy, 8.5, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(fx - 3, fy - 1.6, 1.25, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(fx + 2.6, fy - 1.6, 1.25, 0, 7); ctx.fill();
+    ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(fx - 0.2, fy + 0.4, 3.9, 0.22 * Math.PI, 0.78 * Math.PI); ctx.stroke(); ctx.restore();
   },
   phone(ctx, x, y, c) {
-    ctx.save(); ctx.translate(x, y); ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    ctx.save(); ctx.translate(x + 0.4, y); ctx.scale(1.1, 1.1); ctx.strokeStyle = c; ctx.lineWidth = 2.3; ctx.lineJoin = 'round';
     const p = new Path2D('M-7.6 -9.6 L-4.2 -9.9 Q-3.2 -9.9 -2.8 -9 L-1 -4.8 Q-0.6 -3.9 -1.4 -3.2 L-3.4 -1.6 Q-1.4 2.6 2.4 4.6 L4 2.6 Q4.7 1.8 5.6 2.2 L9.6 4 Q10.4 4.4 10.4 5.4 L10.2 8.4 Q10 10 8.4 10.1 Q-2 10 -8.6 3 Q-10.4 -0.8 -10.1 -7.6 Q-9.9 -9.4 -7.6 -9.6 Z');
     ctx.stroke(p); ctx.restore();
   },
   tag(ctx, x, y, c) {
-    ctx.save(); ctx.translate(x - 0.6, y - 0.6); ctx.rotate(Math.PI * 1.25); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    ctx.save(); ctx.translate(x - 0.4, y - 0.4); ctx.rotate(Math.PI * 1.25); ctx.scale(1.12, 1.12); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(-10.5, -4.6); ctx.quadraticCurveTo(-10.5, -7, -8.1, -7); ctx.lineTo(3.4, -7); ctx.quadraticCurveTo(4.6, -7, 5.4, -6.1); ctx.lineTo(10.4, -1.1); ctx.quadraticCurveTo(11.4, 0, 10.4, 1.1); ctx.lineTo(5.4, 6.1); ctx.quadraticCurveTo(4.6, 7, 3.4, 7); ctx.lineTo(-8.1, 7); ctx.quadraticCurveTo(-10.5, 7, -10.5, 4.6); ctx.closePath(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(3.4, 0, 1.7, 0, 7); ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.arc(3.2, 0, 1.8, 0, 7); ctx.fill(); ctx.restore();
   },
   camera(ctx, x, y, bg) {
     ctx.fillStyle = '#FFFFFF'; rr(ctx, x - 9.25, y - 9.25, 18.5, 18.5, 5.4); ctx.fill();
@@ -1129,16 +1129,16 @@ const IGI = {
 };
 function igHead(ctx, s, c, hp, sub, hy) {
   const ink = s.dark ? '#FFFFFF' : '#000000';
-  igCircle(ctx, s, 37.8, hy); stroke(ctx, [[41.6, hy - 9.4], [32, hy], [41.6, hy + 9.4]], ink, 2.5);
+  igCircle(ctx, s, 37.8, hy); ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; stroke(ctx, [[42.7, hy - 10.3], [32.1, hy], [42.7, hy + 10.3]], ink, 2.8); ctx.restore();
   hitAdd(ctx, 'unread', '', 16, hy - 22, 44, 44);
   avatar(ctx, hp, 71.4, hy - 16.1, 32.2);
-  const nf = `600 15.4px ${FONT}`, sf = `13.2px ${FONT}`, nx = 114.4, maxW = 222 - nx;
+  const nf = `700 15.4px ${FONT}`, sf = `13.2px ${FONT}`, nx = 114.4, maxW = 222 - nx;
   const nm = fit(nf, s.title, maxW - (s.verified ? 18 : 0) - 14), nw = measure(nf, nm), ny = sub ? hy - 7.4 : hy;
   txt(ctx, nm, nx, ny, nf, c.headerText);
   let ex = nx + nw;
   if (s.verified) { IC.badge(ctx, ex + 9, ny, 6.5, '#0095F6'); ex += 17; }
   stroke(ctx, [[ex + 8, ny - 5.2], [ex + 13.2, ny], [ex + 8, ny + 5.2]], c.headerText, 1.7);
-  if (sub) txt(ctx, fit(sf, sub, maxW), nx, hy + 10.6, sf, s.dark ? c.sub : '#000000');
+  if (sub) txt(ctx, fit(sf, sub, maxW), nx, hy + 10.6, sf, s.dark ? 'rgba(255,255,255,.72)' : '#6B6F75');
   [['effects', 245.2], ['phone', 300.7], ['tag', 356.2]].forEach(([k, x]) => { igCircle(ctx, s, x, hy); IGI[k](ctx, x, hy, ink); });
 }
 function igBar(ctx, s, c, y, SH, f) {
