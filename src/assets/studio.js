@@ -116,6 +116,9 @@ const SPEC = {
 Object.assign(SPEC.whatsapp, { doodle: ['rgba(150,132,104,.13)', 'rgba(255,255,255,.045)'] }); SPEC.whatsapp.hdr = { ...SPEC.whatsapp.hdr, pill: 1, av: 34 };
 Object.assign(SPEC.telegram, { doodle: ['rgba(60,110,40,.16)', 'rgba(255,255,255,.04)'] });
 SPEC.instagram = { ...SPEC.instagram, intro: 'ig', hdr: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 }, hdrA: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 } };
+THEMES.instagram.ios = { headerH: 79, inputH: 56,
+  light: { bg: '#FFFFFF', header: '#FFFFFF', input: '#FFFFFF', field: '#F0F1F3', placeholder: '#8A8D91', dateText: '#8A8D91' },
+  dark: { bg: '#0B1014', header: '#0B1014', input: '#0B1014', field: '#1A1E21', placeholder: '#92979D', dateText: '#8B9096', sub: '#E4E6EB', in: '#25292E', reactBg: '#25292E' } };
 Object.assign(SPEC.line, { style: 'side', avTop: 34, nameAlways: 1, timeOut: 1, readOut: 'Read', avatarIn: false, time12: 0 });
 Object.assign(SPEC.kakaotalk, { style: 'side', avTop: 38, avSq: 14, nameAlways: 1, timeOut: 1, unreadOne: 1, avatarIn: false });
 Object.assign(SPEC.wechat, { style: 'tri', radius: 5, avTop: 40, avSq: 5, avMe: 1, timeOut: 'none', avatarIn: false });
@@ -1069,6 +1072,92 @@ function icon(ctx, s, c, name, x, y, col) {
   else if (GL[n]) GL[n](ctx, x, y, col);
   if (sc !== 1) ctx.restore();
 }
+/* Instagram DM on iOS 26: round glass buttons, photo + name > + handle */
+function igCircle(ctx, s, cx, cy) {
+  ctx.save(); if (!s.dark) { ctx.shadowColor = 'rgba(0,0,0,.12)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 2; }
+  ctx.fillStyle = s.dark ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.94)'; ctx.beginPath(); ctx.arc(cx, cy, 21.9, 0, 7); ctx.fill(); ctx.restore();
+  const g = ctx.createLinearGradient(cx, cy - 22, cx, cy + 22); g.addColorStop(0, s.dark ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,1)'); g.addColorStop(0.5, s.dark ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.04)'); g.addColorStop(1, s.dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.08)');
+  ctx.strokeStyle = g; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, 21.4, 0, 7); ctx.stroke();
+}
+const IGI = {
+  effects(ctx, x, y, c) {
+    ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    const bx = x + 4, by = y - 3.9, fx = x - 3.6, fy = y + 3.6;
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 20, y - 20, 40, 40); ctx.arc(fx, fy, 9.6, 0, 7, true); ctx.clip('evenodd');
+    ctx.beginPath(); ctx.arc(bx, by, 7.6, 0, 7); ctx.stroke(); ctx.restore();
+    stroke(ctx, [[bx - 3.4, by], [bx + 3.4, by]], c, 2); stroke(ctx, [[bx, by - 3.4], [bx, by + 3.4]], c, 2);
+    ctx.beginPath(); ctx.arc(fx, fy, 7.7, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(fx - 2.6, fy - 1.4, 1.1, 0, 7); ctx.arc(fx + 2.6, fy - 1.4, 1.1, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(fx, fy + 0.6, 3.3, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); ctx.restore();
+  },
+  phone(ctx, x, y, c) {
+    ctx.save(); ctx.translate(x, y); ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    const p = new Path2D('M-7.6 -9.6 L-4.2 -9.9 Q-3.2 -9.9 -2.8 -9 L-1 -4.8 Q-0.6 -3.9 -1.4 -3.2 L-3.4 -1.6 Q-1.4 2.6 2.4 4.6 L4 2.6 Q4.7 1.8 5.6 2.2 L9.6 4 Q10.4 4.4 10.4 5.4 L10.2 8.4 Q10 10 8.4 10.1 Q-2 10 -8.6 3 Q-10.4 -0.8 -10.1 -7.6 Q-9.9 -9.4 -7.6 -9.6 Z');
+    ctx.stroke(p); ctx.restore();
+  },
+  tag(ctx, x, y, c) {
+    ctx.save(); ctx.translate(x - 0.6, y - 0.6); ctx.rotate(Math.PI * 1.25); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-10.5, -4.6); ctx.quadraticCurveTo(-10.5, -7, -8.1, -7); ctx.lineTo(3.4, -7); ctx.quadraticCurveTo(4.6, -7, 5.4, -6.1); ctx.lineTo(10.4, -1.1); ctx.quadraticCurveTo(11.4, 0, 10.4, 1.1); ctx.lineTo(5.4, 6.1); ctx.quadraticCurveTo(4.6, 7, 3.4, 7); ctx.lineTo(-8.1, 7); ctx.quadraticCurveTo(-10.5, 7, -10.5, 4.6); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(3.4, 0, 1.7, 0, 7); ctx.fill(); ctx.restore();
+  },
+  camera(ctx, x, y, bg) {
+    ctx.fillStyle = '#FFFFFF'; rr(ctx, x - 9.25, y - 9.25, 18.5, 18.5, 5.4); ctx.fill();
+    ctx.strokeStyle = bg; ctx.lineWidth = 2.1; ctx.beginPath(); ctx.arc(x, y, 3.45, 0, 7); ctx.stroke();
+  },
+  mic(ctx, x, y, c) {
+    ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2.1; ctx.lineCap = 'round';
+    rr(ctx, x - 5, y - 10.6, 10, 15.4, 5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y - 1.2, 7.8, 0, Math.PI); ctx.stroke();
+    stroke(ctx, [[x, y + 6.6], [x, y + 9.8]], c, 2.1); stroke(ctx, [[x - 3.8, y + 9.9], [x + 3.8, y + 9.9]], c, 2.1); ctx.restore();
+  },
+  gallery(ctx, x, y, c) {
+    ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2.1; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    rr(ctx, x - 9.8, y - 9.8, 19.6, 19.6, 5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x - 3.6, y - 3.8, 2, 0, 7); ctx.fillStyle = c; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - 9.6, y + 2.6); ctx.bezierCurveTo(x - 5.6, y - 0.2, x - 2.6, y + 1.2, x + 0.2, y + 4.4); ctx.bezierCurveTo(x + 2.6, y + 7.2, x + 5.4, y + 1.2, x + 9.6, y + 1.6); ctx.stroke(); ctx.restore();
+  },
+  bubble(ctx, x, y, c) {
+    ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2.1; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 5.2, y - 10); ctx.lineTo(x + 5.2, y - 10); ctx.quadraticCurveTo(x + 9.8, y - 10, x + 9.8, y - 5.4); ctx.lineTo(x + 9.8, y + 1.6); ctx.quadraticCurveTo(x + 9.8, y + 6.2, x + 5.2, y + 6.2);
+    ctx.lineTo(x + 3, y + 6.2); ctx.lineTo(x, y + 10.4); ctx.lineTo(x - 3, y + 6.2); ctx.lineTo(x - 5.2, y + 6.2); ctx.quadraticCurveTo(x - 9.8, y + 6.2, x - 9.8, y + 1.6); ctx.lineTo(x - 9.8, y - 5.4); ctx.quadraticCurveTo(x - 9.8, y - 10, x - 5.2, y - 10); ctx.closePath(); ctx.stroke();
+    for (const dx of [-5, 0, 5]) { ctx.beginPath(); ctx.arc(x + dx, y - 1.6, 1.35, 0, 7); ctx.fill(); } ctx.restore();
+  },
+  plusO(ctx, x, y, c) {
+    ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2.1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y, 10.3, 0, 7); ctx.stroke();
+    stroke(ctx, [[x - 5.6, y], [x + 5.6, y]], c, 2.1); stroke(ctx, [[x, y - 5.6], [x, y + 5.6]], c, 2.1); ctx.restore();
+  },
+};
+function igHead(ctx, s, c, hp, sub, hy) {
+  const ink = s.dark ? '#FFFFFF' : '#000000';
+  igCircle(ctx, s, 37.8, hy); stroke(ctx, [[41.6, hy - 9.4], [32, hy], [41.6, hy + 9.4]], ink, 2.5);
+  hitAdd(ctx, 'unread', '', 16, hy - 22, 44, 44);
+  avatar(ctx, hp, 71.4, hy - 16.1, 32.2);
+  const nf = `600 15.4px ${FONT}`, sf = `13.2px ${FONT}`, nx = 114.4, maxW = 222 - nx;
+  const nm = fit(nf, s.title, maxW - (s.verified ? 18 : 0) - 14), nw = measure(nf, nm), ny = sub ? hy - 7.4 : hy;
+  txt(ctx, nm, nx, ny, nf, c.headerText);
+  let ex = nx + nw;
+  if (s.verified) { IC.badge(ctx, ex + 9, ny, 6.5, '#0095F6'); ex += 17; }
+  stroke(ctx, [[ex + 8, ny - 5.2], [ex + 13.2, ny], [ex + 8, ny + 5.2]], c.headerText, 1.7);
+  if (sub) txt(ctx, fit(sf, sub, maxW), nx, hy + 10.6, sf, s.dark ? c.sub : '#000000');
+  [['effects', 245.2], ['phone', 300.7], ['tag', 356.2]].forEach(([k, x]) => { igCircle(ctx, s, x, hy); IGI[k](ctx, x, hy, ink); });
+}
+function igBar(ctx, s, c, y, SH, f) {
+  const cy = SH - 62, text = f.input || '', ink = s.dark ? '#FFFFFF' : '#000000';
+  ctx.fillStyle = c.input; ctx.fillRect(0, y, W, SH - y);
+  ctx.fillStyle = c.field; rr(ctx, 8.5, cy - 21.65, 373, 43.3, 21.65); ctx.fill();
+  const cam = ctx.createLinearGradient(13, cy - 17, 47, cy + 17); cam.addColorStop(0, '#4D50F4'); cam.addColorStop(1, '#5856FA');
+  ctx.fillStyle = cam; ctx.beginPath(); ctx.arc(29.9, cy, 16.8, 0, 7); ctx.fill(); IGI.camera(ctx, 29.9, cy - 0.3, '#5153F7');
+  const tf = `16px ${FONT}`, tx = 57.2;
+  if (text) {
+    let shown = text; while (measure(tf, shown) > 262 - tx && shown.length > 1) shown = shown.slice(1);
+    txt(ctx, shown, tx, cy, tf, c.headerText);
+    if (Math.floor((f.t || 0) / 450) % 2 === 0) { ctx.fillStyle = '#5153F7'; ctx.fillRect(tx + measure(tf, shown) + 1, cy - 10, 2, 20); }
+    ctx.fillStyle = '#5153F7'; rr(ctx, 326, cy - 16, 50, 32, 16); ctx.fill(); IC.send(ctx, 351, cy, '#FFFFFF');
+  } else {
+    txt(ctx, 'Message...', tx, cy, tf, c.placeholder);
+    IGI.mic(ctx, 233.2, cy, ink); IGI.gallery(ctx, 270.8, cy, ink); IGI.bubble(ctx, 310.5, cy - 0.2, ink); IGI.plusO(ctx, 350.1, cy, ink);
+  }
+}
 function hdrSpec(ctx, s, T, c, H, hp, sub, hy, left, f) {
   const G = !!H.glass, ink = G ? c.headerText : c[H.ic || 'icon'], bk = G ? c.headerText : c[H.backC || H.ic || 'icon'];
   const unN = parseInt(s.unread, 10), un = unN > 0 ? (unN > 99 ? '99+' : String(unN)) : '';
@@ -1221,6 +1310,7 @@ function drawHeader(ctx, s, T, c, f) {
     if (s.verified) IC.badge(ctx, x + measure(nf, nm) + 10, ny, 7, PB(s) === 'whatsapp' ? '#25D366' : '#1D9BF0');
     if (sub) txt(ctx, fit(subF, sub, maxW), x, hy + 11, subF, f.typing && T.typing === 'header' ? c.accent : c.sub);
   };
+  if (s.platform === 'instagram' && s.os !== 'android') { igHead(ctx, s, c, hp, sub, hy); return; }
   if (Hs) hdrSpec(ctx, s, T, c, Hs, hp, sub, hy, left, f);
   else switch (PB(s)) {
     case 'whatsapp':
@@ -1263,6 +1353,7 @@ function drawHeader(ctx, s, T, c, f) {
 }
 function drawInput(ctx, s, T, c, y, SH, f) {
   hitAdd(ctx, 'compose', '', 0, y, W, T.inputH);
+  if (s.platform === 'instagram' && s.os !== 'android') { igBar(ctx, s, c, y, SH, f); return; }
   { const Is = pickSpec(s, T.inp, T.inpA); if (Is) { drawInputSpec(ctx, s, T, c, y, SH, f, Is); return; } }
   ctx.fillStyle = c.input; ctx.fillRect(0, y, W, SH - y);
   const cy = y + T.inputH / 2, text = f.input || '';
