@@ -509,7 +509,22 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast('Browser storage is full — remove some images or projects.'); return false; } },
 };
 
+/* online / last seen wording per app */
+const isOnlineSub = (t) => /^(online|active now)$/i.test(String(t || '').trim());
+function statusPresets(s) {
+  const lt = [...s.messages].reverse().find((m) => m.from !== 'me')?.time || '9:12';
+  switch (PB(s)) {
+    case 'instagram': case 'messenger': return ['Active now', 'Active 5m ago', 'Active 1h ago', 'Active yesterday', ''];
+    case 'telegram': return ['online', 'last seen just now', 'last seen at ' + lt, 'last seen recently', 'last seen within a week'];
+    case 'imessage': return ['', 'iMessage', 'Text Message'];
+    default: return ['online', 'last seen today at ' + lt, 'last seen yesterday at ' + lt, 'last seen recently', ''];
+  }
+}
+function onlineWord(s) { return ['instagram', 'messenger'].includes(PB(s)) ? 'Active now' : 'online'; }
 /* ───────────────────────── chat layout ───────────────────────── */
+function statusChips() {
+  return '<div class="sub-chips" role="group" aria-label="Quick status">' + statusPresets(st).map((v) => '<button type="button" data-act="sub-preset" data-v="' + esc(v) + '" class="' + (st.subtitle === v ? 'on' : '') + '">' + (v ? esc(v) : 'Hidden') + '</button>').join('') + '</div>';
+}
 function receiptText(s, m) {
   if (PB(s) === 'imessage') return m.status === 'read' ? `Read ${m.time || ''}`.trim() : m.status === 'delivered' ? 'Delivered' : '';
   return m.status === 'read' ? 'Seen' : '';
@@ -1169,6 +1184,7 @@ function igHead(ctx, s, c, hp, sub, hy) {
   { const up = getImg(s.igIcons?.back); if (up) igUpIcon(ctx, up, 37.8, hy); else { ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; stroke(ctx, [[42.7, hy - 10.3], [32.1, hy], [42.7, hy + 10.3]], ink, 2.8); ctx.restore(); } }
   hitAdd(ctx, 'unread', '', 16, hy - 22, 44, 44);
   avatar(ctx, hp, 71.4, hy - 16.1, 32.2);
+  if (isOnlineSub(s.subtitle) && !s.group) { ctx.fillStyle = '#1CD14F'; ctx.strokeStyle = c.header || (s.dark ? '#0B1014' : '#fff'); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(100.4, hy + 11.5, 5.2, 0, 7); ctx.fill(); ctx.stroke(); }
   const nf = `700 15.4px ${FONT}`, sf = `13.2px ${FONT}`, nx = 114.4, maxW = 222 - nx;
   const nm = fit(nf, s.title, maxW - (s.verified ? 18 : 0) - 14), nw = measure(nf, nm), ny = sub ? hy - 7.4 : hy;
   txt(ctx, nm, nx, ny, nf, c.headerText);
@@ -1368,11 +1384,11 @@ function drawHeader(ctx, s, T, c, f) {
       IC.video(ctx, W - 44, SB + 28, c.accent); break;
     }
     case 'instagram':
-      IC.back(ctx, 14, hy, c.icon); avatar(ctx, hp, 36, hy - 17, 34); left(80, W - 80 - 100, `700 15.5px ${FONT}`);
+      IC.back(ctx, 14, hy, c.icon); avatar(ctx, hp, 36, hy - 17, 34); if (isOnlineSub(s.subtitle) && !s.group) { ctx.fillStyle = '#1CD14F'; ctx.strokeStyle = c.header || (s.dark ? '#0B1014' : '#fff'); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(66, hy + 12, 5.5, 0, 7); ctx.fill(); ctx.stroke(); } left(80, W - 80 - 100, `700 15.5px ${FONT}`);
       IC.phone(ctx, W - 92, hy, c.icon); IC.video(ctx, W - 48, hy, c.icon); break;
     case 'messenger':
       IC.back(ctx, 14, hy, c.accent); avatar(ctx, hp, 34, hy - 18, 36);
-      if (/active|online/i.test(sub)) { ctx.fillStyle = '#31A24C'; ctx.strokeStyle = c.header; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(64, hy + 13, 6, 0, 7); ctx.fill(); ctx.stroke(); }
+      if (isOnlineSub(s.subtitle)) { ctx.fillStyle = '#31A24C'; ctx.strokeStyle = c.header; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(64, hy + 13, 6, 0, 7); ctx.fill(); ctx.stroke(); }
       left(80, W - 80 - 100); IC.phone(ctx, W - 92, hy, c.accent); IC.video(ctx, W - 48, hy, c.accent); break;
     case 'telegram': {
       IC.back(ctx, 10, hy, c.accent); txt(ctx, 'Chats', 24, hy, `17px ${FONT}`, c.accent);
@@ -3389,7 +3405,7 @@ function inlinePreviewF() {
 }
 /* keep the typing dots moving while they are on screen */
 function inlineAnim() {
-  if (inlineTyping() && inlineMarkRead()) { renderBody(); schedule(); }
+  if (inlineTyping()) { const a = inlineMarkRead(), b = inlineGoOnline(); if (a || b) { renderBody(); schedule(); } }
   if (INLINE.raf) return;
   const tick = () => { if (!inlineTyping() || ui.playing) { INLINE.raf = 0; preview(); return; } preview(); INLINE.raf = requestAnimationFrame(tick); };
   INLINE.raf = requestAnimationFrame(tick);
@@ -3420,6 +3436,12 @@ function inlineReplyBar() {
   box.querySelector('b').textContent = 'Replying to ' + who; box.querySelector('span').textContent = what; box.hidden = false; el.classList.add('rep');
 }
 /* the other side has seen everything you sent */
+function inlineGoOnline() {
+  if (st.group || PB(st) === 'imessage' || isOnlineSub(st.subtitle)) return false;
+  if (st.subtitle && !/^(last seen|active )/i.test(st.subtitle)) return false;
+  if (!st.subtitle && !st.subtitleAuto) return false;
+  st.subtitle = onlineWord(st); return true;
+}
 function inlineMarkRead() { let n = 0; st.messages.forEach((m) => { if (m.from === 'me' && m.status !== 'read') { m.status = 'read'; n++; } }); return n; }
 function inlinePush(fields) {
   const me = INLINE.who === 'me', from = me ? 'me' : 'them', pid = st.group && !me ? INLINE.who : st.people?.[0]?.id;
@@ -3626,7 +3648,7 @@ function panelChat() {
       <button type="button" class="btn btn-sm" data-act="add-person">+ Add member</button></div>` : '';
   return `<div class="sec">
     <h3>${st.group ? 'Group' : 'Contact'}</h3>
-    <div class="row2">${fT('title', st.group ? 'Group name' : 'Name', st.title)}${fT('subtitle', 'Status line', st.subtitle, st.group ? 'Auto: member names' : 'online / Active now / last seen…')}</div>
+    <div class="row2">${fT('title', st.group ? 'Group name' : 'Name', st.title)}${fT('subtitle', 'Status line', st.subtitle, st.group ? 'Auto: member names' : 'online / Active now / last seen…')}</div>${st.group ? '' : statusChips()}
     ${fF('data-file="avatar"', 'Profile photo', st.avatar, 'avatar')}
     <div class="row2">${fC('group', 'Group chat', st.group, true)}${fT('meName', 'Your name', st.meName, 'You')}</div>${st.platform === 'instagram' && !st.group ? `<div class="chk-row">${fC('profileCard', 'Profile card at the top', st.profileCard !== false)}</div>` : ''}${st.platform === 'instagram' && st.os !== 'android' ? igBtnPanel() : ''}
   </div>${people}
@@ -4147,6 +4169,7 @@ root.addEventListener('click', async (e) => {
     case 'dup': M.splice(i + 1, 0, { ...M[i], id: uid() }); renderBody(); break;
     case 'del': M.splice(i, 1); renderBody(); break;
     case 'clear': setP(st, b.dataset.key, ''); renderBody(); break;
+    case 'sub-preset': st.subtitle = b.dataset.v; renderBody(); break;
     case 'add-person': st.people.push({ id: uid(), name: `Member ${st.people.length + 1}`, avatar: '', color: COLORS[st.people.length % COLORS.length] }); renderBody(); break;
     case 'del-person': { const pi = +b.closest('[data-pi]').dataset.pi; const id = st.people[pi].id; st.people.splice(pi, 1); M.forEach((m) => { if (m.pid === id) m.pid = st.people[0].id; }); renderBody(); break; }
     case 'use-sticker': M[i].img = LS.get('cs_stickers', [])[k]; renderBody(); break;
@@ -5055,7 +5078,7 @@ function qeRender() {
   } else if (q.kind === 'contact') {
     icon = ICONS.library; title = st.group ? 'Edit group' : 'Edit contact'; del = '';
     body = qeField(st.group ? 'Group name' : 'Name', '<input type="text" data-qe="title" value="' + esc(st.title) + '">')
-      + qeField('Status', '<input type="text" data-qe="subtitle" value="' + esc(st.subtitle) + '" placeholder="online, last seen…">')
+      + qeField('Status', '<input type="text" data-qe="subtitle" value="' + esc(st.subtitle) + '" placeholder="online, last seen…">' + (st.group ? '' : statusChips()))
       + '<div class="qe-row"><span class="qe-av">' + (st.avatar ? '<img src="' + st.avatar + '" alt="">' : esc((st.title || '?')[0])) + '</span><label class="btn btn-sm">' + ICONS.image + ' Replace photo<input type="file" accept="image/*" data-qe="avatar" hidden></label>' + (st.avatar ? '<button type="button" class="link" data-act="qe-set" data-f="avatar" data-v="">Remove</button>' : '') + '</div>';
   } else if (q.kind === 'unread') {
     icon = ICONS.inbox || ICONS.chat; title = 'Unread messages'; more = true;
@@ -5225,6 +5248,7 @@ function msgMenu(id, x, y) {
 async function appClick(b) {
   if (b.dataset.view) { stopPlay(); ui.view = b.dataset.view; appRenderAll(); if (isMobile()) { mCloseMenus(); mSheet('edit'); } return true; }
   const act = b.dataset.act; if (!act) return false;
+  if (act === 'sub-preset') { st.subtitle = b.dataset.v; if (ui.qe) { qeRender(); qeLive(); } renderBody(); preview(); schedule(); return true; }
   if (act.startsWith('qe-') && act !== 'qe-tipx') return qeAction(act, b);
   if (act === 'qe-tipx') { LS.set('cs_qe_tip', 1); root.querySelector('.ap-qetip').hidden = true; return true; }
   const k = b.dataset.k;
