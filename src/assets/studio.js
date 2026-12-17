@@ -3383,6 +3383,27 @@ function inlineWhoLabel() {
   const L = inlineSenders(); let p = L.find((x) => x.id === INLINE.who); if (!p) { INLINE.who = 'me'; p = L[0]; }
   return p;
 }
+function inlinePush(fields) {
+  const me = INLINE.who === 'me', from = me ? 'me' : 'them', pid = st.group && !me ? INLINE.who : st.people?.[0]?.id;
+  const lastT = [...st.messages].reverse().find((m) => m.type !== 'date')?.time || st.clock || '9:41';
+  st.chatScroll = 0; st.messages.push(mkMsg({ from, pid, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read', ...fields }));
+}
+function inlineDone(msg) { renderBody(); preview(); schedule(); if (msg) toast(msg); }
+async function inlinePhotos(files, sticker = false) {
+  const imgs = [...(files || [])].filter((f) => /^image\//.test(f.type)).slice(0, 30);
+  if (!imgs.length) return false;
+  for (const f of imgs) {
+    const img = await readImage(f, sticker ? 400 : 1280, sticker);
+    if (sticker) { const lib = LS.get('cs_stickers', []); if (!lib.includes(img)) { lib.push(img); LS.set('cs_stickers', lib.slice(-40)); } inlinePush({ type: 'sticker', img, text: '' }); }
+    else inlinePush({ type: 'image', img, text: '' });
+  }
+  inlineDone(sticker ? 'Sticker added' : imgs.length > 1 ? imgs.length + ' photos added' : 'Photo added'); return true;
+}
+function inlineMenu(open) {
+  const el = INLINE.el; if (!el) return;
+  const m = el.querySelector('.pi-menu'); const on = open == null ? m.hidden : open; m.hidden = !on; el.classList.toggle('menu', on);
+  if (on) { const who = inlineWhoLabel(); m.querySelector('.pi-mh b').textContent = who.id === 'me' ? 'You' : who.name; }
+}
 function inlineSend() {
   const text = INLINE.text.trim(); if (!text) return;
   const me = INLINE.who === 'me', from = me ? 'me' : 'them', pid = st.group && !me ? INLINE.who : st.people?.[0]?.id;
@@ -3401,12 +3422,17 @@ function placeInline() {
   let el = INLINE.el;
   if (!el) {
     el = INLINE.el = document.createElement('div'); el.className = 'pi-box'; el.hidden = true;
-    el.innerHTML = '<button type="button" class="pi-who" title="Switch who is sending"><span>Sending as</span><b>You</b><i aria-hidden="true">⇄</i></button><input type="text" enterkeyhint="send" autocomplete="off" aria-label="Type a message in the phone" placeholder="Type here, press Enter"><button type="button" class="pi-send" aria-label="Add message"></button>';
+    el.innerHTML = '<button type="button" class="pi-who" title="Switch who is sending"><span>Sending as</span><b>You</b><i aria-hidden="true">⇄</i></button><input type="text" enterkeyhint="send" autocomplete="off" aria-label="Type a message in the phone" placeholder="Type here, press Enter"><button type="button" class="pi-att" aria-label="Add a photo or more" title="Photo, voice note, call…"></button><button type="button" class="pi-send" aria-label="Add message"></button>'
+      + '<div class="pi-menu" hidden role="menu"><p class="pi-mh">Send as <b>You</b></p><div class="pi-grid">'
+      + [['photo', 'Photos', ICONS.image, '#7C3AED'], ['camera', 'Camera', ICONS.camera, '#E11D48'], ['sticker', 'Sticker', ICONS.smile, '#F59E0B'], ['voice', 'Voice note', ICONS.play, '#0EA5E9'],
+        ['voice-call', 'Voice call', ICONS.signal, '#16A34A'], ['video', 'Video call', ICONS.film, '#2563EB'], ['missed-voice', 'Missed call', ICONS.x, '#DC2626'], ['date', 'Date line', ICONS.cal, '#64748B']]
+        .map(([k, l, ic, col]) => '<button type="button" role="menuitem" data-pi="' + k + '"><i style="background:' + col + '">' + (ic || '') + '</i><span>' + l + '</span></button>').join('')
+      + '</div></div><input type="file" accept="image/*" multiple hidden data-pif="photo"><input type="file" accept="image/*" capture="environment" hidden data-pif="camera"><input type="file" accept="image/*" hidden data-pif="sticker">';
     const inp = el.querySelector('input');
     inp.addEventListener('input', () => { INLINE.text = inp.value; preview(); });
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (e.ctrlKey || e.metaKey) { inlineCycle(); } inlineSend(); }
-      else if (e.key === 'Escape') { inp.value = ''; INLINE.text = ''; inp.blur(); preview(); }
+      else if (e.key === 'Escape') { if (!el.querySelector('.pi-menu').hidden) { inlineMenu(false); return; } inp.value = ''; INLINE.text = ''; inp.blur(); preview(); }
       else if (e.key === 'Tab' && e.shiftKey === false && INLINE.text === '') { /* let Tab leave the box */ }
     });
     inp.addEventListener('focus', () => el.classList.add('on'));
@@ -3414,13 +3440,28 @@ function placeInline() {
     el.querySelector('.pi-who').addEventListener('mousedown', (e) => e.preventDefault());
     el.querySelector('.pi-who').addEventListener('click', () => { inlineCycle(); inp.focus(); });
     el.querySelector('.pi-send').addEventListener('mousedown', (e) => e.preventDefault());
-    el.querySelector('.pi-send').addEventListener('click', () => { if (INLINE.text.trim()) inlineSend(); inp.focus(); });
+    el.querySelector('.pi-send').addEventListener('click', () => { if (INLINE.text.trim()) { inlineSend(); inp.focus(); } else inlineMenu(); });
+    el.querySelector('.pi-att').addEventListener('mousedown', (e) => e.preventDefault());
+    el.querySelector('.pi-att').addEventListener('click', () => inlineMenu());
+    el.querySelectorAll('[data-pif]').forEach((fi) => fi.addEventListener('change', async () => { await inlinePhotos(fi.files, fi.dataset.pif === 'sticker'); fi.value = ''; }));
+    el.querySelector('.pi-menu').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pi]'); if (!b) return; const k = b.dataset.pi; inlineMenu(false);
+      if (k === 'photo' || k === 'camera' || k === 'sticker') { el.querySelector('[data-pif="' + k + '"]').click(); return; }
+      if (k === 'date') { st.chatScroll = 0; st.messages.push(mkMsg({ type: 'date', text: 'Today' })); inlineDone('Date line added'); return; }
+      if (k === 'voice') { inlinePush({ type: 'voice', dur: '0:12', text: '' }); inlineDone('Voice note added'); return; }
+      inlinePush({ type: 'call', call: k === 'voice-call' ? 'voice' : k, text: '' }); inlineDone({ 'voice-call': 'Voice call', video: 'Video call', 'missed-voice': 'Missed call' }[k] + ' added');
+    });
+    document.addEventListener('pointerdown', (e) => { if (!el.querySelector('.pi-menu').hidden && !el.contains(e.target)) inlineMenu(false); });
+    inp.addEventListener('paste', async (e) => { const f = [...(e.clipboardData?.files || [])]; if (f.some((x) => /^image\//.test(x.type))) { e.preventDefault(); await inlinePhotos(f); } });
+    el.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.items || [])].some((i) => i.kind === 'file')) { e.preventDefault(); el.classList.add('drop'); } });
+    el.addEventListener('dragleave', () => el.classList.remove('drop'));
+    el.addEventListener('drop', async (e) => { el.classList.remove('drop'); if (e.dataTransfer?.files?.length) { e.preventDefault(); await inlinePhotos(e.dataTransfer.files); } });
     if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
     parent.appendChild(el);
   }
   const hit = (canvas._hits || []).find((x) => x.kind === 'compose');
   const off = isPost(st) || ui.playing || !hit || !!root.querySelector('.ap.ap-viewonly') || !!st.show?.messagesOnly;
-  el.hidden = off; if (off) return;
+  el.hidden = off; if (off) { inlineMenu(false); return; }
   const r = canvas.getBoundingClientRect(), pr = parent.getBoundingClientRect(), k = r.width / canvas.width;
   Object.assign(el.style, { left: r.left - pr.left + parent.scrollLeft + hit.x * k + 'px', top: r.top - pr.top + parent.scrollTop + hit.y * k + 'px', width: hit.w * k + 'px', height: hit.h * k + 'px' });
   inlineChip();
