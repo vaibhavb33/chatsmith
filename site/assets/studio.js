@@ -3381,7 +3381,18 @@ function persist() {
   LS.set('cs_docs', docs); LS.set('cs_docs_active', active);
 }
 /* type straight into the phone's message bar: Enter adds the message as the chosen sender */
-const INLINE = { text: '', who: 'me', el: null, reply: '' };
+const INLINE = { text: '', who: 'me', el: null, reply: '', pend: 0, raf: 0 };
+const inlineTyping = () => INLINE.pend > 0 || (!!INLINE.text.trim() && INLINE.who !== 'me');
+function inlinePreviewF() {
+  if (inlineTyping()) return { typing: true, t: performance.now() };
+  return INLINE.text ? { input: INLINE.text } : {};
+}
+/* keep the typing dots moving while they are on screen */
+function inlineAnim() {
+  if (INLINE.raf) return;
+  const tick = () => { if (!inlineTyping() || ui.playing) { INLINE.raf = 0; preview(); return; } preview(); INLINE.raf = requestAnimationFrame(tick); };
+  INLINE.raf = requestAnimationFrame(tick);
+}
 function inlineSenders() {
   const list = [{ id: 'me', name: st.meName || 'You', avatar: st.meAvatar, color: '#8E8E93' }];
   if (st.group) (st.people || []).forEach((p) => list.push({ id: p.id, name: p.name, avatar: p.avatar, color: p.color }));
@@ -3432,9 +3443,15 @@ function inlineMenu(open) {
 }
 function inlineSend() {
   const text = INLINE.text.trim(); if (!text) return;
-  inlinePush({ type: 'text', text });
   INLINE.text = ''; if (INLINE.el) INLINE.el.querySelector('input').value = '';
-  renderBody(); preview(); schedule();
+  if (INLINE.who === 'me') { inlinePush({ type: 'text', text }); renderBody(); preview(); schedule(); return; }
+  const who = INLINE.who, rep = INLINE.reply; INLINE.reply = ''; inlineReplyBar();
+  INLINE.pend++; inlineAnim();
+  setTimeout(() => {
+    const keepWho = INLINE.who, keepRep = INLINE.reply; INLINE.who = who; INLINE.reply = rep;
+    inlinePush({ type: 'text', text }); INLINE.who = keepWho; INLINE.reply = keepRep; inlineReplyBar();
+    INLINE.pend--; renderBody(); preview(); schedule();
+  }, Math.min(1400, 550 + text.length * 18));
 }
 function inlineChip() {
   const p = inlineWhoLabel(), el = INLINE.el; if (!el) return;
@@ -3453,7 +3470,7 @@ function placeInline() {
         .map(([k, l, ic, col]) => '<button type="button" role="menuitem" data-pi="' + k + '"><i style="background:' + col + '">' + (ic || '') + '</i><span>' + l + '</span></button>').join('')
       + '</div></div><input type="file" accept="image/*" multiple hidden data-pif="photo"><input type="file" accept="image/*" capture="environment" hidden data-pif="camera"><input type="file" accept="image/*" hidden data-pif="sticker">';
     const inp = el.querySelector('input');
-    inp.addEventListener('input', () => { INLINE.text = inp.value; preview(); });
+    inp.addEventListener('input', () => { INLINE.text = inp.value; preview(); if (inlineTyping()) inlineAnim(); });
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (e.ctrlKey || e.metaKey) { inlineCycle(); } inlineSend(); }
       else if (e.key === 'Escape') { if (!el.querySelector('.pi-menu').hidden) { inlineMenu(false); return; } if (INLINE.reply) { INLINE.reply = ''; inlineReplyBar(); return; } inp.value = ''; INLINE.text = ''; inp.blur(); preview(); }
@@ -3493,10 +3510,10 @@ function placeInline() {
   Object.assign(el.style, { left: r.left - pr.left + parent.scrollLeft + hit.x * k + 'px', top: r.top - pr.top + parent.scrollTop + hit.y * k + 'px', width: hit.w * k + 'px', height: hit.h * k + 'px' });
   inlineChip();
 }
-function inlineCycle() { const L = inlineSenders(), i = L.findIndex((x) => x.id === INLINE.who); INLINE.who = L[(i + 1) % L.length].id; inlineChip(); }
+function inlineCycle() { const L = inlineSenders(), i = L.findIndex((x) => x.id === INLINE.who); INLINE.who = L[(i + 1) % L.length].id; inlineChip(); preview(); if (inlineTyping()) inlineAnim(); }
 function preview(f = {}) {
   HIT = [];
-  const { w, h, social } = renderTo(canvas, st, DPR, { long: st.longShot && !isPost(st), ...(INLINE.text && f.t == null ? { input: INLINE.text } : {}), ...f });
+  const { w, h, social } = renderTo(canvas, st, DPR, { long: st.longShot && !isPost(st), ...(f.t == null ? inlinePreviewF() : {}), ...f });
   canvas._hits = HIT; HIT = null;
   canvas.classList.toggle('is-post', isPost(st) || !!st.show?.messagesOnly);
   canvas.classList.toggle('is-social', !!social);
