@@ -509,6 +509,9 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast('Browser storage is full — remove some images or projects.'); return false; } },
 };
 
+const caretOn = (f) => f.caret != null ? !!f.caret : Math.floor((f.t || 0) / 450) % 2 === 0;
+const caretC = (s, c) => ({ whatsapp: '#25D366', imessage: '#0A84FF', telegram: '#3E88F7' })[PB(s)] || c.send || c.accent;
+function callHit(ctx, n, x, y) { if (n === 'phone' || n === 'video' || n === 'videoF' || n === 'phoneF') hitAdd(ctx, 'call', /video/.test(n) ? 'video' : 'voice', x - 21, y - 22, 42, 44); }
 /* online / last seen wording per app */
 const isOnlineSub = (t) => /^(online|active now)$/i.test(String(t || '').trim());
 function statusPresets(s) {
@@ -1193,6 +1196,7 @@ function igHead(ctx, s, c, hp, sub, hy) {
   stroke(ctx, [[ex + 8, ny - 5.2], [ex + 13.2, ny], [ex + 8, ny + 5.2]], c.headerText, 1.7);
   if (sub) txt(ctx, fit(sf, sub, maxW), nx, hy + 10.6, sf, s.dark ? 'rgba(255,255,255,.72)' : '#6B6F75');
   const style = s.igBtn || 'glass';
+  callHit(ctx, 'phone', 300.7, hy); callHit(ctx, 'video', 356.2, hy);
   [['effects', 245.2], ['phone', 300.7], ['tag', 356.2]].forEach(([k, x]) => {
     const col = style === 'glass' ? (igCircle(ctx, s, x, hy), ink) : igBtnBg(ctx, s, style, k, x, hy);
     const up = getImg(s.igIcons?.[k]);
@@ -1209,10 +1213,10 @@ function igBar(ctx, s, c, y, SH, f) {
   if (text) {
     let shown = text; while (measure(tf, shown) > 262 - tx && shown.length > 1) shown = shown.slice(1);
     txt(ctx, shown, tx, cy, tf, c.headerText);
-    if (Math.floor((f.t || 0) / 450) % 2 === 0) { ctx.fillStyle = '#5153F7'; ctx.fillRect(tx + measure(tf, shown) + 1, cy - 10, 2, 20); }
+    if (caretOn(f)) { ctx.fillStyle = '#5153F7'; ctx.fillRect(tx + measure(tf, shown) + 1, cy - 10, 2, 20); }
     ctx.fillStyle = '#5153F7'; rr(ctx, 326, cy - 16, 50, 32, 16); ctx.fill(); IC.send(ctx, 351, cy, '#FFFFFF');
   } else {
-    txt(ctx, 'Message...', tx, cy, tf, c.placeholder);
+    txt(ctx, 'Message...', tx + (f.caret ? 3 : 0), cy, tf, c.placeholder); if (f.caret === true) { ctx.fillStyle = '#5153F7'; ctx.fillRect(tx - 1, cy - 10, 2, 20); }
     IGI.mic(ctx, 233.2, cy, ink); IGI.gallery(ctx, 270.8, cy, ink); IGI.bubble(ctx, 310.5, cy - 0.2, ink); IGI.plusO(ctx, 350.1, cy, ink);
   }
 }
@@ -1228,9 +1232,9 @@ function hdrSpec(ctx, s, T, c, H, hp, sub, hy, left, f) {
   let rx = W - 10; const R = H.right || [];
   if (H.avRight) { avatar(ctx, hp, W - 10 - H.avRight, rowY - H.avRight / 2, H.avRight); rx -= H.avRight + 8; }
   else if (G && R.length) {
-    if (stack) { for (let i = R.length - 1; i >= 0; i--) { glass(ctx, s, rx - 44, rowY - 22, 44, 44, 22); icon(ctx, s, c, R[i], rx - 22, rowY, ink); rx -= 52; } }
-    else { const gp = H.gap || 42, gw = R.length * gp + 6; glass(ctx, s, rx - gw, rowY - 22, gw, 44, 22); R.forEach((n, i) => icon(ctx, s, c, n, rx - gw + 3 + gp / 2 + i * gp, rowY, ink)); rx -= gw + 8; }
-  } else for (let i = R.length - 1; i >= 0; i--) { icon(ctx, s, c, R[i], rx - 14, rowY, ink); rx -= 40; }
+    if (stack) { for (let i = R.length - 1; i >= 0; i--) { glass(ctx, s, rx - 44, rowY - 22, 44, 44, 22); icon(ctx, s, c, R[i], rx - 22, rowY, ink); callHit(ctx, R[i], rx - 22, rowY); rx -= 52; } }
+    else { const gp = H.gap || 42, gw = R.length * gp + 6; glass(ctx, s, rx - gw, rowY - 22, gw, 44, 22); R.forEach((n, i) => { icon(ctx, s, c, n, rx - gw + 3 + gp / 2 + i * gp, rowY, ink); callHit(ctx, n, rx - gw + 3 + gp / 2 + i * gp, rowY); }); rx -= gw + 8; }
+  } else for (let i = R.length - 1; i >= 0; i--) { icon(ctx, s, c, R[i], rx - 14, rowY, ink); callHit(ctx, R[i], rx - 14, rowY); rx -= 40; }
   const nf = H.nameF || `600 16px ${FONT}`;
   if (stack) {
     const av = H.av || 40; avatar(ctx, hp, W / 2 - av / 2, SB + (G ? 2 : 3), av);
@@ -1306,8 +1310,8 @@ function drawInputSpec(ctx, s, T, c, y, SH, f, I) {
     let shown = text; while (measure(`16px ${FONT}`, shown) > avail && shown.length > 1) shown = shown.slice(1);
     txt(ctx, shown, tx, cy, `16px ${FONT}`, c.inText || c.headerText);
     const cw = measure(`16px ${FONT}`, shown);
-    if (Math.floor((f.t || 0) / 450) % 2 === 0) { ctx.fillStyle = c.accent; ctx.fillRect(tx + cw + 1, cy - 9, 2, 18); }
-  } else if (ph) txt(ctx, fit(`16px ${FONT}`, ph, avail), tx, cy, `16px ${FONT}`, c.placeholder);
+    if (caretOn(f)) { ctx.fillStyle = caretC(s, c); ctx.fillRect(tx + cw + 1, cy - 9, 2, 18); }
+  } else { if (ph) txt(ctx, fit(`16px ${FONT}`, ph, avail), tx + (f.caret != null ? 3 : 0), cy, `16px ${FONT}`, c.placeholder); if (f.caret === true) { ctx.fillStyle = caretC(s, c); ctx.fillRect(tx - 1, cy - 9, 2, 18); } }
   ctx.restore();
   if (bar) {
     const ty = y + 70; let bx = 22;
@@ -1373,7 +1377,7 @@ function drawHeader(ctx, s, T, c, f) {
   else switch (PB(s)) {
     case 'whatsapp':
       IC.back(ctx, 12, hy, c.icon); avatar(ctx, hp, 30, hy - 18, 36); left(76, W - 76 - 100);
-      IC.video(ctx, W - 92, hy, c.icon); IC.phone(ctx, W - 42, hy, c.icon); break;
+      IC.video(ctx, W - 92, hy, c.icon); IC.phone(ctx, W - 42, hy, c.icon); callHit(ctx, 'video', W - 82, hy); callHit(ctx, 'phone', W - 33, hy); break;
     case 'imessage': {
       IC.back(ctx, 14, SB + 28, c.accent, 1.1);
       avatar(ctx, hp, W / 2 - 26, SB + 4, 52);
@@ -1381,15 +1385,15 @@ function drawHeader(ctx, s, T, c, f) {
       const nw = measure(`12px ${FONT}`, nm);
       txt(ctx, nm, W / 2 - 4, SB + 72, `12px ${FONT}`, c.headerText, 'center');
       stroke(ctx, [[W / 2 + nw / 2 + 1, SB + 68], [W / 2 + nw / 2 + 4, SB + 72], [W / 2 + nw / 2 + 1, SB + 76]], c.sub, 1.5);
-      IC.video(ctx, W - 44, SB + 28, c.accent); break;
+      IC.video(ctx, W - 44, SB + 28, c.accent); callHit(ctx, 'video', W - 34, SB + 28); break;
     }
     case 'instagram':
       IC.back(ctx, 14, hy, c.icon); avatar(ctx, hp, 36, hy - 17, 34); if (isOnlineSub(s.subtitle) && !s.group) { ctx.fillStyle = '#1CD14F'; ctx.strokeStyle = c.header || (s.dark ? '#0B1014' : '#fff'); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(66, hy + 12, 5.5, 0, 7); ctx.fill(); ctx.stroke(); } left(80, W - 80 - 100, `700 15.5px ${FONT}`);
-      IC.phone(ctx, W - 92, hy, c.icon); IC.video(ctx, W - 48, hy, c.icon); break;
+      IC.phone(ctx, W - 92, hy, c.icon); IC.video(ctx, W - 48, hy, c.icon); callHit(ctx, 'phone', W - 83, hy); callHit(ctx, 'video', W - 38, hy); break;
     case 'messenger':
       IC.back(ctx, 14, hy, c.accent); avatar(ctx, hp, 34, hy - 18, 36);
       if (isOnlineSub(s.subtitle)) { ctx.fillStyle = '#31A24C'; ctx.strokeStyle = c.header; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(64, hy + 13, 6, 0, 7); ctx.fill(); ctx.stroke(); }
-      left(80, W - 80 - 100); IC.phone(ctx, W - 92, hy, c.accent); IC.video(ctx, W - 48, hy, c.accent); break;
+      left(80, W - 80 - 100); IC.phone(ctx, W - 92, hy, c.accent); IC.video(ctx, W - 48, hy, c.accent); callHit(ctx, 'phone', W - 83, hy); callHit(ctx, 'video', W - 38, hy); break;
     case 'telegram': {
       IC.back(ctx, 10, hy, c.accent); txt(ctx, 'Chats', 24, hy, `17px ${FONT}`, c.accent);
       txt(ctx, fit(nameF, s.title, 200), W / 2, sub ? hy - 8 : hy, nameF, c.headerText, 'center');
@@ -1399,7 +1403,7 @@ function drawHeader(ctx, s, T, c, f) {
     case 'discord':
       IC.back(ctx, 14, hy, c.icon); avatar(ctx, hp, 34, hy - 13, 26);
       txt(ctx, fit(`700 16px ${FONT}`, s.title, 200), 68, hy, `700 16px ${FONT}`, c.headerText);
-      IC.phone(ctx, W - 92, hy, c.icon); IC.video(ctx, W - 50, hy, c.icon); break;
+      IC.phone(ctx, W - 92, hy, c.icon); IC.video(ctx, W - 50, hy, c.icon); callHit(ctx, 'phone', W - 83, hy); callHit(ctx, 'video', W - 40, hy); break;
   }
   const un = parseInt(s.unread, 10);
   if (un > 0 && !Hs?.glass) {
@@ -1435,8 +1439,8 @@ function drawInput(ctx, s, T, c, y, SH, f) {
     let shown = text; while (measure(`16px ${FONT}`, shown) > avail && shown.length > 1) shown = shown.slice(1);
     txt(ctx, shown, tx, cy, `16px ${FONT}`, PB(s) === 'discord' ? c.inText : (c.inText || c.headerText));
     const cw = measure(`16px ${FONT}`, shown);
-    if (Math.floor((f.t || 0) / 450) % 2 === 0) { ctx.fillStyle = c.accent; ctx.fillRect(tx + cw + 1, cy - 9, 2, 18); }
-  } else if (ph) txt(ctx, ph, tx, cy, `16px ${FONT}`, c.placeholder);
+    if (caretOn(f)) { ctx.fillStyle = caretC(s, c); ctx.fillRect(tx + cw + 1, cy - 9, 2, 18); }
+  } else { if (ph) txt(ctx, ph, tx + (f.caret != null ? 3 : 0), cy, `16px ${FONT}`, c.placeholder); if (f.caret === true) { ctx.fillStyle = caretC(s, c); ctx.fillRect(tx - 1, cy - 9, 2, 18); } }
   ctx.restore();
   // right-side icons
   switch (PB(s)) {
@@ -3397,11 +3401,18 @@ function persist() {
   LS.set('cs_docs', docs); LS.set('cs_docs_active', active);
 }
 /* type straight into the phone's message bar: Enter adds the message as the chosen sender */
-const INLINE = { text: '', who: 'me', el: null, reply: '', pend: 0, raf: 0 };
+const INLINE = { text: '', who: 'me', el: null, reply: '', pend: 0, raf: 0, focus: 0, blink: 0 };
 const inlineTyping = () => INLINE.pend > 0 || (!!INLINE.text.trim() && INLINE.who !== 'me');
 function inlinePreviewF() {
   if (inlineTyping()) return { typing: true, t: performance.now() };
-  return INLINE.text ? { input: INLINE.text } : {};
+  const o = INLINE.text ? { input: INLINE.text } : {};
+  if (INLINE.focus) o.caret = Math.floor((performance.now() - INLINE.focus) / 530) % 2 === 0; else if (INLINE.text) o.caret = false;
+  return o;
+}
+function inlineBlink(on) {
+  clearInterval(INLINE.blink); INLINE.focus = on ? performance.now() : 0;
+  if (on) INLINE.blink = setInterval(() => { if (!INLINE.focus || CALL.on) return; if (!inlineTyping()) preview(); }, 530);
+  preview();
 }
 /* keep the typing dots moving while they are on screen */
 function inlineAnim() {
@@ -3498,7 +3509,8 @@ function placeInline() {
         .map(([k, l, ic, col]) => '<button type="button" role="menuitem" data-pi="' + k + '"><i style="background:' + col + '">' + (ic || '') + '</i><span>' + l + '</span></button>').join('')
       + '</div></div><input type="file" accept="image/*" multiple hidden data-pif="photo"><input type="file" accept="image/*" capture="environment" hidden data-pif="camera"><input type="file" accept="image/*" hidden data-pif="sticker">';
     const inp = el.querySelector('input');
-    inp.addEventListener('input', () => { INLINE.text = inp.value; preview(); if (inlineTyping()) inlineAnim(); });
+    inp.addEventListener('focus', () => inlineBlink(true)); inp.addEventListener('blur', () => inlineBlink(false));
+    inp.addEventListener('input', () => { if (INLINE.focus) INLINE.focus = performance.now(); INLINE.text = inp.value; preview(); if (inlineTyping()) inlineAnim(); });
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (e.ctrlKey || e.metaKey) { inlineCycle(); } inlineSend(); }
       else if (e.key === 'Escape') { if (!el.querySelector('.pi-menu').hidden) { inlineMenu(false); return; } if (INLINE.reply) { INLINE.reply = ''; inlineReplyBar(); return; } inp.value = ''; INLINE.text = ''; inp.blur(); preview(); }
@@ -3531,7 +3543,7 @@ function placeInline() {
     parent.appendChild(el);
   }
   const hit = (canvas._hits || []).find((x) => x.kind === 'compose');
-  const off = isPost(st) || ui.playing || !hit || !!root.querySelector('.ap.ap-viewonly') || !!st.show?.messagesOnly;
+  const off = CALL.on || isPost(st) || ui.playing || !hit || !!root.querySelector('.ap.ap-viewonly') || !!st.show?.messagesOnly;
   el.hidden = off; if (off) { inlineMenu(false); return; }
   inlineReplyBar();
   const r = canvas.getBoundingClientRect(), pr = parent.getBoundingClientRect(), k = r.width / canvas.width;
@@ -3539,10 +3551,67 @@ function placeInline() {
   inlineChip();
 }
 function inlineCycle() { const L = inlineSenders(), i = L.findIndex((x) => x.id === INLINE.who); INLINE.who = L[(i + 1) % L.length].id; inlineChip(); preview(); if (inlineTyping()) inlineAnim(); }
+/* tap a call icon in the chat header: a call screen plays in the phone, ending it logs the call in the chat */
+const CALL = { on: false, kind: 'voice', t0: 0, mute: false, spk: false, cam: true, tick: 0 };
+const fmtDur = (sec) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+function callState() { const el = (performance.now() - CALL.t0) / 1000; return el < 1.4 ? ['Calling…', -1] : el < 3.6 ? ['Ringing…', -1] : ['', Math.floor(el - 3.6)]; }
+function startCall(kind) {
+  if (CALL.on || ui.playing || isPost(st)) return;
+  Object.assign(CALL, { on: true, kind, t0: performance.now(), mute: false, spk: kind === 'video', cam: true });
+  inlineMenu(false); document.activeElement?.blur?.();
+  CALL.tick = setInterval(() => { if (!CALL.on) { clearInterval(CALL.tick); return; } preview(); }, 250);
+  preview();
+}
+function endCall() {
+  if (!CALL.on) return; const [, sec] = callState(); CALL.on = false; clearInterval(CALL.tick);
+  const keep = [INLINE.who, INLINE.reply]; INLINE.who = 'me'; INLINE.reply = '';
+  if (sec >= 0) inlinePush({ type: 'call', call: CALL.kind, text: '', dur: sec < 60 ? Math.max(1, sec) + ' sec' : Math.round(sec / 60) + ' min' });
+  else inlinePush({ type: 'call', call: 'no-answer', text: '' });
+  [INLINE.who, INLINE.reply] = keep; inlineReplyBar();
+  renderBody(); preview(); schedule(); toast(sec >= 0 ? 'Call added to the chat' : 'Missed call added to the chat');
+}
+function drawLiveCall(ctx, s, h) {
+  const vid = CALL.kind === 'video', [label, sec] = callState(), img = getImg(s.avatar), me = getImg(s.meAvatar);
+  const nm = s.group ? s.title : s.title, live = sec >= 0;
+  hitAdd(ctx, 'callbg', '', 0, 0, W, h);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, h); ctx.clip();
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2B2F3A'); g.addColorStop(1, '#0E1015'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h);
+  if (img) { const k = Math.max(W / img.width, h / img.height); ctx.save(); if (!(vid && live)) ctx.filter = 'blur(28px)'; ctx.globalAlpha = vid && live ? 1 : 0.55; ctx.drawImage(img, (W - img.width * k) / 2, (h - img.height * k) / 2, img.width * k, img.height * k); ctx.restore(); ctx.fillStyle = vid && live ? 'rgba(0,0,0,.18)' : 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, h); }
+  statusBar(ctx, s, '#fff');
+  const sub = live ? fmtDur(sec) : label;
+  if (vid && live) {
+    txt(ctx, fit(`600 20px ${FONT}`, nm, W - 150), 24, SB + 34, `600 20px ${FONT}`, '#fff'); txt(ctx, sub, 24, SB + 58, `15px ${FONT}`, 'rgba(255,255,255,.85)');
+  } else {
+    const r = 56, cy = SB + 150;
+    if (!live) { const p = ((performance.now() - CALL.t0) % 1600) / 1600; ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 * (1 - p)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(W / 2, cy, r + 6 + p * 26, 0, 7); ctx.stroke(); }
+    avatar(ctx, { name: nm, avatar: s.avatar, color: s.people?.[0]?.color || '#8E8E93' }, W / 2 - r, cy - r, r * 2);
+    txt(ctx, fit(`600 28px ${FONT}`, nm, W - 48), W / 2, cy + r + 34, `600 28px ${FONT}`, '#fff', 'center');
+    txt(ctx, (vid && !live ? 'Video · ' : '') + sub, W / 2, cy + r + 64, `16px ${FONT}`, 'rgba(255,255,255,.78)', 'center');
+  }
+  if (vid && CALL.cam) { const bw = 104, bh = 150, bx = W - bw - 16, by = SB + 14; ctx.save(); rr(ctx, bx, by, bw, bh, 14); ctx.clip(); ctx.fillStyle = '#3A3F4B'; ctx.fillRect(bx, by, bw, bh);
+    if (me) { const k = Math.max(bw / me.width, bh / me.height); ctx.drawImage(me, bx + (bw - me.width * k) / 2, by + (bh - me.height * k) / 2, me.width * k, me.height * k); } else IX.user(ctx, bx + bw / 2, by + bh / 2, 'rgba(255,255,255,.7)');
+    ctx.restore(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; rr(ctx, bx, by, bw, bh, 14); ctx.stroke(); }
+  // controls
+  const keys = [['spk', CALL.spk], ['cam', vid ? CALL.cam : false], ['mute', CALL.mute], ['end', false]], gap = 82, y = h - 104, x0 = W / 2 - gap * 1.5;
+  ctx.fillStyle = 'rgba(20,22,28,.55)'; rr(ctx, 14, y - 50, W - 28, 100, 34); ctx.fill();
+  keys.forEach(([k, on], i) => {
+    const x = x0 + i * gap, fg = on ? '#111' : '#fff';
+    ctx.fillStyle = k === 'end' ? '#EB4E3D' : on ? '#FFFFFF' : 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.arc(x, y, 29, 0, 7); ctx.fill();
+    if (k === 'end') phoneIc(ctx, x, y, '#fff', 28, Math.PI * 0.75);
+    else if (k === 'cam') { IC.video(ctx, x - 12, y, fg); if (!vid) stroke(ctx, [[x - 13, y - 11], [x + 13, y + 11]], fg, 2); }
+    else if (k === 'mute') { IC.mic(ctx, x, y, fg); if (on) stroke(ctx, [[x - 11, y - 11], [x + 11, y + 11]], fg, 2.2); }
+    else { ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(x - 11, y - 4); ctx.lineTo(x - 6, y - 4); ctx.lineTo(x + 1, y - 10); ctx.lineTo(x + 1, y + 10); ctx.lineTo(x - 6, y + 4); ctx.lineTo(x - 11, y + 4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = fg; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x + 3, y, 6, -0.8, 0.8); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 3, y, 11, -0.8, 0.8); ctx.stroke(); }
+    hitAdd(ctx, 'callbtn', k, x - 32, y - 32, 64, 64);
+  });
+  homeInd(ctx, s, '#fff', h);
+  ctx.restore();
+}
 function preview(f = {}) {
   HIT = [];
   const { w, h, social } = renderTo(canvas, st, DPR, { long: st.longShot && !isPost(st), ...(f.t == null ? inlinePreviewF() : {}), ...f });
   canvas._hits = HIT; HIT = null;
+  if (CALL.on) { if (ui.playing || isPost(st)) CALL.on = false; else { const g = canvas.getContext('2d'), kk = canvas.width / w; g.save(); g.setTransform(kk, 0, 0, kk, 0, 0); HIT = []; drawLiveCall(g, st, h); canvas._hits = HIT; HIT = null; g.restore(); } }
   canvas.classList.toggle('is-post', isPost(st) || !!st.show?.messagesOnly);
   canvas.classList.toggle('is-social', !!social);
   if (APP) {
@@ -5198,10 +5267,19 @@ function qeAction(act, b) {
 /* swipe, drag or mouse-wheel on the phone preview scrolls a long chat */
 function bindChatScroll(cv) {
   if (!cv || cv._scrollBound) return; cv._scrollBound = 1;
+  cv.addEventListener('click', (e) => {
+    const r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+    const h = (cv._hits || []).slice().reverse().find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+    if (CALL.on) { e.stopImmediatePropagation(); if (h?.kind !== 'callbtn') return;
+      if (h.id === 'end') endCall(); else if (h.id === 'mute') CALL.mute = !CALL.mute; else if (h.id === 'spk') CALL.spk = !CALL.spk;
+      else if (h.id === 'cam') { if (CALL.kind === 'video') CALL.cam = !CALL.cam; else { CALL.kind = 'video'; CALL.cam = true; } } preview(); return; }
+    if (h?.kind === 'call' && !root.querySelector('.ap.ap-viewonly')) { e.stopImmediatePropagation(); startCall(h.id); }
+  }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && CALL.on) endCall(); });
   let x0 = null, y0 = null, s0 = 0, mode = '', hitId = '', lp = 0;
   const lpCancel = () => { clearTimeout(lp); lp = 0; };
   const can = () => !isPost(st) && !ui.playing && CHAT_MAX > 0;
-  const chatOk = () => !isPost(st) && !ui.playing && !root.querySelector('.ap.ap-viewonly');
+  const chatOk = () => !CALL.on && !isPost(st) && !ui.playing && !root.querySelector('.ap.ap-viewonly');
   const setScroll = (v) => { const n = clamp(Math.round(v), 0, CHAT_MAX); if (n === (+st.chatScroll || 0)) return; st.chatScroll = n; preview(); schedule(); };
   const unit = () => 390 / cv.getBoundingClientRect().width;
   const msgAt = (cx, cy) => { const r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (cx - r.left) * k, y = (cy - r.top) * k; return (cv._hits || []).slice().reverse().find((h) => h.kind === 'msg' && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)?.id || ''; };
