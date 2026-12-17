@@ -314,7 +314,7 @@ function loadImg(src) {
   });
 }
 function allSrcs(s) {
-  const out = [s.avatar, s.meAvatar, s.wallpaper, s.post?.avatar, ...(s.post?.images || []), ...(s.people || []).map((p) => p.avatar), ...(s.messages || []).map((m) => m.img), ...deepSrcs(s.x?.[s.platform])];
+  const out = [s.avatar, s.meAvatar, s.wallpaper, s.post?.avatar, ...(s.post?.images || []), ...(s.people || []).map((p) => p.avatar), ...(s.messages || []).map((m) => m.img), ...deepSrcs(s.x?.[s.platform]), ...Object.values(s.igIcons || {})];
   return out.filter(Boolean);
 }
 const preload = (s) => Promise.all(allSrcs(s).map(loadImg));
@@ -1127,9 +1127,37 @@ const IGI = {
     stroke(ctx, [[x - 5.6, y], [x + 5.6, y]], c, 2.1); stroke(ctx, [[x, y - 5.6], [x, y + 5.6]], c, 2.1); ctx.restore();
   },
 };
+/* optional button looks for the three right-hand header buttons */
+const IGB = {
+  effects: { g: ['#3B6CF6', '#8A2BE2'], soft: '#E4D9FB', ink: '#5B2BE0' },
+  phone: { g: ['#3DC45E', '#0A8A3A'], soft: '#DDEFD9', ink: '#178A22' },
+  tag: { g: ['#FFB300', '#FF5A1F'], soft: '#FBE6CF', ink: '#E08A00', ringG: ['#FFA000', '#FF2D6F'] },
+};
+function igBtnBg(ctx, s, style, k, x, y) {
+  const b = IGB[k], r = 21.9;
+  if (style === 'solid') {
+    const g = ctx.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, b.g[0]); g.addColorStop(1, b.g[1]);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); return '#FFFFFF';
+  }
+  if (style === 'soft') {
+    ctx.save(); ctx.globalAlpha = s.dark ? 0.24 : 1; ctx.fillStyle = s.dark ? b.ink : b.soft; rr(ctx, x - r, y - r, r * 2, r * 2, 13); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = s.dark ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.07)'; ctx.lineWidth = 1; rr(ctx, x - r + 0.5, y - r + 0.5, r * 2 - 1, r * 2 - 1, 12.5); ctx.stroke();
+    return s.dark ? '#FFFFFF' : b.ink;
+  }
+  // ring
+  ctx.fillStyle = s.dark ? '#0B1014' : '#FFFFFF'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  const rg = b.ringG || b.g, g = ctx.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, rg[0]); g.addColorStop(1, rg[1]);
+  ctx.strokeStyle = g; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, r - 1.3, 0, 7); ctx.stroke();
+  return k === 'phone' ? '#178A22' : (s.dark ? '#FFFFFF' : '#2A2A2A');
+}
+function igUpIcon(ctx, im, x, y) {
+  const box = 26, sc = Math.min(box / im.naturalWidth, box / im.naturalHeight), w = im.naturalWidth * sc, h = im.naturalHeight * sc;
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, 21.4, 0, 7); ctx.clip(); ctx.drawImage(im, x - w / 2, y - h / 2, w, h); ctx.restore();
+}
 function igHead(ctx, s, c, hp, sub, hy) {
   const ink = s.dark ? '#FFFFFF' : '#000000';
-  igCircle(ctx, s, 37.8, hy); ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; stroke(ctx, [[42.7, hy - 10.3], [32.1, hy], [42.7, hy + 10.3]], ink, 2.8); ctx.restore();
+  igCircle(ctx, s, 37.8, hy);
+  { const up = getImg(s.igIcons?.back); if (up) igUpIcon(ctx, up, 37.8, hy); else { ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; stroke(ctx, [[42.7, hy - 10.3], [32.1, hy], [42.7, hy + 10.3]], ink, 2.8); ctx.restore(); } }
   hitAdd(ctx, 'unread', '', 16, hy - 22, 44, 44);
   avatar(ctx, hp, 71.4, hy - 16.1, 32.2);
   const nf = `700 15.4px ${FONT}`, sf = `13.2px ${FONT}`, nx = 114.4, maxW = 222 - nx;
@@ -1139,7 +1167,12 @@ function igHead(ctx, s, c, hp, sub, hy) {
   if (s.verified) { IC.badge(ctx, ex + 9, ny, 6.5, '#0095F6'); ex += 17; }
   stroke(ctx, [[ex + 8, ny - 5.2], [ex + 13.2, ny], [ex + 8, ny + 5.2]], c.headerText, 1.7);
   if (sub) txt(ctx, fit(sf, sub, maxW), nx, hy + 10.6, sf, s.dark ? 'rgba(255,255,255,.72)' : '#6B6F75');
-  [['effects', 245.2], ['phone', 300.7], ['tag', 356.2]].forEach(([k, x]) => { igCircle(ctx, s, x, hy); IGI[k](ctx, x, hy, ink); });
+  const style = s.igBtn || 'glass';
+  [['effects', 245.2], ['phone', 300.7], ['tag', 356.2]].forEach(([k, x]) => {
+    const col = style === 'glass' ? (igCircle(ctx, s, x, hy), ink) : igBtnBg(ctx, s, style, k, x, hy);
+    const up = getImg(s.igIcons?.[k]);
+    if (up) igUpIcon(ctx, up, x, hy); else IGI[k](ctx, x, hy, col);
+  });
 }
 function igBar(ctx, s, c, y, SH, f) {
   const cy = SH - 62, text = f.input || '', ink = s.dark ? '#FFFFFF' : '#000000';
@@ -3376,6 +3409,17 @@ const fC = (k, label, v, rebuild = false) => `<label class="f f-check"><input ty
 const fS = (k, label, v, opts, rebuild = false) => `<label class="f"><span>${label}</span><select data-k="${k}" ${rebuild ? 'data-rebuild' : ''}>${opts.map(([o, l]) => `<option value="${o}" ${String(v) === String(o) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
 const fF = (attr, label, src, clearKey) => fImg(clearKey, label, src, { attr, round: /avatar/i.test(attr), clear: clearKey ? clearKey : false });
 const getP = (o, k) => k.split('.').reduce((a, b) => a?.[b], o);
+function igBtnPanel() {
+  if (!st.igIcons) st.igIcons = {};
+  const I = st.igIcons;
+  return `<div class="ig-btns"><h3>Header buttons</h3>
+    ${fS('igBtn', 'Button style', st.igBtn || 'glass', [['glass', 'Glass'], ['solid', 'Colour circles'], ['soft', 'Soft squares'], ['ring', 'Colour rings']], true)}
+    <p class="hint">Or upload your own icon for any button. PNG with a transparent background works best.</p>
+    ${fF('data-file="igIcons.back"', 'Back button icon', I.back, 'igIcons.back')}
+    ${fF('data-file="igIcons.effects"', 'Effects button icon', I.effects, 'igIcons.effects')}
+    ${fF('data-file="igIcons.phone"', 'Call button icon', I.phone, 'igIcons.phone')}
+    ${fF('data-file="igIcons.tag"', 'Tag button icon', I.tag, 'igIcons.tag')}</div>`;
+}
 function setP(o, k, v) { const ks = k.split('.'); const last = ks.pop(); ks.reduce((a, b) => a[b], o)[last] = v; }
 
 function tabsFor() { return isPost(st) ? ['Post', 'Library'] : ['Chat', 'Style', 'Video', 'Library', 'Script']; }
@@ -3437,7 +3481,7 @@ function panelChat() {
     <h3>${st.group ? 'Group' : 'Contact'}</h3>
     <div class="row2">${fT('title', st.group ? 'Group name' : 'Name', st.title)}${fT('subtitle', 'Status line', st.subtitle, st.group ? 'Auto: member names' : 'online / Active now / last seen…')}</div>
     ${fF('data-file="avatar"', 'Profile photo', st.avatar, 'avatar')}
-    <div class="row2">${fC('group', 'Group chat', st.group, true)}${fT('meName', 'Your name', st.meName, 'You')}</div>${st.platform === 'instagram' && !st.group ? `<div class="chk-row">${fC('profileCard', 'Profile card at the top', st.profileCard !== false)}</div>` : ''}
+    <div class="row2">${fC('group', 'Group chat', st.group, true)}${fT('meName', 'Your name', st.meName, 'You')}</div>${st.platform === 'instagram' && !st.group ? `<div class="chk-row">${fC('profileCard', 'Profile card at the top', st.profileCard !== false)}</div>` : ''}${st.platform === 'instagram' && st.os !== 'android' ? igBtnPanel() : ''}
   </div>${people}
   <div class="sec"><h3>Messages <small>(${st.messages.length})</small></h3>
     <div class="msgs">${st.messages.map(msgRow).join('')}</div>
