@@ -1058,3 +1058,13 @@ html.ap-darkui .qe-reply{background:#2E2546;border-color:#4C3B7A;color:#C4B5FD!i
 .qe-reply>svg:last-child{transform:rotate(-90deg)}
 .home-lead{text-align:left;margin:0 0 14px;max-width:none}
 .ig-btns{margin-top:14px;display:grid;gap:10px}.ig-btns h3{margin:0}.ig-btns .hint{margin:0}
+/* type in the phone: invisible box over the drawn message bar */
+.pi-box{position:absolute;z-index:4}
+.pi-box[hidden]{display:none}
+.pi-box input{position:absolute;inset:0;width:100%;height:100%;border:0;margin:0;padding:0 64px 0 56px;background:transparent;color:transparent;caret-color:transparent;font-size:16px;cursor:text;outline:none;border-radius:22px}
+.pi-box input::placeholder{color:transparent}
+.pi-box:hover input,.pi-box.on input{box-shadow:inset 0 0 0 2px rgba(124,58,237,.55)}
+.pi-send{position:absolute;right:0;top:0;bottom:0;width:64px;border:0;background:transparent;cursor:pointer}
+.pi-who{position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;padding:4px 11px;border-radius:999px;border:1px solid rgba(124,58,237,.35);background:#fff;color:#2b2140;font:500 12.5px/1.2 system-ui,sans-serif;box-shadow:0 4px 14px rgba(40,20,90,.16);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .15s}
+.pi-who span{color:#6b6480}.pi-who b{color:#6d28d9}.pi-who.them b{color:#0f766e}.pi-who i{font-style:normal;color:#6d28d9}
+.pi-box:hover .pi-who,.pi-box.on .pi-who{opacity:1;pointer-events:auto}

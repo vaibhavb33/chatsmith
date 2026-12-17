@@ -3371,9 +3371,64 @@ function persist() {
   commitHistory(); updateUndo();
   LS.set('cs_docs', docs); LS.set('cs_docs_active', active);
 }
+/* type straight into the phone's message bar: Enter adds the message as the chosen sender */
+const INLINE = { text: '', who: 'me', el: null };
+function inlineSenders() {
+  const list = [{ id: 'me', name: st.meName || 'You', avatar: st.meAvatar, color: '#8E8E93' }];
+  if (st.group) (st.people || []).forEach((p) => list.push({ id: p.id, name: p.name, avatar: p.avatar, color: p.color }));
+  else list.push({ id: 'them', name: st.title || 'Contact', avatar: st.avatar, color: st.people?.[0]?.color });
+  return list;
+}
+function inlineWhoLabel() {
+  const L = inlineSenders(); let p = L.find((x) => x.id === INLINE.who); if (!p) { INLINE.who = 'me'; p = L[0]; }
+  return p;
+}
+function inlineSend() {
+  const text = INLINE.text.trim(); if (!text) return;
+  const me = INLINE.who === 'me', from = me ? 'me' : 'them', pid = st.group && !me ? INLINE.who : st.people?.[0]?.id;
+  const lastT = [...st.messages].reverse().find((m) => m.type !== 'date')?.time || st.clock || '9:41';
+  st.chatScroll = 0; st.messages.push(mkMsg({ from, pid, type: 'text', text, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read' }));
+  INLINE.text = ''; if (INLINE.el) INLINE.el.querySelector('input').value = '';
+  renderBody(); preview(); schedule();
+}
+function inlineChip() {
+  const p = inlineWhoLabel(), el = INLINE.el; if (!el) return;
+  const b = el.querySelector('.pi-who'); b.querySelector('b').textContent = p.id === 'me' ? 'You' : p.name;
+  b.classList.toggle('them', p.id !== 'me');
+}
+function placeInline() {
+  const parent = canvas.parentElement; if (!parent) return;
+  let el = INLINE.el;
+  if (!el) {
+    el = INLINE.el = document.createElement('div'); el.className = 'pi-box'; el.hidden = true;
+    el.innerHTML = '<button type="button" class="pi-who" title="Switch who is sending"><span>Sending as</span><b>You</b><i aria-hidden="true">⇄</i></button><input type="text" enterkeyhint="send" autocomplete="off" aria-label="Type a message in the phone" placeholder="Type here, press Enter"><button type="button" class="pi-send" aria-label="Add message"></button>';
+    const inp = el.querySelector('input');
+    inp.addEventListener('input', () => { INLINE.text = inp.value; preview(); });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (e.ctrlKey || e.metaKey) { inlineCycle(); } inlineSend(); }
+      else if (e.key === 'Escape') { inp.value = ''; INLINE.text = ''; inp.blur(); preview(); }
+      else if (e.key === 'Tab' && e.shiftKey === false && INLINE.text === '') { /* let Tab leave the box */ }
+    });
+    inp.addEventListener('focus', () => el.classList.add('on'));
+    inp.addEventListener('blur', () => setTimeout(() => { if (!el.contains(document.activeElement)) el.classList.remove('on'); }, 150));
+    el.querySelector('.pi-who').addEventListener('mousedown', (e) => e.preventDefault());
+    el.querySelector('.pi-who').addEventListener('click', () => { inlineCycle(); inp.focus(); });
+    el.querySelector('.pi-send').addEventListener('mousedown', (e) => e.preventDefault());
+    el.querySelector('.pi-send').addEventListener('click', () => { if (INLINE.text.trim()) inlineSend(); inp.focus(); });
+    if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+    parent.appendChild(el);
+  }
+  const hit = (canvas._hits || []).find((x) => x.kind === 'compose');
+  const off = isPost(st) || ui.playing || !hit || !!root.querySelector('.ap.ap-viewonly') || !!st.show?.messagesOnly;
+  el.hidden = off; if (off) return;
+  const r = canvas.getBoundingClientRect(), pr = parent.getBoundingClientRect(), k = r.width / canvas.width;
+  Object.assign(el.style, { left: r.left - pr.left + parent.scrollLeft + hit.x * k + 'px', top: r.top - pr.top + parent.scrollTop + hit.y * k + 'px', width: hit.w * k + 'px', height: hit.h * k + 'px' });
+  inlineChip();
+}
+function inlineCycle() { const L = inlineSenders(), i = L.findIndex((x) => x.id === INLINE.who); INLINE.who = L[(i + 1) % L.length].id; inlineChip(); }
 function preview(f = {}) {
   HIT = [];
-  const { w, h, social } = renderTo(canvas, st, DPR, { long: st.longShot && !isPost(st), ...f });
+  const { w, h, social } = renderTo(canvas, st, DPR, { long: st.longShot && !isPost(st), ...(INLINE.text && f.t == null ? { input: INLINE.text } : {}), ...f });
   canvas._hits = HIT; HIT = null;
   canvas.classList.toggle('is-post', isPost(st) || !!st.show?.messagesOnly);
   canvas.classList.toggle('is-social', !!social);
@@ -3386,6 +3441,7 @@ function preview(f = {}) {
     canvas.style.width = `${Math.round(w * k)}px`; canvas.style.maxWidth = '';
     if (window.mPeek) window.mPeek();
   } else { canvas.style.width = `${w}px`; canvas.style.maxWidth = '100%'; }
+  placeInline();
 }
 /* undo / redo history (app) */
 let hist = [], hidx = -1, restoring = false;
