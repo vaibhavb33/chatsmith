@@ -1,7 +1,7 @@
 /* DummyDetail service worker: works offline after the first visit. */
-const VERSION = 'mxrqby10';
+const VERSION = 'mxrqjqwa';
 const CACHE = `dummydetail-${VERSION}`;
-const CORE = ['/', '/app/', '/generators/', '/texting-story-maker/', '/chat-video-maker/', '/404.html', '/site.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/assets/site.css?v=mxrqby10', '/assets/studio.js?v=mxrqby10', '/assets/pwa.js?v=mxrqby10'];
+const CORE = ['/', '/app/', '/generators/', '/texting-story-maker/', '/chat-video-maker/', '/404.html', '/site.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/assets/site.css?v=mxrqjqwa', '/assets/studio.js?v=mxrqjqwa', '/assets/pwa.js?v=mxrqjqwa'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => {})))) /* one missing file must not block offline mode */.then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => (k.startsWith('dummydetail-') || k.startsWith('chatsmith-')) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

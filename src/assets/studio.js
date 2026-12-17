@@ -3389,6 +3389,7 @@ function inlinePreviewF() {
 }
 /* keep the typing dots moving while they are on screen */
 function inlineAnim() {
+  if (inlineTyping() && inlineMarkRead()) { renderBody(); schedule(); }
   if (INLINE.raf) return;
   const tick = () => { if (!inlineTyping() || ui.playing) { INLINE.raf = 0; preview(); return; } preview(); INLINE.raf = requestAnimationFrame(tick); };
   INLINE.raf = requestAnimationFrame(tick);
@@ -3418,11 +3419,16 @@ function inlineReplyBar() {
   const what = m.type === 'image' ? (m.text ? '📷 ' + m.text : '📷 Photo') : m.type === 'voice' ? '🎤 Voice note' : m.type === 'call' ? '📞 Call' : m.type === 'sticker' ? 'Sticker' : (m.text || '');
   box.querySelector('b').textContent = 'Replying to ' + who; box.querySelector('span').textContent = what; box.hidden = false; el.classList.add('rep');
 }
+/* the other side has seen everything you sent */
+function inlineMarkRead() { let n = 0; st.messages.forEach((m) => { if (m.from === 'me' && m.status !== 'read') { m.status = 'read'; n++; } }); return n; }
 function inlinePush(fields) {
   const me = INLINE.who === 'me', from = me ? 'me' : 'them', pid = st.group && !me ? INLINE.who : st.people?.[0]?.id;
   const lastT = [...st.messages].reverse().find((m) => m.type !== 'date')?.time || st.clock || '9:41';
   const rep = INLINE.reply && st.messages.some((x) => x.id === INLINE.reply) ? INLINE.reply : '';
-  st.chatScroll = 0; st.messages.push(mkMsg({ from, pid, time: st.autoStep ? addMin(lastT, 1) : lastT, status: 'read', replyTo: rep, ...fields }));
+  const msg = mkMsg({ from, pid, time: st.autoStep ? addMin(lastT, 1) : lastT, status: me ? 'sent' : 'read', replyTo: rep, ...fields });
+  if (!me) inlineMarkRead();
+  st.chatScroll = 0; st.messages.push(msg);
+  if (me) setTimeout(() => { if (msg.status === 'sent' && st.messages.includes(msg)) { msg.status = 'delivered'; preview(); schedule(); } }, 900);
   INLINE.reply = ''; inlineReplyBar();
 }
 function inlineDone(msg) { renderBody(); preview(); schedule(); if (msg) toast(msg); }
