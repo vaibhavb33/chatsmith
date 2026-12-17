@@ -5152,22 +5152,25 @@ function qeAction(act, b) {
 /* swipe, drag or mouse-wheel on the phone preview scrolls a long chat */
 function bindChatScroll(cv) {
   if (!cv || cv._scrollBound) return; cv._scrollBound = 1;
-  let x0 = null, y0 = null, s0 = 0, mode = '', hitId = '';
+  let x0 = null, y0 = null, s0 = 0, mode = '', hitId = '', lp = 0;
+  const lpCancel = () => { clearTimeout(lp); lp = 0; };
   const can = () => !isPost(st) && !ui.playing && CHAT_MAX > 0;
   const chatOk = () => !isPost(st) && !ui.playing && !root.querySelector('.ap.ap-viewonly');
   const setScroll = (v) => { const n = clamp(Math.round(v), 0, CHAT_MAX); if (n === (+st.chatScroll || 0)) return; st.chatScroll = n; preview(); schedule(); };
   const unit = () => 390 / cv.getBoundingClientRect().width;
   const msgAt = (cx, cy) => { const r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (cx - r.left) * k, y = (cy - r.top) * k; return (cv._hits || []).slice().reverse().find((h) => h.kind === 'msg' && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)?.id || ''; };
   const settle = () => { const step = () => { SWIPE.dx *= 0.62; if (SWIPE.dx < 1) { SWIPE.id = ''; SWIPE.dx = 0; preview(); return; } preview(); requestAnimationFrame(step); }; requestAnimationFrame(step); };
-  const start = (cx, cy) => { x0 = cx; y0 = cy; s0 = +st.chatScroll || 0; mode = ''; hitId = chatOk() ? msgAt(cx, cy) : ''; };
+  const start = (cx, cy) => { x0 = cx; y0 = cy; s0 = +st.chatScroll || 0; mode = ''; hitId = chatOk() ? msgAt(cx, cy) : ''; lpCancel();
+    if (hitId) lp = setTimeout(() => { lp = 0; if (mode || y0 == null) return; mode = 'hold'; cv._noTap = Date.now(); if (navigator.vibrate) navigator.vibrate(12); msgMenu(hitId, x0, y0); }, 430); };
   const move = (cx, cy, e) => {
     if (y0 == null) return;
     const dx = cx - x0, dy = cy - y0;
-    if (!mode) { if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return; mode = hitId && dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2 ? 'swipe' : (can() ? 'scroll' : 'none'); }
+    if (mode === 'hold') { e?.preventDefault?.(); return; }
+    if (!mode) { if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return; lpCancel(); mode = hitId && dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2 ? 'swipe' : (can() ? 'scroll' : 'none'); }
     if (mode === 'swipe') { e?.preventDefault?.(); const was = SWIPE.dx >= 52; SWIPE.id = hitId; SWIPE.dx = Math.max(0, dx * unit() * 0.8); if (!was && SWIPE.dx >= 52 && navigator.vibrate) navigator.vibrate(8); preview(); }
     else if (mode === 'scroll') { e?.preventDefault?.(); setScroll(s0 + dy * unit()); }
   };
-  const end = () => { if (y0 == null) return; if (mode) cv._noTap = Date.now(); if (mode === 'swipe') { const id = SWIPE.id, go = SWIPE.dx >= 52; settle(); if (go) inlineReply(id); } x0 = y0 = null; mode = ''; };
+  const end = () => { lpCancel(); if (y0 == null) return; if (mode) cv._noTap = Date.now(); if (mode === 'swipe') { const id = SWIPE.id, go = SWIPE.dx >= 52; settle(); if (go) inlineReply(id); } x0 = y0 = null; mode = ''; };
   cv.addEventListener('wheel', (e) => { if (!can()) return; const cur = +st.chatScroll || 0, n = cur - e.deltaY * unit(); if ((e.deltaY < 0 && cur >= CHAT_MAX) || (e.deltaY > 0 && cur <= 0)) return; e.preventDefault(); setScroll(n); }, { passive: false });
   cv.addEventListener('touchstart', (e) => { if (e.touches.length > 1) { y0 = null; return; } start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
   cv.addEventListener('touchmove', (e) => move(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
@@ -5175,7 +5178,7 @@ function bindChatScroll(cv) {
   cv.addEventListener('mousedown', (e) => { if (e.button) return; start(e.clientX, e.clientY); });
   window.addEventListener('mousemove', (e) => { if (y0 != null && e.buttons === 1) move(e.clientX, e.clientY); });
   window.addEventListener('mouseup', end);
-  cv.addEventListener('contextmenu', (e) => { const id = chatOk() ? msgAt(e.clientX, e.clientY) : ''; if (!id) return; e.preventDefault(); msgMenu(id, e.clientX, e.clientY); });
+  cv.addEventListener('contextmenu', (e) => { const id = chatOk() ? msgAt(e.clientX, e.clientY) : ''; if (!id) return; e.preventDefault(); if (mode === 'hold') return; lpCancel(); msgMenu(id, e.clientX, e.clientY); });
 }
 /* small menu on right-click / long press of a message */
 function msgMenu(id, x, y) {
@@ -5183,11 +5186,18 @@ function msgMenu(id, x, y) {
   if (!m) { m = document.createElement('div'); m.className = 'pi-ctx'; m.setAttribute('role', 'menu'); document.body.appendChild(m);
     document.addEventListener('pointerdown', (e) => { if (!m.hidden && !m.contains(e.target)) m.hidden = true; });
     window.addEventListener('scroll', () => { m.hidden = true; }, { passive: true });
-    m.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; m.hidden = true; const mid = m.dataset.id;
+    m.addEventListener('click', (e) => {
+      const r = e.target.closest('[data-r]');
+      if (r) { const msg = st.messages.find((q) => q.id === m.dataset.id); m.hidden = true; if (!msg) return;
+        const v = r.dataset.r === '+' ? (prompt('React with any emoji', '') || '').trim().slice(0, 4) : r.dataset.r; if (!v && r.dataset.r === '+') return;
+        msg.reaction = msg.reaction === v ? '' : v; renderBody(); preview(); schedule(); return; }
+      const b = e.target.closest('[data-m]'); if (!b) return; m.hidden = true; const mid = m.dataset.id;
       if (b.dataset.m === 'reply') inlineReply(mid);
       else { const h = (canvas._hits || []).find((q) => q.kind === 'msg' && q.id === mid); if (h) qeOpen(h); } }); }
-  m.dataset.id = id; m.innerHTML = '<button type="button" role="menuitem" data-m="reply">' + (ICONS.reply || '') + '<span>Reply</span></button><button type="button" role="menuitem" data-m="edit">' + (ICONS.pencil || '') + '<span>Edit message</span></button>';
-  m.hidden = false; const w = 170; m.style.left = Math.min(window.innerWidth - w - 8, x) + 'px'; m.style.top = Math.min(window.innerHeight - 100, y) + 'px';
+  const cur = st.messages.find((q) => q.id === id)?.reaction || '';
+  m.dataset.id = id; m.innerHTML = '<div class="pi-rx-row">' + ['❤️', '😂', '😮', '😢', '🙏', '👍'].map((e) => '<button type="button" data-r="' + e + '" class="' + (cur === e ? 'on' : '') + '" aria-label="React ' + e + '">' + e + '</button>').join('') + '<button type="button" data-r="+" class="pi-more" aria-label="Other emoji">+</button></div><button type="button" role="menuitem" data-m="reply">' + (ICONS.reply || '') + '<span>Reply</span></button><button type="button" role="menuitem" data-m="edit">' + (ICONS.pencil || '') + '<span>Edit message</span></button>';
+  m.hidden = false; const w = m.offsetWidth || 300, h = m.offsetHeight || 150;
+  m.style.left = clamp(x - w / 2, 8, window.innerWidth - w - 8) + 'px'; m.style.top = (y - h - 14 > 8 ? y - h - 14 : Math.min(window.innerHeight - h - 8, y + 14)) + 'px';
 }
 async function appClick(b) {
   if (b.dataset.view) { stopPlay(); ui.view = b.dataset.view; appRenderAll(); if (isMobile()) { mCloseMenus(); mSheet('edit'); } return true; }
