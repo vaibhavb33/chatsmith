@@ -17,8 +17,9 @@
   const btn = dd.querySelector('.dd-btn'), wide = matchMedia('(min-width:861px) and (hover:hover)');
   let t;
   const set = (on) => { dd.classList.toggle('open', on); btn.setAttribute('aria-expanded', on); };
-  btn.addEventListener('click', () => set(!dd.classList.contains('open')));
-  dd.addEventListener('mouseenter', () => { if (wide.matches) { clearTimeout(t); set(true); } });
+  let hoverAt = 0;
+  btn.addEventListener('click', () => set(wide.matches && Date.now() - hoverAt < 600 ? true : !dd.classList.contains('open')));
+  dd.addEventListener('mouseenter', () => { if (wide.matches) { clearTimeout(t); if (!dd.classList.contains('open')) hoverAt = Date.now(); set(true); } });
   dd.addEventListener('mouseleave', () => { if (wide.matches) t = setTimeout(() => set(false), 160); });
   dd.addEventListener('focusout', (e) => { if (wide.matches && !dd.contains(e.relatedTarget)) set(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dd.classList.contains('open')) { set(false); btn.focus(); } });
@@ -29,10 +30,11 @@
   const btn = document.querySelector('.menu-btn'), nav = document.getElementById('nav');
   if (btn && nav) {
     const set = (on) => { nav.classList.toggle('open', on); btn.setAttribute('aria-expanded', on); btn.setAttribute('aria-label', on ? 'Close menu' : 'Open menu'); document.body.classList.toggle('menu-open', on); };
-    btn.addEventListener('click', () => set(!nav.classList.contains('open')));
+    btn.addEventListener('click', () => { const on = !nav.classList.contains('open'); set(on); if (on) setTimeout(() => { const dd = nav.querySelector('.nav-dd'); if (dd) { dd.classList.add('open'); dd.querySelector('.dd-btn')?.setAttribute('aria-expanded', true); } }, 0); });
+    nav.querySelector('.nav-x')?.addEventListener('click', () => { set(false); btn.focus(); });
     nav.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
-    document.addEventListener('click', (e) => { if (nav.classList.contains('open') && !e.target.closest('.hd')) set(false); });
+    document.addEventListener('click', (e) => { if (nav.classList.contains('open') && !e.target.closest('.nav') && !e.target.closest('.menu-btn')) set(false); });
   }
   const bar = document.querySelector('.m-cta');
   if (bar) {
@@ -56,22 +58,42 @@
   };
   addEventListener('online', upd); addEventListener('offline', upd); if (document.body) upd(); else addEventListener('DOMContentLoaded', upd);
 })();
-/* Generators menu search: type an app name, pick a generator. */
+/* Search boxes (home page, Generators menu, phone menu): type an app name, pick a generator. */
 (() => {
-  const inp = document.querySelector('[data-find]'), out = document.getElementById('mega-hits'); if (!inp || !out) return;
+  const inputs = document.querySelectorAll('[data-find]'); if (!inputs.length) return;
   let list = null;
   const load = () => list || (list = fetch('/assets/find.json').then((r) => r.json()).catch(() => []));
   const norm = (x) => String(x).toLowerCase();
-  inp.addEventListener('focus', load);
-  inp.addEventListener('input', async () => {
-    const q = norm(inp.value).trim(), all = await load();
-    if (!q) { out.hidden = true; out.innerHTML = ''; return; }
-    const words = q.split(/\s+/);
-    const hits = all.map(([n, u, k]) => { const h = norm(n + ' ' + k); if (!words.every((w) => h.includes(w))) return null; return [norm(n).startsWith(q) ? 0 : norm(n).includes(q) ? 1 : 2, n, u]; })
-      .filter(Boolean).sort((a, b) => a[0] - b[0] || a[1].length - b[1].length).slice(0, 8);
-    out.innerHTML = hits.length ? hits.map(([, n, u]) => `<li><a href="${u}">${n.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</a></li>`).join('')
-      : '<li class="none">No match. <a href="/generators/">See all generators</a></li>';
-    out.hidden = false;
+  const escH = (x) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  inputs.forEach((inp) => {
+    const out = document.getElementById(inp.getAttribute('aria-controls')); if (!out) return;
+    inp.addEventListener('focus', load);
+    inp.addEventListener('input', async () => {
+      const q = norm(inp.value).trim(), all = await load();
+      if (!q) { out.hidden = true; out.innerHTML = ''; return; }
+      const words = q.split(/\s+/);
+      const hits = all.map(([n, u, k]) => { const h = norm(n + ' ' + k); if (!words.every((w) => h.includes(w))) return null; return [norm(n).startsWith(q) ? 0 : norm(n).includes(q) ? 1 : 2, n, u]; })
+        .filter(Boolean).sort((a, b) => a[0] - b[0] || a[1].length - b[1].length).slice(0, 8);
+      out.innerHTML = hits.length ? hits.map(([, n, u]) => `<li><a href="${u}">${escH(n)}</a></li>`).join('')
+        : '<li class="none">No match. <a href="/generators/">See all generators</a></li>';
+      out.hidden = false;
+    });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { const a = out.querySelector('a'); if (a) { e.preventDefault(); location.href = a.href; } }
+      else if (e.key === 'ArrowDown') { const a = out.querySelector('a'); if (a) { e.preventDefault(); a.focus(); } }
+      else if (e.key === 'Escape') { inp.value = ''; out.hidden = true; }
+    });
+    out.addEventListener('keydown', (e) => {
+      const as = [...out.querySelectorAll('a')], k = as.indexOf(document.activeElement); if (k < 0) return;
+      if (e.key === 'ArrowDown' && as[k + 1]) { e.preventDefault(); as[k + 1].focus(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); (as[k - 1] || inp).focus(); }
+    });
+    document.addEventListener('click', (e) => { if (!out.hidden && !e.target.closest('.find')) out.hidden = true; });
   });
-  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = out.querySelector('a'); if (a) { e.preventDefault(); location.href = a.href; } } });
 })();
+/* App tiles: "+N more" shows the rest of an app's generators on small screens. */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.app-more'); if (!b) return;
+  const on = b.closest('.app').classList.toggle('all'); b.setAttribute('aria-expanded', on); b.textContent = on ? 'Show less' : b.dataset.t || b.textContent;
+  if (!b.dataset.t && on) b.dataset.t = '+' + (b.closest('.app').querySelectorAll('.app-links a').length - 3) + ' more';
+});
