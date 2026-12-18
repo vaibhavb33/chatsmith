@@ -116,6 +116,8 @@ const SPEC = {
 Object.assign(SPEC.whatsapp, { doodle: ['rgba(150,132,104,.13)', 'rgba(255,255,255,.045)'] }); SPEC.whatsapp.hdr = { ...SPEC.whatsapp.hdr, pill: 1, av: 34 };
 Object.assign(SPEC.telegram, { doodle: ['rgba(60,110,40,.16)', 'rgba(255,255,255,.04)'] });
 SPEC.instagram = { ...SPEC.instagram, intro: 'ig', hdr: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 }, hdrA: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 } };
+Object.assign(THEMES.snapchat, { headerH: 62, inputH: 52 });
+THEMES.snapchat.light = { ...THEMES.snapchat.light, line: '#DCDCDE', dateText: '#8E8E93', meta: '#8E8E93', placeholder: '#9A9A9E' };
 THEMES.instagram.ios = { headerH: 79, inputH: 56,
   light: { bg: '#FFFFFF', header: '#FFFFFF', input: '#FFFFFF', field: '#F0F1F3', placeholder: '#8A8D91', dateText: '#8A8D91' },
   dark: { bg: '#0B1014', header: '#0B1014', input: '#0B1014', field: '#1A1E21', placeholder: '#92979D', dateText: '#8B9096', sub: '#E4E6EB', in: '#25292E', reactBg: '#25292E' } };
@@ -1344,14 +1346,68 @@ function drawIntro(ctx, s, c, y) {
   txt(ctx, handle, 16, y + 124, `500 15px ${FONT}`, c.sub);
   txt(ctx, fit(`14px ${FONT}`, `This is the beginning of your direct message history with ${s.title}.`, W - 32), 16, y + 148, `14px ${FONT}`, c.meta);
 }
+function snapHead(ctx, s, c, hp, sub, hy, T) {
+  const ink = s.dark ? '#FFFFFF' : '#2B2B2B';
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; stroke(ctx, [[29.5, hy - 9.5], [20.5, hy], [29.5, hy + 9.5]], s.dark ? '#FFFFFF' : '#3A3A3C', 1.9); ctx.restore();
+  hitAdd(ctx, 'unread', '', 8, hy - 22, 36, 44);
+  avatar(ctx, hp, 52, hy - 23, 46);
+  const nf = `600 16.5px ${FONT}`, sf = `13.5px ${FONT}`, nx = 109, maxW = 290 - nx;
+  const ny = sub ? hy - 9 : hy;
+  txt(ctx, fit(nf, s.title, maxW - (s.verified ? 18 : 0)), nx, ny, nf, c.headerText);
+  if (s.verified) IC.badge(ctx, nx + measure(nf, fit(nf, s.title, maxW - 18)) + 10, ny, 6.5, '#0FADFF');
+  if (sub) txt(ctx, fit(sf, sub, maxW), nx, hy + 10, sf, '#0FADFF');
+  // filled phone + video
+  phoneIc(ctx, 314, hy, ink, 29, 0); callHit(ctx, 'phone', 314, hy);
+  ctx.fillStyle = ink; rr(ctx, 349.5, hy - 9, 18, 18, 4.5); ctx.fill(); rr(ctx, 369, hy - 6.5, 6, 13, 2.6); ctx.fill(); callHit(ctx, 'video', 362, hy);
+}
+function snapBar(ctx, s, c, y, SH, f, T) {
+  const cy = y + T.inputH / 2, ink = s.dark ? '#FFFFFF' : '#3B3B3B', text = f.input || '';
+  ctx.fillStyle = c.input; ctx.fillRect(0, y, W, SH - y); ctx.fillStyle = c.line; ctx.fillRect(0, y, W, 0.5);
+  // camera button
+  ctx.fillStyle = s.dark ? '#FFFFFF' : '#000000'; ctx.beginPath(); ctx.arc(26, cy, 19, 0, 7); ctx.fill();
+  const cf = s.dark ? '#000000' : '#FFFFFF', cb = s.dark ? '#FFFFFF' : '#000000';
+  ctx.fillStyle = cf; rr(ctx, 16, cy - 6, 20, 14.5, 3.6); ctx.fill(); rr(ctx, 21.5, cy - 9, 9, 4.5, 1.6); ctx.fill();
+  ctx.fillStyle = cb; ctx.beginPath(); ctx.arc(26, cy + 1.2, 4.6, 0, 7); ctx.fill(); ctx.fillStyle = cf; ctx.beginPath(); ctx.arc(26, cy + 1.2, 2.4, 0, 7); ctx.fill();
+  // pill
+  const px = 52, pw = text ? 268 : 211;
+  ctx.fillStyle = s.dark ? '#1E1E1E' : '#FFFFFF'; rr(ctx, px, cy - 18, pw, 36, 18); ctx.fill(); ctx.strokeStyle = s.dark ? '#5A5A5E' : '#3B3B3B'; ctx.lineWidth = 1.3; ctx.stroke();
+  const tf = `16.5px ${FONT}`, tx = 67;
+  ctx.save(); rr(ctx, px, cy - 18, pw, 36, 18); ctx.clip();
+  if (text) {
+    let shown = text; while (measure(tf, shown) > pw - 30 && shown.length > 1) shown = shown.slice(1);
+    txt(ctx, shown, tx, cy, tf, c.headerText);
+    if (caretOn(f)) { ctx.fillStyle = '#0FADFF'; ctx.fillRect(tx + measure(tf, shown) + 1, cy - 10, 2, 20); }
+  } else {
+    txt(ctx, 'Send chat', tx + (f.caret != null ? 3 : 0), cy, tf, c.placeholder);
+    if (f.caret === true) { ctx.fillStyle = '#0FADFF'; ctx.fillRect(tx - 1, cy - 10, 2, 20); }
+    ctx.fillStyle = ink; [[-8.6, 7], [-4.3, 15], [0, 21], [4.3, 15], [8.6, 7]].forEach(([dx, h]) => { rr(ctx, 242 + dx - 1, cy - h / 2, 2, h, 1); ctx.fill(); });
+  }
+  ctx.restore();
+  if (text) { ctx.fillStyle = '#0FADFF'; ctx.beginPath(); ctx.arc(357, cy, 19, 0, 7); ctx.fill(); IC.send(ctx, 358, cy, '#FFFFFF'); return; }
+  ctx.save(); ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = 1.9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // smile
+  ctx.beginPath(); ctx.arc(284, cy, 10.5, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(280.4, cy - 2.6, 1.4, 0, 7); ctx.arc(287.6, cy - 2.6, 1.4, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(284, cy + 0.5, 5.4, 0.25 * Math.PI, 0.75 * Math.PI); ctx.stroke();
+  // sticker cards
+  ctx.save(); ctx.translate(324, cy); ctx.rotate(-0.22); rr(ctx, -10, -9.5, 15, 19, 3.5); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(326.5, cy + 0.5); ctx.rotate(0.12); ctx.fillStyle = s.dark ? '#000' : '#FFFFFF'; rr(ctx, -6.5, -9.5, 15, 19, 3.5); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(1, 0.5, 4, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); ctx.beginPath(); ctx.moveTo(8.5, -3); ctx.lineTo(3, -9.5); ctx.stroke(); ctx.restore();
+  // controller
+  ctx.beginPath(); ctx.moveTo(357, cy - 7.5); ctx.lineTo(373, cy - 7.5); ctx.quadraticCurveTo(378.5, cy - 7.5, 379, cy - 1); ctx.lineTo(379.6, cy + 5); ctx.quadraticCurveTo(380, cy + 9.5, 375.5, cy + 9.5); ctx.quadraticCurveTo(372.5, cy + 9.5, 370.5, cy + 5.5); ctx.lineTo(359.5, cy + 5.5);
+  ctx.quadraticCurveTo(357.5, cy + 9.5, 354.5, cy + 9.5); ctx.quadraticCurveTo(350, cy + 9.5, 350.4, cy + 5); ctx.lineTo(351, cy - 1); ctx.quadraticCurveTo(351.5, cy - 7.5, 357, cy - 7.5); ctx.closePath(); ctx.stroke();
+  stroke(ctx, [[356.5, cy - 2.8], [356.5, cy + 2.6]], ink, 1.8); stroke(ctx, [[353.8, cy - 0.1], [359.2, cy - 0.1]], ink, 1.8);
+  ctx.beginPath(); ctx.arc(371.5, cy - 2, 1.4, 0, 7); ctx.arc(374.5, cy + 1.3, 1.4, 0, 7); ctx.fill();
+  ctx.restore();
+}
 function drawSnapItem(ctx, s, it, c) {
-  if (it.date) { drawFlatItem(ctx, s, it, c); return; }
+  if (it.date) { ctx.save(); ctx.letterSpacing = '1.5px'; txt(ctx, String(it.m.text || 'Today').toUpperCase(), W / 2 + 0.75, it.by + 9, `500 12px ${FONT}`, c.dateText, 'center'); ctx.restore(); return; }
   const m = it.m, col = it.mine ? '#F23C57' : (s.group ? (person(s, m).color || '#0FADFF') : '#0FADFF');
   ctx.save(); ctx.translate(-52, 0);
   const bot = it.reactY != null ? it.reactY - 4 : it.by + (it.lines ? it.lines.length * 20 : it.imgH ? it.imgH + 4 + (it.capLines ? it.capLines.length * 20 : 0) : 56);
   ctx.fillStyle = col; ctx.fillRect(62, it.by - 1, 2, bot - it.by + 2);
   drawFlatItem(ctx, s, { ...it, first: false }, c);
-  if (it.first) txt(ctx, it.mine ? 'ME' : String(person(s, m).name || s.title).toUpperCase(), 62, it.headY + 11, `700 12.5px ${FONT}`, col);
+  if (it.first) txt(ctx, it.mine ? 'ME' : String(person(s, m).name || s.title), 62, it.headY + 11, `600 14px ${FONT}`, col);
   ctx.restore();
 }
 function drawHeader(ctx, s, T, c, f) {
@@ -1373,6 +1429,7 @@ function drawHeader(ctx, s, T, c, f) {
     if (sub) txt(ctx, fit(subF, sub, maxW), x, hy + 11, subF, f.typing && T.typing === 'header' ? c.accent : c.sub);
   };
   if (s.platform === 'instagram' && s.os !== 'android') { igHead(ctx, s, c, hp, sub, hy); return; }
+  if (s.platform === 'snapchat') { snapHead(ctx, s, c, hp, sub, hy, T); return; }
   if (Hs) hdrSpec(ctx, s, T, c, Hs, hp, sub, hy, left, f);
   else switch (PB(s)) {
     case 'whatsapp':
@@ -1416,6 +1473,7 @@ function drawHeader(ctx, s, T, c, f) {
 function drawInput(ctx, s, T, c, y, SH, f) {
   hitAdd(ctx, 'compose', '', 0, y, W, T.inputH);
   if (s.platform === 'instagram' && s.os !== 'android') { igBar(ctx, s, c, y, SH, f); return; }
+  if (s.platform === 'snapchat') { snapBar(ctx, s, c, y, SH, f, T); return; }
   { const Is = pickSpec(s, T.inp, T.inpA); if (Is) { drawInputSpec(ctx, s, T, c, y, SH, f, Is); return; } }
   ctx.fillStyle = c.input; ctx.fillRect(0, y, W, SH - y);
   const cy = y + T.inputH / 2, text = f.input || '';
