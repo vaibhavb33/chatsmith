@@ -32,7 +32,10 @@ const COMMENTS = ['igcomments', 'ttcomments', 'ytcomments', 'xreplies', 'fbcomme
 const LABELS = { tiktokdm: 'TikTok DM', xdm: 'X DM', ios6: 'iOS 6 (Classic)', snapchat: 'Snapchat', threadsdm: 'Threads DM', redditchat: 'Reddit chat', linkedin: 'LinkedIn', gmessages: 'Google Messages', signal: 'Signal', metabiz: 'Meta Business Suite', line: 'LINE', kakaotalk: 'KakaoTalk', tinder: 'Tinder', bumble: 'Bumble', grindr: 'Grindr', wechat: 'WeChat', slack: 'Slack', teams: 'Microsoft Teams', bluesky: 'Bluesky', viber: 'Viber', hinge: 'Hinge', androidold: 'Android Old', whatsapp: 'WhatsApp', imessage: 'iMessage', instagram: 'Instagram DM', messenger: 'Messenger', telegram: 'Telegram', discord: 'Discord', igpost: 'IG post', ttpost: 'TikTok post', ytpost: 'YouTube video', xpost: 'X post', fbpost: 'Facebook post', threadspost: 'Threads post', redditpost: 'Reddit post', lipost: 'LinkedIn post', aichat: 'AI chat', email: 'Email', lockscreen: 'Lock screen', callscreen: 'Call screen', igstory: 'IG story', iginbox: 'IG inbox', wainbox: 'WhatsApp chats', igactivity: 'IG activity', ttfeed: 'TikTok feed', igprofile: 'IG profile', igcomments: 'IG comments', ttcomments: 'TikTok comments', ytcomments: 'YouTube comments', xreplies: 'X replies' };
 const COLORS = ['#E5484D', '#0091FF', '#30A46C', '#F76B15', '#8E4EC6', '#D6409F', '#12A594', '#C29100'];
 const RTL = /[֐-ࣿיִ-ﻼ]/;
-const TYPES = [['text', 'Text'], ['image', 'Photo'], ['sticker', 'Sticker'], ['voice', 'Voice note'], ['call', 'Call'], ['date', 'Date / system']];
+const TYPES = [['text', 'Text'], ['image', 'Photo'], ['sticker', 'Sticker'], ['voice', 'Voice note'], ['call', 'Call'], ['snap', 'Snap status'], ['date', 'Date / system']];
+const SNAPK = { photo: ['Photo Snap', '#F23C57'], video: ['Video Snap', '#A05DCD'], chat: ['Chat', '#0FADFF'] };
+const SNAPS = { opened: 'Opened', delivered: 'Delivered', new: 'New Snap', received: 'Received', screenshot: 'Screenshot', replayed: 'Replayed', saved: 'Saved' };
+const snapLabel = (m) => SNAPS[m.snapState || 'opened'] || 'Opened';
 const CALLS = { voice: 'Voice call', video: 'Video call', 'missed-voice': 'Missed voice call', 'missed-video': 'Missed video call', declined: 'Declined call', 'no-answer': 'No answer' };
 
 const THEMES = {
@@ -550,6 +553,7 @@ function chatLayout(s, n) {
       if (m.edited && T.timeInside && m.type !== 'date') time = `${PB(s) === 'telegram' ? 'edited' : 'Edited'}${time ? ' ' + time : ''}`;
       if (m.hideTime) time = '';
       const clean = m.text ? cleanText(m.text) : m.text, fm = m.type === 'text' && s.richText !== false ? parseFmt(clean) : null;
+      if (m.type === 'snap' && !T.snap) return { ...m, type: 'text', text: '📸 ' + snapLabel(m), fm: null, fx: '', time, quote: null };
       return { ...m, text: fm ? fm.plain : clean, fm, fx: m.type === 'text' ? fxOf(m.text) : '', time, quote: m.replyTo ? quoteOf(s, m.replyTo) : null };
     });
   return T.flat ? flatLayout(s, msgs) : bubbleLayout(s, msgs, T);
@@ -651,8 +655,10 @@ function flatLayout(s, msgs) {
       const im = getImg(m.img); const iw = Math.min(260, maxT);
       let ih = im ? (iw * im.naturalHeight) / im.naturalWidth : iw * 0.75; ih = clamp(ih, 100, 320);
       it.imgW = iw; it.imgH = ih; it.by = y + 4; y += ih + 8;
+      if (m.saved && TH(s).snap) { it.savedY = y + 6; y += 26; }
       if (m.text) { it.capLines = wrap(m.text, maxT); it.capY = y; y += it.capLines.length * 20; }
     } else if (m.type === 'sticker') { it.by = y + 2; y += 128; }
+    else if (m.type === 'snap') { it.by = y + 4; y += 54; }
     else { it.by = y + 4; y += 56; }
     if (m.reaction) { it.reactY = y + 4; y += 30; }
     items.push(it);
@@ -1401,12 +1407,28 @@ function snapBar(ctx, s, c, y, SH, f, T) {
   ctx.restore();
 }
 function drawSnapItem(ctx, s, it, c) {
+  if (it.date && /^new$/i.test(String(it.m.text).trim())) { ctx.fillStyle = c.line; ctx.fillRect(20, it.by + 9, W / 2 - 50, 1); ctx.fillRect(W / 2 + 30, it.by + 9, W / 2 - 50, 1); }
   if (it.date) { ctx.save(); ctx.letterSpacing = '1.5px'; txt(ctx, String(it.m.text || 'Today').toUpperCase(), W / 2 + 0.75, it.by + 9, `500 12px ${FONT}`, c.dateText, 'center'); ctx.restore(); return; }
   const m = it.m, col = it.mine ? '#F23C57' : (s.group ? (person(s, m).color || '#0FADFF') : '#0FADFF');
   ctx.save(); ctx.translate(-52, 0);
-  const bot = it.reactY != null ? it.reactY - 4 : it.by + (it.lines ? it.lines.length * 20 : it.imgH ? it.imgH + 4 + (it.capLines ? it.capLines.length * 20 : 0) : 56);
+  if (it.date && /^new$/i.test(String(it.m.text).trim())) { /* handled below */ }
+  const bot = it.reactY != null ? it.reactY - 4 : it.by + (m.type === 'snap' ? 50 : it.lines ? it.lines.length * 20 : it.imgH ? it.imgH + 4 + (it.capLines ? it.capLines.length * 20 : 0) : 56);
+  if (it.imgH && m.saved) { ctx.fillStyle = s.dark ? '#2A2A2C' : '#ECEEF1'; rr(ctx, 64, it.by - 4, W + 52 - 64 - 16, it.imgH + 8, 0); ctx.fill(); }
   ctx.fillStyle = col; ctx.fillRect(62, it.by - 1, 2, bot - it.by + 2);
-  drawFlatItem(ctx, s, { ...it, first: false }, c);
+  if (m.type === 'snap') {
+    const [, kc] = SNAPK[m.snapKind || 'photo'] || SNAPK.photo, st8 = m.snapState || 'opened', x = 72, y = it.by, w = W + 52 - x - 18;
+    ctx.fillStyle = c.bg; rr(ctx, x, y, w, 48, 6); ctx.fill(); ctx.strokeStyle = s.dark ? '#3A3A3C' : '#E3E3E6'; ctx.lineWidth = 1; ctx.stroke();
+    const ix = x + 20, iy = y + 24, fill = st8 === 'delivered' || st8 === 'new';
+    ctx.save(); ctx.strokeStyle = kc; ctx.fillStyle = kc; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (st8 === 'screenshot') { stroke(ctx, [[ix - 7, iy - 3], [ix - 7, iy - 7], [ix - 3, iy - 7]], kc, 2.2); stroke(ctx, [[ix + 7, iy + 3], [ix + 7, iy + 7], [ix + 3, iy + 7]], kc, 2.2); stroke(ctx, [[ix + 3, iy - 7], [ix + 7, iy - 7], [ix + 7, iy - 3]], kc, 2.2); stroke(ctx, [[ix - 7, iy + 3], [ix - 7, iy + 7], [ix - 3, iy + 7]], kc, 2.2); }
+    else if (st8 === 'replayed') { ctx.beginPath(); ctx.arc(ix, iy, 7.5, -0.4 * Math.PI, 1.55 * Math.PI); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ix + 1, iy - 11); ctx.lineTo(ix + 5, iy - 7.5); ctx.lineTo(ix + 0.5, iy - 4.5); ctx.stroke(); }
+    else if (it.mine) { ctx.beginPath(); ctx.moveTo(ix - 7, iy - 8); ctx.lineTo(ix + 8, iy); ctx.lineTo(ix - 7, iy + 8); ctx.lineTo(ix - 3.5, iy); ctx.closePath(); fill ? ctx.fill() : ctx.stroke(); }
+    else { rr(ctx, ix - 8, iy - 8, 16, 16, 3); fill ? ctx.fill() : ctx.stroke(); }
+    ctx.restore();
+    txt(ctx, snapLabel(m), ix + 19, iy, `600 17px ${FONT}`, c.inText);
+    if (m.text) txt(ctx, fit(`13px ${FONT}`, m.text, w - 160), x + w - 14, iy, `13px ${FONT}`, c.meta, 'right');
+  } else drawFlatItem(ctx, s, { ...it, first: false }, c);
+  if (it.savedY != null) { ctx.save(); ctx.letterSpacing = '1.5px'; txt(ctx, ((it.mine ? 'You' : String(person(s, m).name || s.title).split(' ')[0]) + ' saved a Snap in chat!').toUpperCase(), (W + 52 + 52) / 2, it.savedY + 8, `500 12px ${FONT}`, c.dateText, 'center'); ctx.restore(); }
   if (it.first) txt(ctx, it.mine ? 'ME' : String(person(s, m).name || s.title), 62, it.headY + 11, `600 14px ${FONT}`, col);
   ctx.restore();
 }
@@ -3563,7 +3585,7 @@ function placeInline() {
     el.innerHTML = '<button type="button" class="pi-who" title="Switch who is sending"><span>Sending as</span><b>You</b><i aria-hidden="true">⇄</i></button><input type="text" enterkeyhint="send" autocomplete="off" aria-label="Type a message in the phone" placeholder="Type here, press Enter"><button type="button" class="pi-att" aria-label="Add a photo or more" title="Photo, voice note, call…"></button><button type="button" class="pi-send" aria-label="Add message"></button><div class="pi-reply" hidden><div><b></b><span></span></div><button type="button" class="pi-rx" aria-label="Cancel reply">×</button></div>'
       + '<div class="pi-menu" hidden role="menu"><p class="pi-mh">Send as <b>You</b></p><div class="pi-grid">'
       + [['photo', 'Photos', ICONS.image, '#7C3AED'], ['camera', 'Camera', ICONS.camera, '#E11D48'], ['sticker', 'Sticker', ICONS.smile, '#F59E0B'], ['voice', 'Voice note', ICONS.play, '#0EA5E9'],
-        ['voice-call', 'Voice call', ICONS.signal, '#16A34A'], ['video', 'Video call', ICONS.film, '#2563EB'], ['missed-voice', 'Missed call', ICONS.x, '#DC2626'], ['date', 'Date line', ICONS.cal, '#64748B']]
+        ['voice-call', 'Voice call', ICONS.signal, '#16A34A'], ['video', 'Video call', ICONS.film, '#2563EB'], ['missed-voice', 'Missed call', ICONS.x, '#DC2626'], ['date', 'Date line', ICONS.cal, '#64748B'], ['snap', 'Snap status', ICONS.camera, '#F23C57'], ['snapsaved', 'Saved line', ICONS.image, '#8E8E93']]
         .map(([k, l, ic, col]) => '<button type="button" role="menuitem" data-pi="' + k + '"><i style="background:' + col + '">' + (ic || '') + '</i><span>' + l + '</span></button>').join('')
       + '</div></div><input type="file" accept="image/*" multiple hidden data-pif="photo"><input type="file" accept="image/*" capture="environment" hidden data-pif="camera"><input type="file" accept="image/*" hidden data-pif="sticker">';
     const inp = el.querySelector('input');
@@ -3589,6 +3611,8 @@ function placeInline() {
       const b = e.target.closest('[data-pi]'); if (!b) return; const k = b.dataset.pi; inlineMenu(false);
       if (k === 'photo' || k === 'camera' || k === 'sticker') { el.querySelector('[data-pif="' + k + '"]').click(); return; }
       if (k === 'date') { st.chatScroll = 0; st.messages.push(mkMsg({ type: 'date', text: 'Today' })); inlineDone('Date line added'); return; }
+      if (k === 'snap') { inlinePush({ type: 'snap', snapKind: 'photo', snapState: INLINE.who === 'me' ? 'delivered' : 'opened', text: '' }); inlineDone('Snap status added'); return; }
+      if (k === 'snapsaved') { const nm = INLINE.who === 'me' ? 'You' : (st.group ? (st.people.find((p) => p.id === INLINE.who)?.name || st.title) : st.title).split(' ')[0]; st.chatScroll = 0; st.messages.push(mkMsg({ type: 'date', text: nm + ' saved a Snap in chat!' })); inlineDone('Saved line added'); return; }
       if (k === 'voice') { inlinePush({ type: 'voice', dur: '0:12', text: '' }); inlineDone('Voice note added'); return; }
       inlinePush({ type: 'call', call: k === 'voice-call' ? 'voice' : k, text: '' }); inlineDone({ 'voice-call': 'Voice call', video: 'Video call', 'missed-voice': 'Missed call' }[k] + ' added');
     });
@@ -3602,7 +3626,7 @@ function placeInline() {
   }
   const hit = (canvas._hits || []).find((x) => x.kind === 'compose');
   const off = CALL.on || isPost(st) || ui.playing || !hit || !!root.querySelector('.ap.ap-viewonly') || !!st.show?.messagesOnly;
-  el.hidden = off; if (off) { inlineMenu(false); return; }
+  el.hidden = off; el.classList.toggle('snap', st.platform === 'snapchat'); if (off) { inlineMenu(false); return; }
   inlineReplyBar();
   const r = canvas.getBoundingClientRect(), pr = parent.getBoundingClientRect(), k = r.width / canvas.width;
   Object.assign(el.style, { left: r.left - pr.left + parent.scrollLeft + hit.x * k + 'px', top: r.top - pr.top + parent.scrollTop + hit.y * k + 'px', width: hit.w * k + 'px', height: hit.h * k + 'px' });
@@ -3744,8 +3768,10 @@ function msgRow(m, i) {
     const lib = LS.get('cs_stickers', []);
     b = `${fImg(`messages.${i}.img`, 'Sticker image', m.img, { attr: `data-mfile="${i}" data-sticker="1"`, hint: 'Transparent PNGs look best · drop or paste here' })}<input type="text" data-mk="text" value="${esc(m.text)}" placeholder="…or type an emoji, e.g. 🥹">${lib.length ? `<div class="chips">${lib.map((src, k) => `<button type="button" class="chip-img" data-act="use-sticker" data-k="${k}" title="Use saved sticker"><img src="${src}" alt=""></button>`).join('')}</div>` : ''}`;
   } else if (m.type === 'voice') b = `<label class="f f-inline"><span>Duration</span><input type="text" data-mk="dur" value="${esc(m.dur)}" placeholder="0:12"></label>`;
+  else if (m.type === 'snap') b = `<div class="row2"><select data-mk="snapKind" aria-label="Snap kind">${Object.entries(SNAPK).map(([k, [l]]) => `<option value="${k}" ${(m.snapKind || 'photo') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><select data-mk="snapState" aria-label="Snap status">${Object.entries(SNAPS).map(([k, l]) => `<option value="${k}" ${(m.snapState || 'opened') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Optional note on the right, e.g. 2h">`;
   else if (m.type === 'call') b = `<div class="row2"><select data-mk="call" aria-label="Call type">${Object.entries(CALLS).map(([k, l]) => `<option value="${k}" ${m.call === k ? 'selected' : ''}>${l}</option>`).join('')}</select><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Subtitle, e.g. 12 min"></div>`;
   else b = `<input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Today" aria-label="Date text">`;
+  if (m.type === 'image' && st.platform === 'snapchat') b += `<label class="chk"><input type="checkbox" data-mk="saved" ${m.saved ? 'checked' : ''}> Saved in chat (grey panel + line)</label>`;
   const extra = isDate ? '' : `<div class="mr-extra">
     <input type="text" data-mk="time" value="${esc(m.time)}" placeholder="Time" title="Time" aria-label="Time">
     ${m.from === 'me' ? `<select data-mk="status" title="Receipt" aria-label="Receipt">${[['sent', 'Sent'], ['delivered', 'Delivered'], ['read', 'Read / Seen']].map(([k, l]) => `<option value="${k}" ${m.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}
