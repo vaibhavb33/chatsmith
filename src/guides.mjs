@@ -154,4 +154,104 @@ export const GUIDES = [
 <p>Keep a record of where it was posted, report it to the platform, and for threats, harassment or defamation, contact the relevant authorities or a lawyer.</p>
 `,
   },
+  {
+    slug: 'guides/turn-a-chat-mockup-into-a-gif',
+    nav: 'Turn a chat mockup into a GIF',
+    title: 'How to Turn a Chat Mockup Into a GIF or Video | DummyDetail',
+    desc: 'Export a chat mockup as a looping GIF, an MP4 with message sounds, a framed phone image or a set of screenshots. Step by step, free, in your browser.',
+    h1: 'How to turn a chat mockup into a GIF, a video or a set of screenshots',
+    published: '2026-12-18', updated: '2026-12-18', minutes: 5,
+    summary: 'Build the chat in any DummyDetail chat generator, open the Video tab and choose ⬇ GIF for a short looping GIF (up to 30 seconds) or ⬇ Export video for an MP4/WebM with message sounds. For still images, use Social output with Phone frame for a framed phone, or ⬇ Screens ZIP to save a long chat as several phone-sized screenshots.',
+    related: ['chat-video-maker', 'texting-story-maker', 'imessage-generator', 'whatsapp-chat-generator'],
+    body: `
+<h2 id="which-format">Which format should you pick?</h2>
+<p><strong>Pick a GIF for short loops in chats, docs and slides, a video for anything with sound or longer than half a minute, and PNGs for posts and print.</strong> The same conversation can be exported in every format, so you can make one chat and save it several ways.</p>
+<ul>
+  <li><strong>GIF:</strong> plays everywhere without a play button. No sound, a limited colour palette and larger files, so keep it short.</li>
+  <li><strong>Video (MP4 or WebM, depending on your browser):</strong> smooth, with message sounds and ringtones, and suited to TikTok, Reels and Shorts.</li>
+  <li><strong>PNG:</strong> sharp still images, either the bare phone screen, a phone on a coloured background, or a series of screenshots of a long chat.</li>
+</ul>
+
+<h2 id="gif">How do you make a GIF of a chat?</h2>
+<ol class="steps">
+  <li><strong>Write the chat</strong> in a generator such as the <a href="/imessage-generator/">iMessage generator</a>. Keep it to a few messages: a GIF covers the first 30 seconds of the animation.</li>
+  <li><strong>Open the Video tab</strong> and set the pacing (typing speed, pauses) the same way you would for a video.</li>
+  <li><strong>Press ⬇ GIF.</strong> The GIF is drawn in your browser at 12 frames per second and downloads when it is ready. Frames that do not change are merged, which keeps the file smaller.</li>
+</ol>
+<p>Animated GIFs you add as photo messages also play in the preview and in exported videos. In a PNG they show their first frame.</p>
+
+<h2 id="video">How do you add sound to a chat video?</h2>
+<p><strong>In the Video tab, turn on sound and choose a style.</strong> “Match app” picks a style that suits the chat app you are using; you can also choose Pop, Glass, Soft, Chime, Balanced, Subtle or Punchy. Every sound is synthesised in your browser; none of them are recordings of the apps’ own sounds. Call messages show a call screen in the video, with a ringtone while it rings.</p>
+
+<h2 id="stills">How do you get a framed phone or several screenshots?</h2>
+<ol class="steps">
+  <li><strong>Framed phone:</strong> under Preview &amp; output, choose <em>Social</em>, turn on <em>Phone frame</em>, then pick a size (9:16, 4:5, 1:1 or 16:9), a zoom and a background colour.</li>
+  <li><strong>Several screenshots:</strong> press <em>⬇ Screens ZIP</em>. A long chat is split into phone-sized screens, oldest first, and saved as numbered PNGs in one ZIP file.</li>
+  <li><strong>One long image:</strong> turn on <em>Long screenshot</em> to get the whole conversation in a single tall PNG.</li>
+</ol>
+
+<h2 id="undo">Can you undo a change?</h2>
+<p><strong>Yes.</strong> Use the ↶ and ↷ buttons beside the download buttons, or Ctrl+Z and Ctrl+Y (⌘Z and ⇧⌘Z on a Mac) while you are not typing in a field.</p>
+
+<h2 id="use-responsibly">How should you use these exports?</h2>
+<p><strong>Use them for stories, parody, design, teaching and clearly fictional content.</strong> Do not use a mockup as evidence, to impersonate someone, or to mislead people about what a real person or company said. See the <a href="/acceptable-use/">acceptable use policy</a>.</p>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>Why is my GIF bigger than the video?</h3>
+<p>GIF is an old format with weak compression. Fewer messages, a shorter chat and fewer photos all make the file smaller; for anything long, export a video instead.</p>
+<h3>Is anything uploaded when I export?</h3>
+<p>No. GIFs, videos and PNGs are all made in your browser and saved straight to your device.</p>
+<h3>Can I use the GIF on social media?</h3>
+<p>Most platforms accept GIFs, though some convert them to video. For TikTok, Reels and Shorts, export a 9:16 video instead.</p>
+`,
+  },
+  {
+    slug: 'guides/polls-locations-and-story-replies-in-chat-mockups',
+    nav: 'Polls, locations and story replies',
+    title: 'Add Polls, Locations, Story Replies and Edits to a Chat Mockup | DummyDetail',
+    desc: 'How to add polls, location cards, story replies, edited messages, stacked reactions, Telegram channel posts and WhatsApp channels to a chat mockup.',
+    h1: 'How to add polls, locations, story replies and edits to a chat mockup',
+    published: '2026-12-18', updated: '2026-12-18', minutes: 5,
+    summary: 'In any DummyDetail chat generator, choose Poll or Location as the message type (or from the + menu in the phone), tick “Reply to a story” under a message’s “Story reply · earlier version” section, and use Edit text in the message menu to add an “Edited” label. Reactions accept several emoji, and Telegram chats have a Channel mode.',
+    related: ['whatsapp-chat-generator', 'imessage-generator', 'instagram-dm-generator', 'telegram-chat-generator'],
+    body: `
+<h2 id="polls">How do you add a poll?</h2>
+<ol class="steps">
+  <li><strong>Choose Poll</strong> as the message type, or tap + in the phone’s message bar and pick Poll.</li>
+  <li><strong>Write the question</strong> and the options, one per line, with the number of votes after an equals sign, for example <code>Tacos = 5</code>.</li>
+  <li><strong>Mark your own vote</strong> by starting the line with <code>*</code>. Tick “Allow several answers” if more than one option can be chosen.</li>
+</ol>
+<p>The card shows a bar for each option, sized by its share of the votes, and works in bubble apps like WhatsApp and iMessage as well as Snapchat-style chats.</p>
+
+<h2 id="location">How do you share a location?</h2>
+<p><strong>Choose Location, then type a place name and an address.</strong> Tick “Live location” and set an end time for a live share; the pin becomes the sender’s photo with a halo. The map is a simple drawing made by DummyDetail, not a real map, so it never shows a real street layout.</p>
+
+<h2 id="story">How do you show a reply to a story?</h2>
+<p><strong>Open “Story reply · earlier version” under a text message and tick “Reply to a story”.</strong> Choose whether it is a reply or a mention and upload a photo for the story thumbnail. The chat then shows “Replied to your story” (or “You replied to their story”) above the message, the way Instagram and other apps label story replies.</p>
+
+<h2 id="edits">How do you show an edited message?</h2>
+<p><strong>Right-click or long-press a message in the phone and choose “Edit text”.</strong> Type the new wording and press Enter: the message gets an “Edited” label, and the old text is kept as the earlier version. Under “Story reply · earlier version” you can show that earlier version above the message, as iMessage does.</p>
+
+<h2 id="reactions">Can a message have several reactions?</h2>
+<p><strong>Yes.</strong> Type more than one emoji in the reaction field, for example ❤️😂. In iMessage up to three reactions are stacked; tick “Classic tapback icons” for the older heart, thumbs, HA HA, !! and ? style.</p>
+
+<h2 id="channels">What about channels and communities?</h2>
+<ul>
+  <li><strong>Telegram channel:</strong> in the <a href="/telegram-chat-generator/">Telegram generator</a>, tick “Channel”. The header shows a subscriber count, each post gets a view count, and the message field becomes a Mute bar.</li>
+  <li><strong>WhatsApp Updates and Communities:</strong> in the <a href="/whatsapp-chat-list-mockup/">WhatsApp chat list mockup</a>, switch to Updates for status cards and a channels list, or to Communities for a community with its announcement and group rows.</li>
+  <li><strong>Notification from a message:</strong> choose “Make a notification” in a message’s menu to open the <a href="/iphone-notification-generator/">lock screen generator</a> with that message as the newest notification.</li>
+</ul>
+
+<h2 id="use-responsibly">How should you use these details?</h2>
+<p><strong>Use them to tell a clear, fictional story or to design and teach.</strong> Use made-up names and groups, and do not present a mockup as a real conversation, poll result or location. See the <a href="/acceptable-use/">acceptable use policy</a>.</p>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>Do the poll numbers update by themselves?</h3>
+<p>No. You type the vote counts, and the bars are drawn from those numbers.</p>
+<h3>Can I use a real map screenshot instead?</h3>
+<p>You can send any image you have the right to use as a photo message. The Location card itself always uses DummyDetail’s own drawn map.</p>
+<h3>Will these details show in videos?</h3>
+<p>Yes. Polls, locations, story replies, edits and reactions all appear in exported videos and GIFs.</p>
+`,
+  },
 ];

@@ -46,3 +46,13 @@
     addEventListener('scroll', upd, { passive: true }); upd();
   }
 })();
+/* Offline note: the generators keep working offline once a page has been opened before. */
+(() => {
+  let el;
+  const upd = () => {
+    if (navigator.onLine) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('div'); el.className = 'offline-note'; el.setAttribute('role', 'status'); el.textContent = 'You’re offline. Pages you’ve opened before still work, and everything you make stays on this device.'; document.body.appendChild(el); }
+    el.hidden = false;
+  };
+  addEventListener('online', upd); addEventListener('offline', upd); if (document.body) upd(); else addEventListener('DOMContentLoaded', upd);
+})();

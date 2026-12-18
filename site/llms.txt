@@ -106,6 +106,8 @@ All chats, posts and videos made with DummyDetail are fictional mockups for ente
 - [How to make a fake text conversation (step by step)](https://dummydetail.com/guides/how-to-make-a-fake-text-conversation/): Make a realistic fake text conversation in 5 steps: pick the app, set the contact, write both sides, add details and export. Free, no watermark.
 - [How to make a texting story video for TikTok](https://dummydetail.com/guides/texting-story-video-for-tiktok/): Write, animate and export a texting story video for TikTok, Reels and Shorts: script tips, pacing, 9:16 settings and a free 4K chat video tool.
 - [How to spot a fake chat screenshot](https://dummydetail.com/guides/how-to-spot-a-fake-chat-screenshot/): Visual clues that a chat screenshot may be fake, why they are never proof, and how to verify a conversation properly. A guide from a chat mockup maker.
+- [How to turn a chat mockup into a GIF, a video or a set of screenshots](https://dummydetail.com/guides/turn-a-chat-mockup-into-a-gif/): Export a chat mockup as a looping GIF, an MP4 with message sounds, a framed phone image or a set of screenshots. Step by step, free, in your browser.
+- [How to add polls, locations, story replies and edits to a chat mockup](https://dummydetail.com/guides/polls-locations-and-story-replies-in-chat-mockups/): How to add polls, location cards, story replies, edited messages, stacked reactions, Telegram channel posts and WhatsApp channels to a chat mockup.
 
 ## About
 

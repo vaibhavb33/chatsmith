@@ -124,7 +124,6 @@ ${GTM}
 <meta name="apple-mobile-web-app-title" content="${BRAND}">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="/assets/site.css?v=${VER}">
-${p.studio ? `<link rel="preload" href="/assets/studio.js?v=${VER}" as="script">` : ''}
 ${crumbs}
 ${extraHead}
 </head>
@@ -151,7 +150,7 @@ ${main}
   <small>© ${new Date().getFullYear()} ${BRAND}. For entertainment purposes only.</small>
 </div></footer>
 <a class="m-cta" href="/app/?platform=whatsapp&amp;mode=chat" aria-hidden="true" tabindex="-1"><span>Make your own chat — free</span><b>Open studio →</b></a>
-${p.studio ? `<script src="/assets/studio.js?v=${VER}" defer></script>` : ''}
+${p.studio ? `<script>/* load the editor when it is on screen or about to be; pages stay light until then */(function(){var d=document,w=window,on=0,el=d.getElementById("studio");function go(){if(on)return;on=1;var s=d.createElement("script");s.src="/assets/studio.js?v=${VER}";d.body.appendChild(s);}if(!el||el.getBoundingClientRect().top<innerHeight*1.5||location.hash){go();return;}if("IntersectionObserver" in w){new IntersectionObserver(function(e,o){if(e.some(function(x){return x.isIntersecting})){o.disconnect();go();}},{rootMargin:"900px 0px"}).observe(el);}["pointerdown","keydown","touchstart"].forEach(function(t){w.addEventListener(t,go,{once:true,passive:true});});w.addEventListener("load",function(){setTimeout(go,2500);});})();</script>` : ''}
 <script src="/assets/pwa.js?v=${VER}" defer></script>
 </body>
 </html>

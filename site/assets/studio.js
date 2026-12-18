@@ -32,7 +32,7 @@ const COMMENTS = ['igcomments', 'ttcomments', 'ytcomments', 'xreplies', 'fbcomme
 const LABELS = { tiktokdm: 'TikTok DM', xdm: 'X DM', ios6: 'iOS 6 (Classic)', snapchat: 'Snapchat', threadsdm: 'Threads DM', redditchat: 'Reddit chat', linkedin: 'LinkedIn', gmessages: 'Google Messages', signal: 'Signal', metabiz: 'Meta Business Suite', line: 'LINE', kakaotalk: 'KakaoTalk', tinder: 'Tinder', bumble: 'Bumble', grindr: 'Grindr', wechat: 'WeChat', slack: 'Slack', teams: 'Microsoft Teams', bluesky: 'Bluesky', viber: 'Viber', hinge: 'Hinge', androidold: 'Android Old', whatsapp: 'WhatsApp', imessage: 'iMessage', instagram: 'Instagram DM', messenger: 'Messenger', telegram: 'Telegram', discord: 'Discord', igpost: 'IG post', ttpost: 'TikTok post', ytpost: 'YouTube video', xpost: 'X post', fbpost: 'Facebook post', threadspost: 'Threads post', redditpost: 'Reddit post', lipost: 'LinkedIn post', aichat: 'AI chat', email: 'Email', lockscreen: 'Lock screen', callscreen: 'Call screen', igstory: 'IG story', iginbox: 'IG inbox', wainbox: 'WhatsApp chats', igactivity: 'IG activity', ttfeed: 'TikTok feed', igprofile: 'IG profile', igcomments: 'IG comments', ttcomments: 'TikTok comments', ytcomments: 'YouTube comments', xreplies: 'X replies' };
 const COLORS = ['#E5484D', '#0091FF', '#30A46C', '#F76B15', '#8E4EC6', '#D6409F', '#12A594', '#C29100'];
 const RTL = /[֐-ࣿיִ-ﻼ]/;
-const TYPES = [['text', 'Text'], ['image', 'Photo'], ['sticker', 'Sticker'], ['voice', 'Voice note'], ['call', 'Call'], ['snap', 'Snap status'], ['date', 'Date / system']];
+const TYPES = [['text', 'Text'], ['image', 'Photo'], ['sticker', 'Sticker'], ['voice', 'Voice note'], ['call', 'Call'], ['snap', 'Snap status'], ['poll', 'Poll'], ['location', 'Location'], ['date', 'Date / system']];
 const SNAPK = { photo: ['Photo Snap', '#F23C57'], video: ['Video Snap', '#A05DCD'], chat: ['Chat', '#0FADFF'] };
 const SNAPS = { opened: 'Opened', delivered: 'Delivered', new: 'New Snap', received: 'Received', screenshot: 'Screenshot', replayed: 'Replayed', saved: 'Saved' };
 const snapLabel = (m) => SNAPS[m.snapState || 'opened'] || 'Opened';
@@ -327,8 +327,8 @@ function allSrcs(s) {
 }
 const preload = (s) => Promise.all(allSrcs(s).map(loadImg));
 function cover(ctx, im, x, y, w, h) {
-  const s = Math.max(w / im.naturalWidth, h / im.naturalHeight);
-  const iw = im.naturalWidth * s, ih = im.naturalHeight * s;
+  const nw = im.naturalWidth || im.width, nh = im.naturalHeight || im.height, s = Math.max(w / nw, h / nh);
+  const iw = nw * s, ih = nh * s;
   ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
 }
 function contain(ctx, im, x, y, w, h) {
@@ -500,7 +500,7 @@ function defaultState(platform = 'whatsapp') {
     hour: 'auto', sep: ':', convDate: '', startTime: '09:41', autoStep: false, network: 'auto', signal: 100,
   };
 }
-function AUDIO_DEF() { return { on: true, vol: 70, profile: 'balanced', click: true, clickVol: 60, sent: true, sentVol: 80, recv: true, recvVol: 80 }; }
+function AUDIO_DEF() { return { on: true, vol: 70, profile: 'auto', click: true, clickVol: 60, sent: true, sentVol: 80, recv: true, recvVol: 80 }; }
 const AU = (s) => (s.video.audio = { ...AUDIO_DEF(), ...(s.video.audio || {}) });
 function merge(saved, platform) {
   const d = defaultState(platform);
@@ -542,13 +542,19 @@ function toonPanel() {
     h += '<div class="toon-body"><canvas class="toon-pv" width="160" height="160" aria-label="Cartoon avatar preview"></canvas><div class="toon-opts">'
       + '<span>Skin</span>' + sw('skin', TOON.skin) + '<span>Hair</span><div class="toon-hair">' + TOON.hair.map(([k, l]) => '<button type="button" data-act="toon" data-k="hair" data-v="' + k + '" class="' + (o.hair === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>'
       + '<span>Hair colour</span>' + sw('hairC', TOON.hairC) + '<span>Top</span>' + sw('top', TOON.top)
-      + '<div class="toon-hair"><button type="button" data-act="toon" data-k="glasses" data-v="' + (o.glasses ? '' : '1') + '" class="' + (o.glasses ? 'on' : '') + '">👓 Glasses</button></div></div>'
+      + ['mood', 'beard', 'glasses', 'hat', 'outfit'].map((key) => '<span>' + { mood: 'Expression', beard: 'Facial hair', glasses: 'Glasses', hat: 'Hat', outfit: 'Outfit' }[key] + '</span><div class="toon-hair">' + TOON[key].map(([k, l]) => '<button type="button" data-act="toon" data-k="' + key + '" data-v="' + k + '" class="' + ((key === 'glasses' ? (o.glasses === '1' || o.glasses === true ? 'round' : o.glasses || '') : o[key]) === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>').join('')
+      + (o.hat && o.hat !== 'none' ? '<span>Hat colour</span>' + sw('hatC', TOON.hatC) : '') + '</div>'
       + '<div class="toon-go"><button type="button" class="btn btn-primary btn-sm" data-act="toon-use" data-v="contact">Use for ' + esc(st.title || 'contact') + '</button><button type="button" class="btn btn-sm" data-act="toon-use" data-v="me">Use for me</button>' + (toonActive(st) ? '<button type="button" class="link" data-act="toon-off">Remove</button>' : '') + '</div></div>';
   }
   return h + '</div>';
 }
 function toonPaint() { const pv = root.querySelector('.toon-pv'); if (!pv) return; const g = pv.getContext('2d'); g.clearRect(0, 0, 160, 160); g.fillStyle = '#E9E5FB'; g.beginPath(); g.arc(80, 80, 80, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(80, 80, 80, 0, 7); g.clip(); drawToon(g, toonOf(st), 0, 8, 160); g.restore(); }
 function toonApply() { if (toonActive(st) || st.toonOn) { const u = toonURL(toonOf(st)); st.avatar = u; st.toonOn = true; st.toonLen = u.length; } if (st.toonMe && st.meAvatar && st.meAvatar.length === st.toonMeLen) { st.meAvatar = toonURL(toonOf(st)); st.toonMeLen = st.meAvatar.length; } }
+function tgRow() {
+  if (PB(st) !== 'telegram' || st.group) return '';
+  return '<div class="chk-row">' + fC('tgChannel', 'Channel (views on posts, Mute bar)', !!st.tgChannel) + '</div>' + (st.tgChannel ? '<div class="row2">' + fT('tgSubs', 'Subscribers', st.tgSubs ?? '12,480', 'e.g. 12,480') + '<div class="chk-row" style="align-self:end">' + fC('tgMuted', 'Muted (shows Unmute)', !!st.tgMuted) + '</div></div><p class="hint">Each post shows a view count; set one per message under “More”, or leave it to pick one.</p>' : '');
+}
+function tapRow() { return PB(st) === 'imessage' ? '<div class="chk-row">' + fC('tapClassic', 'Classic tapback icons (♥ 👍 HA HA !! ?)', !!st.tapClassic) + '</div>' : ''; }
 function xRow() {
   if (st.platform !== 'xdm' || st.group) return '';
   return '<div class="row2">' + fT('joined', 'Joined (intro)', st.joined ?? 'March 2021', 'e.g. March 2021') + fT('followers', 'Followers (intro)', st.followers ?? '1,204', 'e.g. 1,204') + '</div><div class="row2">' + fT('xBell', 'Notifications badge', st.xBell ?? '6', 'blank = none') + fT('xPeople', 'Middle tab badge', st.xPeople ?? '1', 'blank = none') + '</div><div class="chk-row">' + fC('xTabs', 'Bottom tab bar', st.xTabs !== false) + fC('xHomeDot', 'Blue dot on Home', st.xHomeDot !== false) + '</div>';
@@ -578,6 +584,7 @@ function chatLayout(s, n) {
     .map((m) => {
       let time = m.type === 'date' ? m.time : (sh.times === false ? '' : dispTime(s, m.time));
       if (m.edited && T.timeInside && m.type !== 'date') time = `${PB(s) === 'telegram' ? 'edited' : 'Edited'}${time ? ' ' + time : ''}`;
+      if (tgCh(s) && m.type !== 'date' && m.from !== 'me' && !m.hideTime) time = '👁 ' + (m.views || kNum(800 + (hash(String(m.id || m.text)) % 9000))) + '  ' + time;
       if (m.hideTime) time = '';
       const clean = m.text ? cleanText(m.text) : m.text, fm = m.type === 'text' && s.richText !== false ? parseFmt(clean) : null;
       if (m.deleted) { const nm = m.from === 'me' ? 'You' : (s.group ? person(s, m).name : s.title); const un = ['instagram', 'messenger', 'imessage', 'threadsdm', 'xdm'].includes(PB(s));
@@ -655,7 +662,11 @@ function bubbleLayout(s, msgs, T) {
       bw = Math.max(Math.min(250, maxB), Math.ceil(nameW) + px * 2); bh = 46 + nameH + (T.timeInside ? 12 : 0);
     } else if (m.type === 'call') {
       bw = Math.max(Math.min(236, maxB), Math.ceil(nameW) + px * 2); bh = 58 + nameH;
+    } else if (m.type === 'poll' || m.type === 'location') {
+      bw = Math.max(Math.min(m.type === 'poll' ? 272 : 252, maxB), Math.ceil(nameW) + px * 2); bh = cardH(s, m, bw, fs) + nameH + (T.timeInside ? 14 : 0);
     }
+    if (m.story && m.type === 'text') { it.storyY = y; y += 158; }
+    if (m.prev && m.showPrev && m.type === 'text') { mctx.font = `${fs}px ${FONT}`; it.prevLines = wrap(m.prev, maxText); it.prevY = y; y += it.prevLines.length * lh + py * 2 + 6; }
     it.bw = bw; it.bh = bh;
     it.bx = it.mine ? W - T.side - avMe - bw : T.side + avSpace;
     if (T.avTop && it.first && (!it.mine || T.avMe)) it.avTop = true;
@@ -692,6 +703,7 @@ function flatLayout(s, msgs) {
       if (m.text) { it.capLines = wrap(m.text, maxT); it.capY = y; y += it.capLines.length * 20; }
     } else if (m.type === 'sticker') { it.by = y + 2; y += 128; }
     else if (m.type === 'snap') { it.by = y + 4; y += 54; }
+    else if (m.type === 'poll' || m.type === 'location') { it.by = y + 4; it.fh = cardH(s, m, 260, 15); y += it.fh + 8; }
     else { it.by = y + 4; y += 56; }
     if (m.reaction) { it.reactY = y + 4; y += 30; }
     items.push(it);
@@ -767,7 +779,11 @@ function swipeHint(ctx, it, d, c, s) {
   ctx.beginPath(); ctx.moveTo(x - 1, y - 6); ctx.lineTo(x - 6, y - 1.5); ctx.lineTo(x - 1, y + 3); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x - 6, y - 1.5); ctx.lineTo(x + 1, y - 1.5); ctx.quadraticCurveTo(x + 6, y - 1.5, x + 6, y + 5); ctx.stroke(); ctx.restore();
 }
+const tgCh = (s) => PB(s) === 'telegram' && !!s.tgChannel && !s.group;
+const kNum = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
 function drawChat(ctx, s, f = {}) {
+  if (tgCh(s) && !s._tg) s = { ...s, _tg: 1, subtitle: (s.tgSubs ?? '12,480') + ' subscribers', status: '' };
+  ANIM_T = f.t != null ? f.t : performance.now();
   const T = TH(s), c = PAL(s), bare = !!f.bare;
   const n = f.n == null ? s.messages.length : f.n;
   const SH = bare ? bareH(s) : f.long ? screenH(s, true) : H;
@@ -849,6 +865,7 @@ function drawTypingBubble(ctx, s, T, c, y, t) {
   }
   ctx.globalAlpha = 1;
 }
+const maxBW = (T) => Math.round(W * (T.maxW || 0.75));
 function bubble(ctx, it, T, fill) {
   const { bx: x, by: y, bw: w, bh: h, mine } = it;
   ctx.fillStyle = fill;
@@ -882,6 +899,82 @@ function bubble(ctx, it, T, fill) {
   }
 }
 const isGif = (src) => /^data:image\/gif/i.test(src || '');
+const GIFS = {}; let ANIM_T = 0, GIF_TIMER = 0;
+function gifFrame(src) {
+  if (!isGif(src) || typeof ImageDecoder === 'undefined') return null;
+  const g = GIFS[src];
+  if (!g) {
+    GIFS[src] = 'loading';
+    (async () => { try {
+      const data = await (await fetch(src)).arrayBuffer(), dec = new ImageDecoder({ data, type: 'image/gif' }); await dec.tracks.ready;
+      const n = Math.min(dec.tracks.selectedTrack.frameCount, 150), frames = []; let acc = 0;
+      for (let i = 0; i < n; i++) { const { image } = await dec.decode({ frameIndex: i }); const dur = Math.max(20, (image.duration || 100000) / 1000); frames.push({ bmp: await createImageBitmap(image), t0: acc, dur }); image.close(); acc += dur; }
+      GIFS[src] = frames.length > 1 ? { frames, total: acc } : 'still'; if (frames.length > 1) gifTick();
+    } catch { GIFS[src] = 'still'; } })();
+    return null;
+  }
+  if (typeof g !== 'object') return null;
+  const tt = ANIM_T % g.total; return (g.frames.find((f) => tt < f.t0 + f.dur) || g.frames[0]).bmp;
+}
+/* keep the preview moving while a decoded GIF is on screen */
+function gifTick() {
+  if (GIF_TIMER) return;
+  GIF_TIMER = setInterval(() => {
+    const on = typeof st !== 'undefined' && !isPost(st) && st.messages.some((m) => typeof GIFS[m.img] === 'object');
+    if (!on) { clearInterval(GIF_TIMER); GIF_TIMER = 0; return; }
+    if (!document.hidden && !ui.playing && !ui.exporting) preview();
+  }, 90);
+}
+/* poll options: one per line, "Option = votes"; start a line with * for your own vote */
+function pollOpts(m) {
+  return String(m.optsText ?? 'Pizza = 3\n*Tacos = 5\nSushi = 2').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 8).map((l) => {
+    const mine = /^[*✓]/.test(l); l = l.replace(/^[*✓]\s*/, ''); const mm = l.match(/^(.*?)(?:\s*[=:|]\s*(\d+))?$/); return { t: (mm[1] || l).trim(), v: +(mm[2] || 0), mine };
+  });
+}
+/* our own simple map drawing: blocks, a park, water and roads from a seed */
+function mapTile(ctx, x, y, w, h, dark, seed) {
+  let r = seed >>> 0 || 7; const rnd = () => ((r = (Math.imul(r, 1103515245) + 12345) >>> 0) / 4294967296);
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.fillStyle = dark ? '#2B3036' : '#EEF0E8'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = dark ? '#28402E' : '#CFE8C6'; ctx.beginPath(); ctx.ellipse(x + w * (0.15 + rnd() * 0.2), y + h * (0.2 + rnd() * 0.5), w * 0.22, h * 0.3, rnd(), 0, 7); ctx.fill();
+  ctx.fillStyle = dark ? '#1F3A55' : '#BFDDF6'; ctx.beginPath(); ctx.moveTo(x + w * 0.7, y + h); ctx.quadraticCurveTo(x + w * (0.75 + rnd() * 0.1), y + h * 0.5, x + w, y + h * 0.35); ctx.lineTo(x + w, y + h); ctx.fill();
+  const road = (pts, wd) => { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = dark ? '#1C1F23' : '#D6D8D2'; ctx.lineWidth = wd + 2; ctx.beginPath(); pts.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.stroke(); ctx.strokeStyle = dark ? '#474D55' : '#FFFFFF'; ctx.lineWidth = wd; ctx.stroke(); };
+  for (let i = 0; i < 3; i++) { const yy = y + h * (0.2 + i * 0.3 + rnd() * 0.08); road([[x - 5, yy], [x + w + 5, yy + (rnd() - 0.5) * 30]], 4); }
+  for (let i = 0; i < 3; i++) { const xx = x + w * (0.15 + i * 0.32 + rnd() * 0.08); road([[xx, y - 5], [xx + (rnd() - 0.5) * 30, y + h + 5]], 4); }
+  road([[x - 5, y + h * 0.85], [x + w * 0.5, y + h * 0.55], [x + w + 5, y + h * 0.15]], 7);
+  ctx.restore();
+}
+function mapPin(ctx, cx, cy, live, s, p) {
+  if (live) { ctx.fillStyle = 'rgba(29,155,240,.22)'; ctx.beginPath(); ctx.arc(cx, cy, 26, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 17, 0, 7); ctx.fill(); avatar(ctx, p, cx - 14.5, cy - 14.5, 29); return; }
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2; ctx.fillStyle = '#EA4335'; ctx.beginPath(); ctx.moveTo(cx, cy + 4); ctx.bezierCurveTo(cx - 13, cy - 10, cx - 11, cy - 30, cx, cy - 30); ctx.bezierCurveTo(cx + 11, cy - 30, cx + 13, cy - 10, cx, cy + 4); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#7A1A12'; ctx.beginPath(); ctx.arc(cx, cy - 18, 4.5, 0, 7); ctx.fill();
+}
+/* a poll or location card at (x, y) of width w: used by bubble and flat layouts */
+function cardH(s, m, w, fs = 15.5) {
+  if (m.type === 'location') return 126 + (m.addr || m.live ? 50 : 34);
+  mctx.font = `600 ${fs}px ${FONT}`; const q = wrap(m.text || 'Poll', w - 28); return 14 + q.length * Math.round(fs * 1.3) + 24 + pollOpts(m).length * 46 + 40;
+}
+function drawCard(ctx, s, m, x, y, w, ink, sub, acc, fs = 15.5, r = 12) {
+  if (m.type === 'location') {
+    ctx.save(); rr(ctx, x, y, w, 126, [r, r, 0, 0]); ctx.clip(); mapTile(ctx, x, y, w, 126, s.dark, hash(m.id)); ctx.restore();
+    mapPin(ctx, x + w / 2, y + 66, !!m.live, s, m.from === 'me' ? { name: 'Me', avatar: s.meAvatar, color: '#7C3AED' } : { name: s.title, avatar: s.avatar, color: s.people?.[0]?.color });
+    const t = m.text || (m.live ? 'Live location' : 'Location'); txt(ctx, fit(`600 15px ${FONT}`, t, w - 24), x + 12, y + 126 + 18, `600 15px ${FONT}`, ink);
+    const sb = m.live ? (m.until ? 'Live until ' + m.until : 'Sharing live location') : (m.addr || ''); if (sb) txt(ctx, fit(`13px ${FONT}`, sb, w - 24), x + 12, y + 126 + 37, `13px ${FONT}`, sub);
+    return;
+  }
+  const lh = Math.round(fs * 1.3); mctx.font = `600 ${fs}px ${FONT}`; const q = wrap(m.text || 'Poll', w - 28), op = pollOpts(m), tot = Math.max(1, op.reduce((a, o) => a + o.v, 0));
+  let yy = y + 12; q.forEach((l, k) => txt(ctx, l, x + 14, yy + k * lh + lh / 2, `600 ${fs}px ${FONT}`, ink)); yy += q.length * lh + 4;
+  txt(ctx, m.multi ? 'Select one or more' : 'Select one', x + 14, yy + 8, `12.5px ${FONT}`, sub); yy += 22;
+  op.forEach((o, k) => { const oy = yy + k * 46;
+    if (o.mine) { ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(x + 24, oy + 12, 9, 0, 7); ctx.fill(); stroke(ctx, [[x + 20, oy + 12], [x + 23, oy + 15], [x + 28.5, oy + 9]], s.dark || acc === '#FFFFFF' ? '#000' : '#fff', 1.8); }
+    else { ctx.strokeStyle = sub; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x + 24, oy + 12, 8.5, 0, 7); ctx.stroke(); }
+    txt(ctx, fit(`${fs - 1}px ${FONT}`, o.t, w - 80), x + 42, oy + 12, `${fs - 1}px ${FONT}`, ink); txt(ctx, String(o.v), x + w - 14, oy + 12, `13px ${FONT}`, sub, 'right');
+    ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = sub; rr(ctx, x + 42, oy + 27, w - 56, 5, 2.5); ctx.fill(); ctx.restore();
+    ctx.fillStyle = acc; rr(ctx, x + 42, oy + 27, Math.max(5, (w - 56) * o.v / tot), 5, 2.5); ctx.fill(); });
+  yy += op.length * 46;
+  ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = sub; ctx.fillRect(x, yy + 4, w, 1); ctx.restore();
+  txt(ctx, 'View votes', x + w / 2, yy + 22, `600 14px ${FONT}`, acc, 'center');
+}
 function gifBadge(ctx, x, y) {
   ctx.fillStyle = 'rgba(0,0,0,.55)'; rr(ctx, x, y, 34, 20, 10); ctx.fill();
   txt(ctx, 'GIF', x + 17, y + 10.5, `800 11px ${FONT}`, '#fff', 'center');
@@ -913,6 +1006,15 @@ function drawItem(ctx, s, it, T, c, grad) {
   const textC = mine ? c.outText : c.inText;
   const metaC = mine ? c.metaOut : c.metaIn;
   if (it.nameAbove) txt(ctx, p.name, bx + (T.avTop ? 2 : 12), it.top + 7, `${T.avTop ? '13px' : '12px'} ${FONT}`, c.nameC || c.meta);
+  if (it.storyY != null) {
+    const lab = mine ? (m.storyKind === 'mention' ? 'You mentioned them in your story' : 'You replied to their story') : (m.storyKind === 'mention' ? 'Mentioned you in their story' : 'Replied to your story');
+    const lf = `12.5px ${FONT}`, ex = mine ? W - T.side : bx; txt(ctx, lab, mine ? ex : ex, it.storyY + 8, lf, c.meta || c.sub, mine ? 'right' : 'left');
+    const tx = mine ? ex - 82 : ex + 8; ctx.fillStyle = s.dark ? '#3A3A3C' : '#D9D9DE'; ctx.fillRect(mine ? ex - 3 : ex, it.storyY + 20, 3, 132);
+    pic(ctx, m.img, mine ? tx - 4 : tx, it.storyY + 20, 78, 132, 10, PASTEL[hash(m.id) % PASTEL.length]);
+  }
+  if (it.prevY != null) { ctx.save(); ctx.globalAlpha = 0.45; const pw = Math.min(maxBW(T), Math.max(...it.prevLines.map((l) => measure(`${T.fs}px ${FONT}`, l))) + T.px * 2), ph = it.prevLines.length * Math.round(T.fs * (T.lhK || 1.3)) + T.py * 2, px0 = mine ? bx + bw - pw : bx;
+    ctx.fillStyle = mine ? (typeof (grad || c.out) === 'string' ? c.out : c.out) : c.in; rr(ctx, px0, it.prevY, pw, ph, Math.min(T.radius, ph / 2)); ctx.fill();
+    it.prevLines.forEach((l, k) => txt(ctx, l, px0 + T.px, it.prevY + T.py + (k + 0.5) * Math.round(T.fs * (T.lhK || 1.3)), `${T.fs}px ${FONT}`, textC)); ctx.restore(); }
   if (!it.bubbleless) bubble(ctx, it, T, mine ? grad || c.out : c.in);
   let cy = by + (it.nameInside ? 18 : 0) + (it.qh || 0);
   if (it.nameInside) txt(ctx, fit(`600 13px ${FONT}`, p.name, bw - T.px * 2), bx + T.px, by + T.py + 7, `600 13px ${FONT}`, p.color || c.accent);
@@ -945,7 +1047,7 @@ function drawItem(ctx, s, it, T, c, grad) {
     const pad = it.pad, ix = bx + pad, iy = cy + pad, r = Math.max(4, T.radius - pad);
     const im = getImg(m.img);
     ctx.save(); rr(ctx, ix, iy, it.imgW, it.imgH, m.text || !pad ? (pad ? [r, r, 4, 4] : r) : r); ctx.clip();
-    if (im) cover(ctx, im, ix, iy, it.imgW, it.imgH);
+    if (im) cover(ctx, gifFrame(m.img) || im, ix, iy, it.imgW, it.imgH);
     else { ctx.fillStyle = s.dark ? '#333' : '#D4D4D8'; ctx.fillRect(ix, iy, it.imgW, it.imgH); IC.image(ctx, ix + it.imgW / 2, iy + it.imgH / 2, s.dark ? '#777' : '#888'); }
     ctx.restore();
     if (isGif(m.img)) gifBadge(ctx, ix + 8, iy + 8);
@@ -969,6 +1071,10 @@ function drawItem(ctx, s, it, T, c, grad) {
     ctx.globalAlpha = 1;
     if (T.timeInside) { txt(ctx, m.dur || '0:12', x0, by + bh - 10, `11px ${FONT}`, metaC); meta(bx + bw - 7, by + bh - 10); }
     else txt(ctx, m.dur || '0:12', bx + bw - 14, midY, `13px ${FONT}`, col, 'right');
+  } else if (m.type === 'poll' || m.type === 'location') {
+    const acc = mine ? textC : (c.accent || '#1D9BF0');
+    drawCard(ctx, s, m, bx, cy, bw, textC, metaC, acc, fs, Math.min(T.radius, 16));
+    if (T.timeInside) meta(bx + bw - 9, by + bh - 9);
   } else if (m.type === 'call') {
     const missed = /missed|declined|no-answer/.test(m.call);
     const midY = cy + 29;
@@ -982,10 +1088,22 @@ function drawItem(ctx, s, it, T, c, grad) {
   if (m.reaction) {
     const ew = measure(`15px ${FONT}`, m.reaction);
     if (T.reactTop) {
-      const rx = mine ? bx - 4 : bx + bw + 4, ry = by - 4;
-      ctx.fillStyle = mine ? c.reactBg : c.out; ctx.strokeStyle = c.bg; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(rx, ry, 15, 0, 7); ctx.fill(); ctx.stroke();
-      txt(ctx, m.reaction, rx, ry + 1, `15px ${FONT}`, '#000', 'center');
+      const em = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(m.reaction)].map((x) => x.segment).filter((x) => x.trim()).slice(0, 3);
+      const fillC = mine ? c.reactBg : c.out, sg = mine ? -1 : 1;
+      for (let k = em.length - 1; k >= 0; k--) {
+        const rx = (mine ? bx - 4 : bx + bw + 4) + sg * k * 16, ry = by - 4;
+        ctx.fillStyle = fillC; ctx.strokeStyle = c.bg; ctx.lineWidth = 2.5;
+        if (k === 0) { ctx.beginPath(); ctx.arc(rx - sg * 10, ry + 13, 4.5, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(rx - sg * 14, ry + 19, 2.2, 0, 7); ctx.fill(); }
+        ctx.beginPath(); ctx.arc(rx, ry, 15, 0, 7); ctx.fill(); ctx.stroke();
+        const e = em[k], gc = mine ? (s.dark ? '#9A9AA0' : '#8E8E93') : '#FFFFFF';
+        if (s.tapClassic && /^(❤️|❤|👍|👎|😂|‼️|❓|\?|!!)$/u.test(e)) {
+          if (/❤/.test(e)) IC.heart(ctx, rx, ry - 6.5, 15, gc, gc);
+          else if (e === '😂') { txt(ctx, 'HA', rx, ry - 4, `800 8.5px ${FONT}`, gc, 'center'); txt(ctx, 'HA', rx, ry + 5, `800 8.5px ${FONT}`, gc, 'center'); }
+          else if (/‼|!!/.test(e)) txt(ctx, '!!', rx, ry + 1, `900 15px ${FONT}`, gc, 'center');
+          else if (/❓|\?/.test(e)) txt(ctx, '?', rx, ry + 1, `900 16px ${FONT}`, gc, 'center');
+          else { ctx.save(); ctx.filter = mine ? 'grayscale(1) brightness(1.1)' : 'grayscale(1) brightness(3)'; ctx.translate(rx, ry); if (e === '👎') ctx.scale(1, 1); txt(ctx, e, 0, 1, `14px ${FONT}`, '#000', 'center'); ctx.restore(); }
+        } else txt(ctx, e, rx, ry + 1, `15px ${FONT}`, '#000', 'center');
+      }
     } else {
       const w = ew + 14, rx = mine ? bx + bw - w - 8 : bx + 8, ry = by + bh - 4;
       ctx.fillStyle = c.reactBg; ctx.strokeStyle = s.dark ? c.bg : 'rgba(0,0,0,.06)'; ctx.lineWidth = 2;
@@ -1001,7 +1119,7 @@ function drawItem(ctx, s, it, T, c, grad) {
     if (mine && T.readOut && m.status === 'read') txt(ctx, T.readOut, tx, ty - 13, tf, c.metaOut2 || c.meta, al);
     if (mine && T.unreadOne && m.status !== 'read') txt(ctx, '1', tx, ty - 13, `700 11px ${FONT}`, '#E6B400', al);
   }
-  if (it.receipt) txt(ctx, it.receipt, bx + bw - 2, by + bh + (m.reaction && !T.reactTop ? 16 : 0) + 11, `${PB(s) === 'imessage' ? 600 : 400} 11.5px ${FONT}`, c.meta, 'right');
+  if (it.receipt) txt(ctx, it.receipt, bx + bw - 2, by + bh + (m.reaction && !T.reactTop ? 16 : 0) + (it.editedY ? 17 : 0) + 11, `${PB(s) === 'imessage' ? 600 : 400} 11.5px ${FONT}`, c.meta, 'right');
 }
 function drawFlatItem(ctx, s, it, c) {
   const m = it.m;
@@ -1034,7 +1152,7 @@ function drawFlatItem(ctx, s, it, c) {
   else if (m.type === 'image') {
     const im = getImg(m.img);
     ctx.save(); rr(ctx, 72, it.by, it.imgW, it.imgH, 8); ctx.clip();
-    if (im && !m.viewOnce) cover(ctx, im, 72, it.by, it.imgW, it.imgH); else { ctx.fillStyle = c.field; ctx.fillRect(72, it.by, it.imgW, it.imgH); if (m.viewOnce) txt(ctx, '① View once photo', 72 + it.imgW / 2, it.by + it.imgH / 2, `600 14px ${FONT}`, c.meta, 'center'); }
+    if (im && !m.viewOnce) cover(ctx, gifFrame(m.img) || im, 72, it.by, it.imgW, it.imgH); else { ctx.fillStyle = c.field; ctx.fillRect(72, it.by, it.imgW, it.imgH); if (m.viewOnce) txt(ctx, '① View once photo', 72 + it.imgW / 2, it.by + it.imgH / 2, `600 14px ${FONT}`, c.meta, 'center'); }
     ctx.restore();
     if (isGif(m.img) && !m.viewOnce) gifBadge(ctx, 80, it.by + 8);
     if (it.capLines) it.capLines.forEach((l, k) => txt(ctx, l, 72, it.capY + k * 20 + 10, `15px ${FONT}`, c.inText));
@@ -1042,6 +1160,8 @@ function drawFlatItem(ctx, s, it, c) {
     const im = getImg(m.img);
     if (im) contain(ctx, im, 72, it.by, 120, 120); else txt(ctx, m.text || '🙂', 132, it.by + 62, `84px ${FONT}`, '#000', 'center');
   } else {
+    if (m.type === 'poll' || m.type === 'location') { ctx.fillStyle = c.field; rr(ctx, 72, it.by, 260, it.fh, 10); ctx.fill(); drawCard(ctx, s, m, 72, it.by, 260, c.inText, c.meta, c.accent || '#5865F2', 15, 10); }
+    else {
     ctx.fillStyle = c.field; rr(ctx, 72, it.by, 240, 48, 8); ctx.fill();
     if (m.type === 'voice') {
       ctx.fillStyle = c.accent; ctx.beginPath(); ctx.arc(96, it.by + 24, 13, 0, 7); ctx.fill();
@@ -1053,6 +1173,7 @@ function drawFlatItem(ctx, s, it, c) {
       IC.phone(ctx, 84, it.by + 24, missed ? '#F23F43' : '#23A55A');
       txt(ctx, `${p.name} ${missed ? 'missed a call' : 'started a call'}`, 112, it.by + 18, `600 14px ${FONT}`, c.inText);
       txt(ctx, m.text || (m.dur || '12 min'), 112, it.by + 34, `12px ${FONT}`, c.meta);
+    }
     }
   }
   if (m.reaction) {
@@ -1420,8 +1541,14 @@ const TOON = {
   hairC: ['#1F1B18', '#5A3A22', '#C9962F', '#B4462B', '#A9A9AE', '#4C6EF5'],
   top: ['#6D28D9', '#E11D48', '#16A34A', '#F59E0B', '#1F2937', '#0EA5E9'],
   hair: [['short', 'Short'], ['long', 'Long'], ['bun', 'Bun'], ['curly', 'Curly'], ['buzz', 'Buzz'], ['none', 'None']],
+  mood: [['grin', '😁 Grin'], ['smile', '🙂 Smile'], ['happy', '😊 Happy'], ['wink', '😉 Wink'], ['neutral', '😐 Neutral'], ['surprised', '😮 Surprised']],
+  beard: [['none', 'No beard'], ['stubble', 'Stubble'], ['moustache', 'Moustache'], ['full', 'Full beard']],
+  hat: [['none', 'No hat'], ['beanie', 'Beanie'], ['cap', 'Cap'], ['band', 'Headband']],
+  glasses: [['', 'No glasses'], ['round', 'Round'], ['square', 'Square'], ['shades', 'Sunglasses']],
+  outfit: [['tee', 'T-shirt'], ['hoodie', 'Hoodie'], ['shirt', 'Shirt']],
+  hatC: ['#E11D48', '#2563EB', '#F59E0B', '#16A34A', '#1F2937', '#F8FAFC'],
 };
-const toonOf = (s) => ({ skin: TOON.skin[1], hairC: TOON.hairC[0], top: TOON.top[0], hair: 'short', glasses: false, ...(s.toon || {}) });
+const toonOf = (s) => ({ skin: TOON.skin[1], hairC: TOON.hairC[0], top: TOON.top[0], hair: 'short', glasses: '', mood: 'grin', beard: 'none', hat: 'none', outfit: 'tee', hatC: '', ...(s.toon || {}) });
 function drawToon(g, o, x, y, size) {
   g.save(); g.translate(x, y); g.scale(size / 100, size / 100); g.lineCap = 'round'; g.lineJoin = 'round';
   const hc = o.hairC, sk = o.skin, dk = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.round(v * k)); return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; };
@@ -1432,17 +1559,30 @@ function drawToon(g, o, x, y, size) {
   if (o.hair === 'curly') for (let a = 0; a < 11; a++) { const q = Math.PI * (0.95 + a * 0.11); g.beginPath(); g.arc(50 + Math.cos(q) * 24, 42 + Math.sin(q) * 25, 8, 0, 7); g.fill(); }
   // body and neck
   g.fillStyle = o.top; g.beginPath(); g.ellipse(50, 112, 40, 32, 0, 0, 7); g.fill();
+  if (o.outfit === 'hoodie') { g.strokeStyle = dk(o.top, 0.7); g.lineWidth = 2; g.beginPath(); g.moveTo(36, 84); g.quadraticCurveTo(50, 96, 64, 84); g.stroke(); stroke(g, [[45, 92], [44, 102]], dk(o.top, 0.6), 1.6); stroke(g, [[55, 92], [56, 102]], dk(o.top, 0.6), 1.6); }
+  if (o.outfit === 'shirt') { g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(42, 81); g.lineTo(50, 92); g.lineTo(46, 96); g.lineTo(38, 84); g.closePath(); g.fill(); g.beginPath(); g.moveTo(58, 81); g.lineTo(50, 92); g.lineTo(54, 96); g.lineTo(62, 84); g.closePath(); g.fill(); [96, 104].forEach((by) => { g.fillStyle = dk(o.top, 0.6); g.beginPath(); g.arc(50, by, 1.4, 0, 7); g.fill(); }); }
   g.fillStyle = dk(sk, 0.88); g.fillRect(43, 64, 14, 18); g.beginPath(); g.ellipse(50, 82, 7, 4, 0, 0, 7); g.fill();
   // ears + head
   g.fillStyle = sk; [[28.5, 48], [71.5, 48]].forEach(([ex, ey]) => { g.beginPath(); g.ellipse(ex, ey, 4.5, 6, 0, 0, 7); g.fill(); });
   g.beginPath(); g.ellipse(50, 45, 21.5, 25, 0, 0, 7); g.fill();
   // face
   g.fillStyle = 'rgba(244,114,128,.22)'; [[38, 56], [62, 56]].forEach(([cx, cy]) => { g.beginPath(); g.ellipse(cx, cy, 4.5, 2.8, 0, 0, 7); g.fill(); });
-  [[41.5, 47], [58.5, 47]].forEach(([ex, ey]) => { g.fillStyle = '#FFFFFF'; g.beginPath(); g.ellipse(ex, ey, 4.4, 5, 0, 0, 7); g.fill(); g.fillStyle = '#2B2118'; g.beginPath(); g.arc(ex + 0.4, ey + 0.6, 2.6, 0, 7); g.fill(); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(ex + 1.3, ey - 0.6, 0.9, 0, 7); g.fill(); });
+  [[41.5, 47], [58.5, 47]].forEach(([ex, ey], k) => {
+    if ((o.mood === 'wink' && k === 1) || o.mood === 'happy') { g.strokeStyle = '#2B2118'; g.lineWidth = 2; g.beginPath(); g.arc(ex, ey + 1.5, 3.6, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); return; }
+    const big = o.mood === 'surprised' ? 1.15 : 1; g.fillStyle = '#FFFFFF'; g.beginPath(); g.ellipse(ex, ey, 4.4 * big, 5 * big, 0, 0, 7); g.fill(); g.fillStyle = '#2B2118'; g.beginPath(); g.arc(ex + 0.4, ey + 0.6, 2.6, 0, 7); g.fill(); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(ex + 1.3, ey - 0.6, 0.9, 0, 7); g.fill(); });
   g.strokeStyle = dk(hc === '#A9A9AE' ? '#8A8A90' : hc, 1); g.lineWidth = 1.8; [[36.5, 39.5, 46], [53.5, 39.5, 63.5]].forEach(([a, by, b]) => { g.beginPath(); g.moveTo(a, by + 0.6); g.quadraticCurveTo((a + b) / 2, by - 1.8, b, by + 0.6); g.stroke(); });
   g.strokeStyle = dk(sk, 0.72); g.lineWidth = 1.5; g.beginPath(); g.moveTo(50, 50); g.quadraticCurveTo(48, 54.5, 51, 55); g.stroke();
-  g.fillStyle = '#8F2F2A'; g.beginPath(); g.moveTo(43.5, 59.5); g.quadraticCurveTo(50, 67, 56.5, 59.5); g.quadraticCurveTo(50, 61.5, 43.5, 59.5); g.fill();
-  g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(45, 60); g.quadraticCurveTo(50, 62, 55, 60); g.quadraticCurveTo(50, 63, 45, 60); g.fill();
+  if (o.mood === 'neutral') stroke(g, [[45, 61], [55, 61]], '#8F2F2A', 2);
+  else if (o.mood === 'surprised') { g.fillStyle = '#8F2F2A'; g.beginPath(); g.ellipse(50, 61.5, 3.4, 4.2, 0, 0, 7); g.fill(); }
+  else if (o.mood === 'smile' || o.mood === 'wink') { g.strokeStyle = '#8F2F2A'; g.lineWidth = 2; g.beginPath(); g.arc(50, 56.5, 6.5, Math.PI * 0.2, Math.PI * 0.8); g.stroke(); }
+  else { g.fillStyle = '#8F2F2A'; g.beginPath(); g.moveTo(43.5, 59.5); g.quadraticCurveTo(50, 67, 56.5, 59.5); g.quadraticCurveTo(50, 61.5, 43.5, 59.5); g.fill();
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(45, 60); g.quadraticCurveTo(50, 62, 55, 60); g.quadraticCurveTo(50, 63, 45, 60); g.fill(); }
+  // facial hair
+  if (o.beard && o.beard !== 'none') { const bc = o.hairC === '#A9A9AE' ? '#9A9AA0' : o.hairC; g.fillStyle = bc;
+    if (o.beard === 'stubble') { g.globalAlpha = 0.28; g.beginPath(); g.moveTo(29, 50); g.quadraticCurveTo(31, 72, 50, 71); g.quadraticCurveTo(69, 72, 71, 50); g.quadraticCurveTo(66, 62, 50, 64); g.quadraticCurveTo(34, 62, 29, 50); g.fill(); g.globalAlpha = 1; }
+    if (o.beard === 'full') { g.beginPath(); g.moveTo(28.5, 48); g.quadraticCurveTo(29, 76, 50, 76); g.quadraticCurveTo(71, 76, 71.5, 48); g.quadraticCurveTo(68, 60, 58, 58); g.quadraticCurveTo(50, 57, 42, 58); g.quadraticCurveTo(32, 60, 28.5, 48); g.fill();
+      g.fillStyle = '#8F2F2A'; g.beginPath(); g.ellipse(50, 62, 4.5, 2, 0, 0, 7); g.fill(); g.fillStyle = bc; }
+    if (o.beard === 'full' || o.beard === 'moustache') { g.beginPath(); g.moveTo(41, 58.5); g.quadraticCurveTo(46, 54, 50, 56.5); g.quadraticCurveTo(54, 54, 59, 58.5); g.quadraticCurveTo(50, 58, 41, 58.5); g.fill(); } }
   // hair in front
   g.fillStyle = hc;
   if (o.hair === 'buzz') { g.globalAlpha = 0.8; g.beginPath(); g.ellipse(50, 33, 21, 14, 0, Math.PI, 0); g.lineTo(71, 36); g.quadraticCurveTo(50, 27, 29, 36); g.closePath(); g.fill(); g.globalAlpha = 1; }
@@ -1451,7 +1591,13 @@ function drawToon(g, o, x, y, size) {
     g.quadraticCurveTo(70, 33, 62, 30); g.quadraticCurveTo(52, 37, 36, 33); g.quadraticCurveTo(30, 37, 27.5, 47); g.closePath(); g.fill();
     if (o.hair === 'long') { g.beginPath(); g.moveTo(27, 44); g.quadraticCurveTo(25, 62, 31, 70); g.lineTo(31, 46); g.closePath(); g.fill(); g.beginPath(); g.moveTo(73, 44); g.quadraticCurveTo(75, 62, 69, 70); g.lineTo(69, 46); g.closePath(); g.fill(); }
   }
-  if (o.glasses) { g.strokeStyle = '#1F2937'; g.lineWidth = 1.8; rr(g, 34.5, 41, 14, 11, 4); g.stroke(); rr(g, 51.5, 41, 14, 11, 4); g.stroke(); g.beginPath(); g.moveTo(48.5, 46); g.lineTo(51.5, 46); g.stroke(); }
+  const gs = o.glasses === '1' || o.glasses === true ? 'round' : o.glasses;
+  if (gs) { g.strokeStyle = '#1F2937'; g.lineWidth = 1.8; const sq = gs === 'square', sh = gs === 'shades';
+    [34.5, 51.5].forEach((gx) => { rr(g, gx, 41, 14, sq ? 10 : 11, sq ? 1.5 : 5); if (sh) { g.fillStyle = 'rgba(20,20,28,.88)'; g.fill(); } g.stroke(); });
+    g.beginPath(); g.moveTo(48.5, 46); g.lineTo(51.5, 46); g.stroke(); if (sh) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(37, 43, 4, 2); g.fillRect(54, 43, 4, 2); } }
+  if (o.hat === 'beanie') { const hc2 = o.hatC || '#E11D48'; g.fillStyle = hc2; g.beginPath(); g.moveTo(26.5, 34); g.quadraticCurveTo(27, 8, 50, 8); g.quadraticCurveTo(73, 8, 73.5, 34); g.closePath(); g.fill(); g.fillStyle = dk(hc2, 0.8); rr(g, 25, 29, 50, 9, 4); g.fill(); g.fillStyle = '#F8FAFC'; g.beginPath(); g.arc(50, 7, 5, 0, 7); g.fill(); }
+  if (o.hat === 'cap') { const hc2 = o.hatC || '#2563EB'; g.fillStyle = hc2; g.beginPath(); g.moveTo(27, 33); g.quadraticCurveTo(28, 11, 50, 11); g.quadraticCurveTo(72, 11, 73, 33); g.closePath(); g.fill(); g.fillStyle = dk(hc2, 0.78); g.beginPath(); g.moveTo(26, 33); g.quadraticCurveTo(50, 28, 86, 35); g.quadraticCurveTo(60, 38, 26, 36); g.closePath(); g.fill(); g.fillStyle = dk(hc2, 0.7); g.beginPath(); g.arc(50, 12, 2, 0, 7); g.fill(); }
+  if (o.hat === 'band') { g.fillStyle = o.hatC || '#F59E0B'; g.beginPath(); g.moveTo(28, 30); g.quadraticCurveTo(50, 18, 72, 30); g.lineTo(71, 35); g.quadraticCurveTo(50, 24, 29, 35); g.closePath(); g.fill(); }
   g.restore();
 }
 function toonURL(o) { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.fillStyle = '#E9E5FB'; g.fillRect(0, 0, 256, 256); drawToon(g, o, 0, 12, 256); return cv.toDataURL('image/png'); }
@@ -1562,7 +1708,7 @@ function drawSnapItem(ctx, s, it, c) {
   ctx.save(); ctx.translate(-52, 0);
   if (it.nl) { it.nl.forEach((l, k) => txt(ctx, l, W / 2, it.by + 8 + k * 16.5, `12.5px ${FONT}`, c.dateText || c.meta, 'center')); return; }
   if (it.date && /^new$/i.test(String(it.m.text).trim())) { /* handled below */ }
-  const bot = it.reactY != null ? it.reactY - 4 : it.by + (m.type === 'snap' ? 50 : it.lines ? it.lines.length * 20 : it.imgH ? it.imgH + 4 + (it.capLines ? it.capLines.length * 20 : 0) : 56);
+  const bot = it.reactY != null ? it.reactY - 4 : it.by + (m.type === 'snap' ? 50 : it.lines ? it.lines.length * 20 : it.imgH ? it.imgH + 4 + (it.capLines ? it.capLines.length * 20 : 0) : it.fh || 56);
   if (it.imgH && m.saved) { ctx.fillStyle = s.dark ? '#2A2A2C' : '#ECEEF1'; rr(ctx, 64, it.by - 4, W + 52 - 64 - 16, it.imgH + 8, 0); ctx.fill(); }
   ctx.fillStyle = col; ctx.fillRect(62, it.by - 1, 2, bot - it.by + 2);
   if (m.type === 'snap') {
@@ -1648,6 +1794,7 @@ function drawInput(ctx, s, T, c, y, SH, f) {
   if (s.platform === 'instagram' && s.os !== 'android') { igBar(ctx, s, c, y, SH, f); return; }
   if (s.platform === 'snapchat') { snapBar(ctx, s, c, y, SH, f, T); return; }
   if (s.platform === 'xdm') { xBar(ctx, s, c, y, SH, f, T); return; }
+  if (tgCh(s)) { ctx.fillStyle = c.input; ctx.fillRect(0, y, W, SH - y); ctx.fillStyle = s.dark ? '#000' : '#C8C7CC'; ctx.fillRect(0, y, W, 0.6); txt(ctx, s.tgMuted ? 'Unmute' : 'Mute', W / 2, y + 25, `500 17px ${FONT}`, c.accent || '#2AABEE', 'center'); IX.bell ? IX.bell(ctx, W - 30, y + 25, c.sub || '#8E8E93') : 0; return; }
   { const Is = pickSpec(s, T.inp, T.inpA); if (Is) { drawInputSpec(ctx, s, T, c, y, SH, f, Is); return; } }
   ctx.fillStyle = c.input; ctx.fillRect(0, y, W, SH - y);
   const cy = y + T.inputH / 2, text = f.input || '';
@@ -2147,7 +2294,13 @@ const XDEF = {
       { name: 'Jordan', avatar: '', note: 'Starlight', sub: 'Lo-fi Beats', song: true },
       { name: 'Sam Lee', avatar: '', note: 'Ocean Eyes', sub: 'Indie Mix', song: true },
       { name: 'Taylor', avatar: '', note: 'beach this weekend? 🌊', sub: '', song: false }] }),
-  wainbox: () => ({ rows: [
+  wainbox: () => ({ view: 'chats', channels: [
+    { name: 'Daily Plant Tips', avatar: '', text: '🌿 Water succulents less in winter. Once every 2–3 weeks is plenty.', time: '9:30', unread: '3', verified: false },
+    { name: 'City Running Club', avatar: '', text: 'Sunday 7am route is up — 10K along the river 🏃', time: 'Yesterday', unread: '', verified: false },
+    { name: 'Weekend Recipes', avatar: '', text: 'Photo', time: 'Friday', unread: '12', verified: true }],
+    suggest: 'Book Nook, Indie Games Daily, Sky Watchers', comms: [
+    { name: 'Maple Street Neighbours', avatar: '', groups: 'Announcements | Street party: who is bringing chairs? | 2m\nGarden swap | Ana: I have spare tomato seedlings | 1h\nLost & found | Found a blue bike helmet near no. 14 | Yesterday' },
+    { name: 'Class of 2016', avatar: '', groups: 'Announcements | Reunion date confirmed: 14 June 🎉 | Monday' }], rows: [
     { name: 'Alex', avatar: '', text: 'are you coming tonight?', time: '9:41', unread: '2', status: '' },
     { name: 'Family 🏡', avatar: '', text: 'Mom: dinner at 7', time: '9:12', unread: '5', status: '' },
     { name: 'Jordan', avatar: '', text: 'Ok see you there', time: 'Yesterday', unread: '', status: 'read' },
@@ -2202,6 +2355,8 @@ const XNEW = {
   'msgrinbox.rows': () => ({ name: 'New chat', avatar: '', avatar2: '', group: false, text: 'Sent a message', time: 'now', unread: true, online: false, seen: false }),
   'imsginbox.rows': () => ({ name: 'New contact', avatar: '', kind: 'person', text: 'New message', time: 'now', unread: true }),
   'iginbox.notes': () => ({ name: 'Friend', avatar: '', note: 'Song title', sub: 'Artist', song: true }),
+  'wainbox.channels': () => ({ name: 'New channel', avatar: '', text: 'Welcome to the channel!', time: 'now', unread: '1', verified: false }),
+  'wainbox.comms': () => ({ name: 'New community', avatar: '', groups: 'Announcements | Welcome everyone 👋 | now' }),
   'wainbox.rows': () => ({ name: 'New chat', avatar: '', text: 'Hello!', time: 'now', unread: '1', status: '' }),
   'igactivity.rows': () => ({ sec: 'New', name: 'new.user', avatar: '', text: 'liked your photo.', time: 'now', right: 'post', thumb: '' }),
   'igprofile.highlights': () => ({ title: 'New', img: '' }),
@@ -2953,6 +3108,7 @@ function drawIGInbox(ctx, s) {
   homeInd(ctx, s, fg);
 }
 function drawWAInbox(ctx, s) {
+  if (X(s).view === 'updates' || X(s).view === 'communities') return drawWAUpdates(ctx, s);
   const I = X(s), d = s.dark, fg = d ? '#E9EDEF' : '#111B21', grey = d ? '#8696A0' : '#667781', bg = d ? '#0B141A' : '#FFFFFF', green = d ? '#21C063' : '#1DAA61', field = d ? '#1F2C34' : '#F0F2F5', line = d ? '#222D34' : '#E9EDEF';
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
   statusBar(ctx, s, fg);
@@ -2994,6 +3150,70 @@ function drawWAInbox(ctx, s) {
   homeInd(ctx, s, fg);
 }
 
+/* WhatsApp Updates (status + channels) and Communities tabs: our own drawing of the layout */
+function waTabs(ctx, s, on, fg, grey, line) {
+  const d = s.dark, tabY = H - 84;
+  ctx.fillStyle = d ? '#0B141A' : '#FFFFFF'; ctx.fillRect(0, tabY, W, H - tabY); ctx.fillStyle = line; ctx.fillRect(0, tabY, W, 0.8);
+  [['Updates', 'ring'], ['Calls', 'phone'], ['Communities', 'people'], ['Chats', 'chat'], ['Settings', 'gear']].forEach(([t, k], i) => {
+    const cx = W / 10 + (i * W) / 5, cy = tabY + 20, act = k === on, c = act ? fg : grey;
+    if (act) { ctx.fillStyle = d ? '#103529' : '#D9FDD3'; rr(ctx, cx - 26, cy - 14, 52, 28, 14); ctx.fill(); }
+    if (k === 'phone') phoneIc(ctx, cx, cy, c, 20); else if (k === 'ring') IX.ring(ctx, cx, cy, c); else if (k === 'gear') IX.gear(ctx, cx, cy, c); else if (k === 'chat') IC.comment(ctx, cx, cy, c); else IX.people(ctx, cx, cy, c);
+    txt(ctx, t, cx, tabY + 46, `${act ? 600 : 500} 10.5px ${FONT}`, c, 'center');
+  });
+  homeInd(ctx, s, fg);
+  return tabY;
+}
+function drawWAUpdates(ctx, s) {
+  const I = X(s), d = s.dark, fg = d ? '#E9EDEF' : '#111B21', grey = d ? '#8696A0' : '#667781', green = d ? '#21C063' : '#1DAA61', field = d ? '#1F2C34' : '#F0F2F5', line = d ? '#222D34' : '#E9EDEF', top = SB;
+  const col = (n) => COLORS[(n || '').length % COLORS.length];
+  ctx.fillStyle = d ? '#0B141A' : '#FFFFFF'; ctx.fillRect(0, 0, W, H); statusBar(ctx, s, fg);
+  const comm = I.view === 'communities';
+  ctx.fillStyle = field; ctx.beginPath(); ctx.arc(30, top + 22, 15, 0, 7); ctx.fill(); IC.dots(ctx, 30, top + 22, fg);
+  if (!comm) { IX.search(ctx, W - 74, top + 22, fg, 1); IC.camera(ctx, W - 30, top + 22, fg); }
+  txt(ctx, comm ? 'Communities' : 'Updates', 16, top + 70, `700 32px ${FONT}`, fg);
+  let y = top + 100;
+  const tabY = H - 84, badge = (u, x, yy) => { const bw = Math.max(22, measure(`600 12px ${FONT}`, u) + 12); ctx.fillStyle = green; rr(ctx, x - bw, yy - 11, bw, 22, 11); ctx.fill(); txt(ctx, u, x - bw / 2, yy + 0.5, `600 12px ${FONT}`, d ? '#0B141A' : '#fff', 'center'); };
+  if (!comm) {
+    txt(ctx, 'Status', 16, y + 10, `700 20px ${FONT}`, fg); y += 30;
+    const ppl = [{ name: 'Add status', me: true }, ...((X(s, 'wainbox').rows || []).slice(0, 4))];
+    ppl.forEach((p, i) => { const x = 16 + i * 92; if (x > W - 60) return;
+      pic(ctx, '', x, y, 84, 120, 14, PASTEL[(i + 2) % PASTEL.length]);
+      if (p.me) { avatar(ctx, { name: 'Me', avatar: s.meAvatar || '', color: '#8696A0' }, x + 8, y + 8, 34); ctx.fillStyle = green; ctx.beginPath(); ctx.arc(x + 38, y + 38, 9, 0, 7); ctx.fill(); IC.plus(ctx, x + 38, y + 38, '#fff', 4.5); }
+      else { ctx.strokeStyle = green; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x + 25, y + 25, 19, 0, 7); ctx.stroke(); avatar(ctx, { name: p.name, avatar: p.avatar, color: col(p.name) }, x + 9, y + 9, 32); }
+      txt(ctx, fit(`600 13px ${FONT}`, p.me ? 'Add status' : p.name, 74), x + 8, y + 104, `600 13px ${FONT}`, '#fff');
+    });
+    y += 140;
+    txt(ctx, 'Channels', 16, y + 10, `700 20px ${FONT}`, fg);
+    const ex = 'Explore', ew = measure(`600 14px ${FONT}`, ex) + 26; ctx.fillStyle = field; rr(ctx, W - 16 - ew, y - 6, ew, 32, 16); ctx.fill(); txt(ctx, ex, W - 16 - ew / 2, y + 10, `600 14px ${FONT}`, fg, 'center');
+    y += 32;
+    (I.channels || []).forEach((r, ri) => { if (y > tabY - 80) return;
+      avatar(ctx, { name: r.name, avatar: r.avatar, color: col(r.name) }, 16, y + 10, 52);
+      const nf = `600 17px ${FONT}`, nm = fit(nf, r.name, W - 200); txt(ctx, nm, 82, y + 26, nf, fg);
+      if (r.verified) { const vx = 82 + measure(nf, nm) + 11; ctx.fillStyle = green; ctx.beginPath(); ctx.arc(vx, y + 26, 8, 0, 7); ctx.fill(); stroke(ctx, [[vx - 3.5, y + 26], [vx - 1, y + 28.5], [vx + 3.8, y + 23.5]], '#fff', 1.8); }
+      const u = String(r.unread || '').trim(); txt(ctx, r.time || '', W - 16, y + 26, `${u ? 600 : 400} 14px ${FONT}`, u ? green : grey, 'right');
+      txt(ctx, fit(`15px ${FONT}`, r.text, W - 82 - 60), 82, y + 50, `15px ${FONT}`, grey); if (u) badge(u, W - 16, y + 50);
+      y += 74;
+    });
+    const sug = String(I.suggest || '').split(',').map((t) => t.trim()).filter(Boolean);
+    if (sug.length && y < tabY - 90) { txt(ctx, 'Find channels to follow', 16, y + 14, `600 15px ${FONT}`, grey); y += 34;
+      sug.slice(0, 3).forEach((n, i) => { if (y > tabY - 60) return; avatar(ctx, { name: n, avatar: '', color: col(n) }, 16, y, 44); txt(ctx, fit(`600 16px ${FONT}`, n, W - 200), 72, y + 22, `600 16px ${FONT}`, fg); const fw = measure(`600 14px ${FONT}`, 'Follow') + 30; ctx.fillStyle = d ? '#103529' : '#D9FDD3'; rr(ctx, W - 16 - fw, y + 6, fw, 32, 16); ctx.fill(); txt(ctx, 'Follow', W - 16 - fw / 2, y + 22, `600 14px ${FONT}`, d ? '#D9FDD3' : '#005C4B', 'center'); y += 58; }); }
+  } else {
+    ctx.fillStyle = field; rr(ctx, 16, y + 4, 52, 52, 12); ctx.fill(); IX.people(ctx, 42, y + 30, grey); ctx.fillStyle = green; ctx.beginPath(); ctx.arc(64, y + 52, 10, 0, 7); ctx.fill(); IC.plus(ctx, 64, y + 52, '#fff', 5);
+    txt(ctx, 'New community', 84, y + 30, `600 17px ${FONT}`, fg); y += 70;
+    (I.comms || []).forEach((cm) => { if (y > tabY - 120) return;
+      ctx.fillStyle = d ? '#0B141A' : '#F7F8FA'; ctx.fillRect(0, y, W, 8); y += 16;
+      if (cm.avatar) pic(ctx, cm.avatar, 16, y, 52, 52, 12); else { ctx.fillStyle = col(cm.name); rr(ctx, 16, y, 52, 52, 12); ctx.fill(); txt(ctx, (cm.name || '?')[0].toUpperCase(), 42, y + 27, `700 22px ${FONT}`, '#fff', 'center'); }
+      txt(ctx, fit(`700 18px ${FONT}`, cm.name, W - 110), 84, y + 27, `700 18px ${FONT}`, fg); y += 64;
+      String(cm.groups || '').split('\n').filter(Boolean).forEach((ln, gi) => { if (y > tabY - 64) return; const [gn, msg, tm] = ln.split('|').map((t) => (t || '').trim());
+        const ann = gi === 0 && /announce/i.test(gn);
+        ctx.fillStyle = ann ? (d ? '#103529' : '#D9FDD3') : field; rr(ctx, 26, y + 6, 40, 40, 10); ctx.fill(); if (ann) IX.bell(ctx, 46, y + 26, d ? '#21C063' : '#1DAA61'); else IX.people(ctx, 46, y + 26, grey);
+        txt(ctx, fit(`600 16px ${FONT}`, gn, W - 190), 82, y + 18, `600 16px ${FONT}`, fg); txt(ctx, tm || '', W - 16, y + 18, `13px ${FONT}`, grey, 'right');
+        txt(ctx, fit(`14px ${FONT}`, msg || '', W - 82 - 20), 82, y + 39, `14px ${FONT}`, grey); y += 58; });
+      txt(ctx, '›  View all', 82, y + 12, `500 15px ${FONT}`, grey); y += 34;
+    });
+  }
+  waTabs(ctx, s, comm ? 'people' : 'ring', fg, grey, line);
+}
 /* Activity */
 function drawActivity(ctx, s) {
   const A = X(s), d = s.dark, fg = d ? '#F5F5F5' : '#000', grey = d ? '#A8A8A8' : '#737373', bg = d ? '#000' : '#fff';
@@ -3517,6 +3737,8 @@ function socialFrame(ctx, cw, ch, s, f) {
   const k = Math.min((cw * 0.86) / w, (ch * 0.86) / h) * z;
   const ox = (cw - w * k) / 2, oy = (ch - h * k) / 2, r = isPost(s) || f.bare ? 16 : 44;
   ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
+  if (s.out.frame && !isPost(s) && !f.bare) { ctx.save(); ctx.shadowColor = 'rgba(20,18,40,.3)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 16; ctx.fillStyle = '#1C1C1E'; rr(ctx, -14, -14, w + 28, h + 28, r + 14); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = '#3A3A3C'; ctx.lineWidth = 2; rr(ctx, -13, -13, w + 26, h + 26, r + 13); ctx.stroke(); ctx.fillStyle = '#2C2C2E'; rr(ctx, -17, 150, 4, 60, 2); ctx.fill(); rr(ctx, -17, 225, 4, 60, 2); ctx.fill(); rr(ctx, w + 13, 190, 4, 90, 2); ctx.fill(); }
   ctx.save(); ctx.shadowColor = 'rgba(20,18,40,.28)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
   ctx.fillStyle = '#000'; rr(ctx, 0, 0, w, h, r); ctx.fill(); ctx.restore();
   rr(ctx, 0, 0, w, h, r); ctx.clip();
@@ -3551,6 +3773,15 @@ const fileBase = (s) => `dummydetail-${s.platform}-${stamp()}`;
 /* ZIP (store) */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function zipScreens() {
+  if (isPost(st)) return; await preload(st);
+  const s = JSON.parse(JSON.stringify(st)); s.longShot = false; const T = TH(s), step = Math.max(200, H - SB - T.headerH - T.inputH - HOME - 60);
+  const cv = document.createElement('canvas'); renderTo(cv, { ...s, chatScroll: 0 }, 1, {}); const max = CHAT_MAX || 0;
+  const offs = []; for (let o = max; o > 0; o -= step) offs.push(o); offs.push(0);
+  const files = [];
+  for (let i = 0; i < offs.length; i++) { const c2 = document.createElement('canvas'); renderTo(c2, { ...s, chatScroll: offs[i] }, +ui.scale || 3, {}); const b = await new Promise((r) => c2.toBlob(r, 'image/png')); files.push({ name: `screen-${String(i + 1).padStart(2, '0')}.png`, data: await blobBytes(b) }); }
+  download(makeZip(files), `${fileBase(s)}-screens.zip`); toast(files.length === 1 ? 'The chat fits on one screen' : `${files.length} screens in the ZIP`);
+}
 function makeZip(files) {
   const enc = new TextEncoder(), parts = [], central = []; let off = 0;
   for (const f of files) {
@@ -3630,6 +3861,65 @@ function videoFrame(ctx, cw, ch, s, f) {
   ctx.fillStyle = '#000'; rr(ctx, ox, oy, W * k, H * k, 46 * k); ctx.fill(); ctx.restore();
   ctx.save(); rr(ctx, ox, oy, W * k, H * k, 46 * k); ctx.clip();
   ctx.setTransform(k, 0, 0, k, ox, oy); drawChat(ctx, s, f); ctx.restore();
+}
+/* small GIF89a encoder: one shared 256-colour palette built from the frames, LZW-compressed */
+function gifPalette(frames) {
+  const cnt = new Map();
+  for (const f of frames) { const d = f.data; for (let i = 0; i < d.length; i += 4 * 7) { const k = ((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3); cnt.set(k, (cnt.get(k) || 0) + 1); } }
+  const top = [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 256).map(([k]) => [((k >> 10) & 31) * 8 + 4, ((k >> 5) & 31) * 8 + 4, (k & 31) * 8 + 4]);
+  while (top.length < 256) top.push([0, 0, 0]);
+  const lut = new Uint8Array(32768);
+  for (let k = 0; k < 32768; k++) { const r = ((k >> 10) & 31) * 8 + 4, g = ((k >> 5) & 31) * 8 + 4, b = (k & 31) * 8 + 4; let bi = 0, bd = 1e9; for (let p = 0; p < 256; p++) { const q = top[p], dd = (q[0] - r) ** 2 * 3 + (q[1] - g) ** 2 * 4 + (q[2] - b) ** 2 * 2; if (dd < bd) { bd = dd; bi = p; if (!dd) break; } } lut[k] = bi; }
+  return { pal: top, lut };
+}
+function gifLZW(idx) {
+  const out = [], minCode = 8, clear = 256, eoi = 257; let size = 9, next = 258, dict = new Map(), cur = 0, bits = 0;
+  const emit = (code) => { cur |= code << bits; bits += size; while (bits >= 8) { out.push(cur & 255); cur >>>= 8; bits -= 8; } };
+  emit(clear); let w = idx[0];
+  for (let i = 1; i < idx.length; i++) { const k = idx[i], key = w * 4096 + k, hit = dict.get(key);
+    if (hit !== undefined) { w = hit; continue; }
+    emit(w); if (next < 4096) { dict.set(key, next++); if (next > (1 << size) && size < 12) size++; } else { emit(clear); dict = new Map(); size = 9; next = 258; }
+    w = k; }
+  emit(w); emit(eoi); if (bits > 0) out.push(cur & 255);
+  return { minCode, bytes: out };
+}
+function encodeGIF(frames, w, h, delays) {
+  const { pal, lut } = gifPalette(frames), parts = [];
+  const u8 = (...a) => parts.push(new Uint8Array(a)), u16 = (v) => [v & 255, (v >> 8) & 255];
+  parts.push(new TextEncoder().encode('GIF89a')); u8(...u16(w), ...u16(h), 0xF7, 0, 0);
+  parts.push(new Uint8Array(pal.flat()));
+  u8(0x21, 0xFF, 11, ...new TextEncoder().encode('NETSCAPE2.0'), 3, 1, 0, 0, 0);
+  frames.forEach((f, n) => {
+    const d = f.data, idx = new Uint8Array(w * h);
+    for (let i = 0, p = 0; p < idx.length; i += 4, p++) idx[p] = lut[((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3)];
+    u8(0x21, 0xF9, 4, 0, ...u16(delays[n]), 0, 0, 0x2C, 0, 0, 0, 0, ...u16(w), ...u16(h), 0);
+    const { minCode, bytes } = gifLZW(idx); u8(minCode);
+    for (let i = 0; i < bytes.length; i += 255) { const ch = bytes.slice(i, i + 255); parts.push(new Uint8Array([ch.length, ...ch])); }
+    u8(0);
+  });
+  u8(0x3B); return new Blob(parts, { type: 'image/gif' });
+}
+async function exportGif() {
+  if (ui.exporting) return; stopPlay(); ui.exporting = true;
+  const status = body.querySelector('.vstatus');
+  try {
+    await preload(st); const s = JSON.parse(JSON.stringify(st)); const tl = timeline(s);
+    const [vw, vh] = videoDims(s), k = 360 / Math.min(vw, vh), cw = Math.round(vw * k / 2) * 2, ch = Math.round(vh * k / 2) * 2;
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const ctx = cv.getContext('2d', { willReadFrequently: true });
+    const fps = 12, len = Math.min(tl.total, 30000), n = Math.ceil(len / (1000 / fps)), frames = [], delays = []; let last = '';
+    for (let i = 0; i <= n; i++) {
+      videoFrame(ctx, cw, ch, s, frameAt(s, tl, Math.min(i * 1000 / fps, len)));
+      const img = ctx.getImageData(0, 0, cw, ch), sig = img.data.length + ':' + crc32(img.data.subarray(0, img.data.length));
+      if (sig === last && frames.length) delays[delays.length - 1] += Math.round(100 / fps); else { frames.push(img); delays.push(Math.round(100 / fps)); last = sig; }
+      if (status) status.textContent = `Making GIF… ${Math.round((i / n) * 100)}%`;
+      if (i % 6 === 0) await new Promise((r) => setTimeout(r));
+    }
+    delays[delays.length - 1] += 150;
+    if (status) status.textContent = 'Compressing GIF…'; await new Promise((r) => setTimeout(r));
+    download(encodeGIF(frames, cw, ch, delays), `${fileBase(s)}.gif`);
+    if (status) status.textContent = len < tl.total ? 'GIF saved (first 30 seconds).' : 'GIF saved.'; toast('GIF downloaded');
+  } catch (e) { toast('Could not make the GIF'); if (status) status.textContent = ''; }
+  ui.exporting = false;
 }
 function pickMime() {
   if (!window.MediaRecorder) return null;
@@ -3744,11 +4034,13 @@ root.innerHTML = APP ? appShell() : `
     <div class="st-body"></div>
   </div>
   <div class="st-main">
-    <div class="st-stage"><canvas class="st-canvas" role="img" aria-label="Live mockup preview"></canvas></div>
+    <div class="st-stage"><canvas class="st-canvas" role="img" tabindex="0" aria-label="Live mockup preview" aria-describedby="st-sr"></canvas><p id="st-sr" class="sr-only" aria-live="off"></p><p class="sr-only">Keyboard: focus the preview, use the up and down arrow keys to pick a message, Enter to open its menu, Page Up and Page Down to scroll.</p></div>
     <div class="st-bar">
       <label class="st-scale">Size <select data-ui="scale"><option value="2">2× HD</option><option value="3" selected>3× Full HD</option><option value="4">4× Ultra</option><option value="1">1×</option></select></label>
       <button type="button" class="btn btn-primary" data-act="png">⬇ Download PNG</button>
       <button type="button" class="btn" data-act="copy">Copy</button>
+      <button type="button" class="btn st-chat-only" data-act="zip-screens" title="Long chat? Save it as a series of phone screenshots in a ZIP">⬇ Screens ZIP</button>
+      <button type="button" class="btn" data-act="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button><button type="button" class="btn" data-act="redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
       <button type="button" class="btn" data-act="share-link" title="Copy a link that opens this mockup in the studio. It lives in the link itself; nothing is uploaded.">🔗 Share link</button>
       <button type="button" class="btn st-chat-only" data-act="play">▶ Play</button>
     </div>
@@ -3768,7 +4060,7 @@ function schedule() {
   if (APP && !restoring && hist.length) { const u = root.querySelector('[data-act="undo"]'); if (u) u.disabled = false; }
 }
 function persist() {
-  if (!APP) { LS.set('cs_state_v1', st); return; }
+  if (!APP) { LS.set('cs_state_v1', st); commitHistory(); updateUndo(); return; }
   try { const q = new URLSearchParams(location.search); if (q.get('platform') !== st.platform) { q.set('platform', st.platform); q.set('mode', KIND_OF(st.platform)); q.delete('start'); history.replaceState(history.state, '', location.pathname + '?' + q); } } catch {}
   docs[active].state = st;
   commitHistory(); updateUndo();
@@ -3776,7 +4068,7 @@ function persist() {
 }
 /* type straight into the phone's message bar: Enter adds the message as the chosen sender */
 const PI_EMOJI = ['😂', '😭', '❤️', '😍', '🥹', '😊', '😅', '🙏', '👍', '🔥', '✨', '🎉', '😎', '🤔', '🙄', '😴', '😡', '🥲', '😘', '🤣', '👀', '💀', '🤝', '👏', '💯', '🙌', '😬', '🤗', '🥳', '😮', '😢', '🍕', '☕', '🎂', '🚗', '🏖️', '📸', '💪', '🌙', '⭐'];
-const INLINE = { text: '', who: 'me', el: null, reply: '', pend: 0, raf: 0, focus: 0, blink: 0 };
+const INLINE = { text: '', who: 'me', el: null, reply: '', edit: '', pend: 0, raf: 0, focus: 0, blink: 0 };
 const inlineTyping = () => INLINE.pend > 0 || (!!INLINE.text.trim() && INLINE.who !== 'me');
 function inlinePreviewF() {
   if (inlineTyping()) return { typing: true, t: performance.now() };
@@ -3815,11 +4107,11 @@ function inlineReply(id) {
 }
 function inlineReplyBar() {
   const el = INLINE.el; if (!el) return;
-  const box = el.querySelector('.pi-reply'), m = INLINE.reply && st.messages.find((x) => x.id === INLINE.reply);
-  if (!m) { INLINE.reply = ''; box.hidden = true; el.classList.remove('rep'); return; }
+  const box = el.querySelector('.pi-reply'), ed = INLINE.edit && st.messages.find((x) => x.id === INLINE.edit), m = ed || (INLINE.reply && st.messages.find((x) => x.id === INLINE.reply));
+  if (!m) { INLINE.reply = ''; INLINE.edit = ''; box.hidden = true; el.classList.remove('rep'); return; }
   const who = m.from === 'me' ? 'You' : (st.group ? (person(st, m).name || st.title) : st.title);
-  const what = m.type === 'image' ? (m.text ? '📷 ' + m.text : '📷 Photo') : m.type === 'voice' ? '🎤 Voice note' : m.type === 'call' ? '📞 Call' : m.type === 'sticker' ? 'Sticker' : (m.text || '');
-  box.querySelector('b').textContent = 'Replying to ' + who; box.querySelector('span').textContent = what; box.hidden = false; el.classList.add('rep');
+  const what = m.type === 'image' ? (m.text ? '📷 ' + m.text : '📷 Photo') : m.type === 'voice' ? '🎤 Voice note' : m.type === 'call' ? '📞 Call' : m.type === 'sticker' ? 'Sticker' : m.type === 'poll' ? '📊 ' + (m.text || 'Poll') : m.type === 'location' ? '📍 ' + (m.text || 'Location') : (m.text || '');
+  box.querySelector('b').textContent = ed ? 'Editing message' : 'Replying to ' + who; box.querySelector('span').textContent = what; box.hidden = false; el.classList.add('rep');
 }
 /* the other side has seen everything you sent */
 function inlineGoOnline() {
@@ -3857,6 +4149,7 @@ function inlineMenu(open) {
 }
 function inlineSend() {
   const text = INLINE.text.trim(); if (!text) return;
+  if (INLINE.edit) { const q = st.messages.find((x) => x.id === INLINE.edit); INLINE.edit = ''; INLINE.text = ''; if (INLINE.el) INLINE.el.querySelector('input').value = ''; inlineReplyBar(); if (q && q.text !== text) { q.prev = q.text; q.text = text; q.edited = true; toast('Message edited'); } renderBody(); preview(); schedule(); return; }
   INLINE.text = ''; if (INLINE.el) INLINE.el.querySelector('input').value = '';
   if (INLINE.who === 'me') { inlinePush({ type: 'text', text }); renderBody(); preview(); schedule(); return; }
   const who = INLINE.who, rep = INLINE.reply; INLINE.reply = ''; inlineReplyBar();
@@ -3880,7 +4173,7 @@ function placeInline() {
     el.innerHTML = '<button type="button" class="pi-who" title="Switch who is sending"><span>Sending as</span><b>You</b><i aria-hidden="true">⇄</i></button><input type="text" enterkeyhint="send" autocomplete="off" aria-label="Type a message in the phone" placeholder="Type here, press Enter"><button type="button" class="pi-att" aria-label="Add a photo or more" title="Photo, voice note, call…"></button><button type="button" class="pi-send" aria-label="Add message (hold for a voice note)"></button><button type="button" class="pi-emo" aria-label="Emoji" title="Emoji"></button><div class="pi-rec" hidden><i></i><b>0:00</b><span>Release to add the voice note · move away to cancel</span></div><div class="pi-emoji" hidden role="dialog" aria-label="Emoji"><div class="pi-eg">' + PI_EMOJI.map((e) => '<button type="button" data-e="' + e + '">' + e + '</button>').join('') + '</div></div><div class="pi-reply" hidden><div><b></b><span></span></div><button type="button" class="pi-rx" aria-label="Cancel reply">×</button></div>'
       + '<div class="pi-menu" hidden role="menu"><p class="pi-mh">Send as <b>You</b></p><div class="pi-grid">'
       + [['photo', 'Photos', ICONS.image, '#7C3AED'], ['camera', 'Camera', ICONS.camera, '#E11D48'], ['sticker', 'Sticker', ICONS.smile, '#F59E0B'], ['voice', 'Voice note', ICONS.play, '#0EA5E9'],
-        ['voice-call', 'Voice call', ICONS.signal, '#16A34A'], ['video', 'Video call', ICONS.film, '#2563EB'], ['missed-voice', 'Missed call', ICONS.x, '#DC2626'], ['date', 'Date line', ICONS.cal, '#64748B'], ['snap', 'Snap status', ICONS.camera, '#F23C57'], ['snapsaved', 'Saved line', ICONS.image, '#8E8E93'], ['e2e', 'Encryption note', ICONS.eye, '#0F766E'], ['disappear', 'Disappearing', ICONS.clock, '#7C3AED']]
+        ['voice-call', 'Voice call', ICONS.signal, '#16A34A'], ['video', 'Video call', ICONS.film, '#2563EB'], ['missed-voice', 'Missed call', ICONS.x, '#DC2626'], ['date', 'Date line', ICONS.cal, '#64748B'], ['snap', 'Snap status', ICONS.camera, '#F23C57'], ['snapsaved', 'Saved line', ICONS.image, '#8E8E93'], ['e2e', 'Encryption note', ICONS.eye, '#0F766E'], ['disappear', 'Disappearing', ICONS.clock, '#7C3AED'], ['poll', 'Poll', ICONS.list || ICONS.cal, '#0891B2'], ['location', 'Location', ICONS.pin || ICONS.globe || ICONS.eye, '#DC2626']]
         .map(([k, l, ic, col]) => '<button type="button" role="menuitem" data-pi="' + k + '"><i style="background:' + col + '">' + (ic || '') + '</i><span>' + l + '</span></button>').join('')
       + '</div></div><input type="file" accept="image/*" multiple hidden data-pif="photo"><input type="file" accept="image/*" capture="environment" hidden data-pif="camera"><input type="file" accept="image/*" hidden data-pif="sticker">';
     const inp = el.querySelector('input');
@@ -3915,7 +4208,7 @@ function placeInline() {
       inp.value = inp.value.slice(0, a) + b.dataset.e + inp.value.slice(z); const p = a + b.dataset.e.length; inp.setSelectionRange(p, p); inp.focus(); inp.dispatchEvent(new Event('input')); });
     document.addEventListener('pointerdown', (e) => { if (!emo.hidden && !emo.contains(e.target) && !e.target.closest('.pi-emo')) { emo.hidden = true; el.classList.remove('emo'); } });
     el.querySelector('.pi-rx').addEventListener('mousedown', (e) => e.preventDefault());
-    el.querySelector('.pi-rx').addEventListener('click', () => { INLINE.reply = ''; inlineReplyBar(); inp.focus(); });
+    el.querySelector('.pi-rx').addEventListener('click', () => { if (INLINE.edit) { INLINE.edit = ''; INLINE.text = ''; inp.value = ''; preview(); } INLINE.reply = ''; inlineReplyBar(); inp.focus(); });
     el.querySelector('.pi-att').addEventListener('mousedown', (e) => e.preventDefault());
     el.querySelector('.pi-att').addEventListener('click', () => inlineMenu());
     el.querySelectorAll('[data-pif]').forEach((fi) => fi.addEventListener('change', async () => { await inlinePhotos(fi.files, fi.dataset.pif === 'sticker'); fi.value = ''; }));
@@ -3923,6 +4216,8 @@ function placeInline() {
       const b = e.target.closest('[data-pi]'); if (!b) return; const k = b.dataset.pi; inlineMenu(false);
       if (k === 'photo' || k === 'camera' || k === 'sticker') { el.querySelector('[data-pif="' + k + '"]').click(); return; }
       if (k === 'date') { st.chatScroll = 0; st.messages.push(mkMsg({ type: 'date', text: 'Today' })); inlineDone('Date line added'); return; }
+      if (k === 'poll') { inlinePush({ type: 'poll', text: 'Where should we eat?', optsText: 'Pizza = 3\n*Tacos = 5\nSushi = 2' }); inlineDone('Poll added — edit it in Messages'); return; }
+      if (k === 'location') { inlinePush({ type: 'location', text: 'Riverside Park', addr: '12 Garden Lane', live: false }); inlineDone('Location added'); return; }
       if (k === 'e2e' || k === 'disappear') { const wa = PB(st) === 'whatsapp';
         const text = k === 'e2e' ? (wa ? '🔒 Messages are end-to-end encrypted. No one outside of this chat can read or listen to them.' : '🔒 Messages are end-to-end encrypted') : (wa ? '⏱ Disappearing messages are on. New messages will disappear from this chat 24 hours after they are sent.' : '⏱ Disappearing messages turned on');
         st.chatScroll = 0; st.messages.push(mkMsg({ type: 'date', text, notice: k })); inlineDone(k === 'e2e' ? 'Encryption note added' : 'Disappearing note added'); return; }
@@ -4005,10 +4300,26 @@ function drawLiveCall(ctx, s, h) {
   homeInd(ctx, s, '#fff', h);
   ctx.restore();
 }
+/* screen-reader text for the preview and a keyboard focus ring on the chosen message */
+let SR_T = '', SR_TO = 0;
+function a11yAfter() {
+  const k = KFOC.id && document.activeElement === canvas ? (canvas._hits || []).find((h) => h.kind === 'msg' && h.id === KFOC.id) : null;
+  if (k) { const g = canvas.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.strokeStyle = '#7C3AED'; g.lineWidth = Math.max(2, canvas.width / 260); g.setLineDash([]); rr(g, k.x - 4, k.y - 4, k.w + 8, k.h + 8, 12); g.stroke(); g.restore(); }
+  clearTimeout(SR_TO); SR_TO = setTimeout(() => {
+    const el = document.getElementById('st-sr'); if (!el) return;
+    let t;
+    if (isPost(st)) t = (LABELS[st.platform] || st.platform) + ' mockup.';
+    else { const who = (m) => m.from === 'me' ? 'You' : (st.group ? person(st, m).name : st.title);
+      const line = (m) => m.type === 'date' ? (m.text || m.time || '') : who(m) + ': ' + (m.deleted ? 'deleted message' : m.type === 'image' ? 'photo' + (m.text ? ', ' + m.text : '') : m.type === 'voice' ? 'voice message' : m.type === 'call' ? 'call' : m.type === 'poll' ? 'poll, ' + (m.text || '') : m.type === 'location' ? 'location, ' + (m.text || '') : (m.text || m.type)) + (m.reaction ? ' (reacted ' + m.reaction + ')' : '');
+      t = (LABELS[st.platform] || st.platform) + ' chat with ' + (st.title || 'contact') + '. ' + st.messages.length + ' messages. ' + st.messages.slice(-30).map(line).join('. '); }
+    if (t !== SR_T) { SR_T = t; el.textContent = t; }
+  }, 400);
+}
+const KFOC = { id: '' };
 function preview(f = {}) {
   HIT = [];
   const { w, h, social } = renderTo(canvas, st, DPR, { long: st.longShot && !isPost(st), ...(f.t == null ? inlinePreviewF() : {}), ...f });
-  canvas._hits = HIT; HIT = null;
+  canvas._hits = HIT; HIT = null; a11yAfter();
   if (CALL.on) { if (ui.playing || isPost(st)) CALL.on = false; else { const g = canvas.getContext('2d'), kk = canvas.width / w; g.save(); g.setTransform(kk, 0, 0, kk, 0, 0); HIT = []; drawLiveCall(g, st, h); canvas._hits = HIT; HIT = null; g.restore(); } }
   canvas.classList.toggle('is-post', isPost(st) || !!st.show?.messagesOnly);
   canvas.classList.toggle('is-social', !!social);
@@ -4035,7 +4346,7 @@ function commitHistory() {
 }
 function restoreHistory(i) {
   if (i < 0 || i >= hist.length) return;
-  hidx = i; restoring = true; st = JSON.parse(hist[i].json); docs[active].state = st; renderAll();
+  hidx = i; restoring = true; st = JSON.parse(hist[i].json); if (APP) docs[active].state = st; else LS.set('cs_state_v1', st); renderAll(); updateUndo();
 }
 
 /* field helpers */
@@ -4086,8 +4397,11 @@ function msgRow(m, i) {
     b = `${fImg(`messages.${i}.img`, 'Sticker image', m.img, { attr: `data-mfile="${i}" data-sticker="1"`, hint: 'Transparent PNGs look best · drop or paste here' })}<input type="text" data-mk="text" value="${esc(m.text)}" placeholder="…or type an emoji, e.g. 🥹">${lib.length ? `<div class="chips">${lib.map((src, k) => `<button type="button" class="chip-img" data-act="use-sticker" data-k="${k}" title="Use saved sticker"><img src="${src}" alt=""></button>`).join('')}</div>` : ''}`;
   } else if (m.type === 'voice') b = `<label class="f f-inline"><span>Duration</span><input type="text" data-mk="dur" value="${esc(m.dur)}" placeholder="0:12"></label>`;
   else if (m.type === 'snap') b = `<div class="row2"><select data-mk="snapKind" aria-label="Snap kind">${Object.entries(SNAPK).map(([k, [l]]) => `<option value="${k}" ${(m.snapKind || 'photo') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><select data-mk="snapState" aria-label="Snap status">${Object.entries(SNAPS).map(([k, l]) => `<option value="${k}" ${(m.snapState || 'opened') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Optional note on the right, e.g. 2h">`;
+  else if (m.type === 'poll') b = `<input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Question" aria-label="Poll question"><textarea data-mk="optsText" rows="4" aria-label="Poll options" placeholder="One option per line: Pizza = 3 · start with * for your vote">${esc(m.optsText ?? 'Pizza = 3\n*Tacos = 5\nSushi = 2')}</textarea><label class="chk"><input type="checkbox" data-mk="multi" ${m.multi ? 'checked' : ''}> Allow several answers</label>`;
+  else if (m.type === 'location') b = `<div class="row2"><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Place name" aria-label="Place name"><input type="text" data-mk="addr" value="${esc(m.addr || '')}" placeholder="Address (optional)" aria-label="Address"></div><div class="row2"><label class="chk"><input type="checkbox" data-mk="live" ${m.live ? 'checked' : ''}> Live location</label><input type="text" data-mk="until" value="${esc(m.until || '')}" placeholder="Live until… e.g. 10:45 PM" aria-label="Live until"></div>`;
   else if (m.type === 'call') b = `<div class="row2"><select data-mk="call" aria-label="Call type">${Object.entries(CALLS).map(([k, l]) => `<option value="${k}" ${m.call === k ? 'selected' : ''}>${l}</option>`).join('')}</select><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Subtitle, e.g. 12 min"></div>`;
   else b = `<input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Today" aria-label="Date text">`;
+  if (m.type === 'text') b += `<details class="mr-more"${m.story || m.prev ? ' open' : ''}><summary>Story reply · earlier version</summary><div class="row2"><label class="chk"><input type="checkbox" data-mk="story" ${m.story ? 'checked' : ''}> Reply to a story</label><select data-mk="storyKind" aria-label="Story label"><option value="reply" ${m.storyKind !== 'mention' ? 'selected' : ''}>Replied to story</option><option value="mention" ${m.storyKind === 'mention' ? 'selected' : ''}>Mentioned in story</option></select></div>${m.story ? fImg(`messages.${i}.img`, 'Story photo', m.img, { attr: `data-mfile="${i}"`, sm: true }) : ''}<textarea data-mk="prev" rows="1" placeholder="Earlier version of this message (optional)" aria-label="Earlier version">${esc(m.prev || '')}</textarea><label class="chk"><input type="checkbox" data-mk="showPrev" ${m.showPrev ? 'checked' : ''}> Show the earlier version above it (iMessage style)</label>${tgCh(st) && m.from !== 'me' ? `<input data-mk="views" value="${esc(m.views || '')}" placeholder="Views, e.g. 4.8K (blank = automatic)" aria-label="Views">` : ''}</details>`;
   if (m.type === 'image' && st.platform === 'snapchat') b += `<label class="chk"><input type="checkbox" data-mk="saved" ${m.saved ? 'checked' : ''}> Saved in chat (grey panel + line)</label>`;
   const extra = isDate ? '' : `<div class="mr-extra">
     <input type="text" data-mk="time" value="${esc(m.time)}" placeholder="Time" title="Time" aria-label="Time">
@@ -4120,7 +4434,7 @@ function panelChat() {
     <h3>${st.group ? 'Group' : 'Contact'}</h3>
     <div class="grp-seg" role="group" aria-label="Chat type"><button type="button" data-act="set-group" data-v="0" class="${st.group ? '' : 'on'}" aria-pressed="${!st.group}">${ICONS.profile} Private</button><button type="button" data-act="set-group" data-v="1" class="${st.group ? 'on' : ''}" aria-pressed="${!!st.group}">${ICONS.library} Group</button></div>
     <div class="row2">${fT('title', st.group ? 'Group name' : 'Name', st.title)}${fT('subtitle', 'Status line', st.subtitle, st.group ? 'Auto: member names' : 'online / Active now / last seen…')}</div>${st.group ? '' : statusChips()}
-    ${fF('data-file="avatar"', 'Profile photo', st.avatar, 'avatar')}${toonPanel()}${streakRow()}${xRow()}
+    ${fF('data-file="avatar"', 'Profile photo', st.avatar, 'avatar')}${toonPanel()}${streakRow()}${xRow()}${tgRow()}${tapRow()}
     <div class="row2">${fT('meName', 'Your name', st.meName, 'You')}</div>${st.platform === 'instagram' && !st.group ? `<div class="chk-row">${fC('profileCard', 'Profile card at the top', st.profileCard !== false)}</div>` : ''}${st.platform === 'instagram' && st.os !== 'android' ? igBtnPanel() : ''}
   </div>${people}
   <div class="sec"><h3>Messages <small>(${st.messages.length})</small></h3>
@@ -4152,16 +4466,41 @@ function panelVideo() {
     ${fC('video.typeMine', 'Type out my messages in the input bar', st.video.typeMine)}
     <label class="f f-inline"><span>Background</span><input type="color" data-k="video.bg" value="${esc(st.video.bg)}"></label>
     <p class="hint">Output ${vw}×${vh}. Length ≈ ${Math.round(timeline(st).total / 1000)} s. Set “Delay s” on any message for dramatic pauses.</p>
-    <div class="add-row"><button type="button" class="btn" data-act="play">${ui.playing ? '■ Stop' : '▶ Preview'}</button><button type="button" class="btn btn-primary" data-act="video" ${mime ? '' : 'disabled'}>⬇ Export video</button></div>
+    <div class="add-row"><button type="button" class="btn" data-act="play">${ui.playing ? '■ Stop' : '▶ Preview'}</button><button type="button" class="btn btn-primary" data-act="video" ${mime ? '' : 'disabled'}>⬇ Export video</button><button type="button" class="btn" data-act="gif" title="Short looping GIF, up to 30 seconds">⬇ GIF</button></div>
     <div class="progress" hidden><div></div></div><p class="hint vstatus">${mime ? `Exports as ${mime.startsWith('video/mp4') ? 'MP4' : 'WebM'} — free, no watermark.` : 'Your browser can\'t record video. Try Chrome, Edge or Safari.'}</p>
   </div>`;
+}
+/* saved characters: one person (name, handle, photo, cartoon, streak, badge) reused on any screen */
+function charTarget() { if (!isPost(st)) return null; try { const P = XDEF[XALIAS[st.platform] || st.platform] ? X(st) : st.post; return P?.rows ? P.rows[0] : P; } catch { return st.post; } }
+function charNow() {
+  const P = charTarget();
+  if (!P) return { name: st.title, subtitle: st.subtitle, avatar: st.avatar, toon: st.toon || null, toonOn: !!st.toonOn, streak: st.streak || '', verified: !!st.verified };
+  return { name: P.name || P.handle || P.sender || 'Friend', handle: P.handle || '', avatar: P.avatar || '', toon: st.toon || null, verified: !!P.verified, streak: P.streak || '' };
+}
+function charApply(c) {
+  const P = charTarget();
+  if (c.toon) st.toon = c.toon;
+  if (!P) {
+    st.title = c.name; if (c.subtitle != null) st.subtitle = c.subtitle; st.avatar = c.avatar || ''; st.verified = !!c.verified;
+    if (st.platform === 'snapchat' && c.streak != null) st.streak = c.streak;
+    if (c.toonOn && c.avatar) { st.toonOn = true; st.toonLen = c.avatar.length; }
+    if (st.people[0]) { st.people[0].name = c.name; st.people[0].avatar = c.avatar || ''; } return;
+  }
+  const handle = c.handle || String(c.name || '').toLowerCase().replace(/[^a-z0-9._]+/g, '.').replace(/^\.+|\.+$/g, '');
+  if ('name' in P) P.name = st.platform === 'igstory' ? handle : c.name;
+  if ('handle' in P) P.handle = handle;
+  if ('sender' in P) P.sender = c.name;
+  if ('avatar' in P) P.avatar = c.avatar || '';
+  if ('verified' in P) P.verified = !!c.verified;
+  if ('streak' in P && c.streak) P.streak = c.streak;
+  if (/story/.test(st.platform) && c.toonOn && c.avatar) P.toon = true;
 }
 function panelLibrary() {
   const chars = LS.get('cs_chars', []), stickers = LS.get('cs_stickers', []), projects = LS.get('cs_projects', []);
   return `${CHAT.includes(st.platform) ? `<div class="sec"><h3>Starting scenes</h3><p class="hint">Everyday example chats to start from. Picking one replaces the current messages; your contact name and photo stay.</p><div class="scenes">${SCENES(st.platform).map((sc, k) => `<button type="button" data-act="scene" data-k="${k}"><b>${esc(sc.name)}</b><span>${esc(sc.desc)}</span></button>`).join('')}</div></div>` : ''}<div class="sec"><h3>Characters</h3>
-    <p class="hint">Save the current contact (name, status, photo) and reuse it in any chat.</p>
+    <p class="hint">Save the current person (name, photo, cartoon, streak, badge) and reuse them on any screen: chats, profiles, stories, posts and chat lists.</p>
     <div class="chips">${chars.map((c, k) => `<span class="chip"><button type="button" data-act="char-apply" data-k="${k}">${c.avatar ? `<img src="${c.avatar}" alt="">` : ''}${esc(c.name)}</button><button type="button" class="x" data-act="char-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">No characters yet.</span>'}</div>
-    <button type="button" class="btn btn-sm" data-act="char-save">+ Save current contact</button></div>
+    <button type="button" class="btn btn-sm" data-act="char-save">+ Save current person</button></div>
   <div class="sec"><h3>Stickers</h3>
     <div class="chips">${stickers.map((src, k) => `<span class="chip chip-st"><button type="button" data-act="sticker-add" data-k="${k}" title="Add as message"><img src="${src}" alt=""></button><button type="button" class="x" data-act="sticker-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">Upload PNG stickers to reuse them.</span>'}</div>
     ${fF('data-stickerlib="1"', 'Upload sticker', false)}</div>
@@ -4407,8 +4746,12 @@ const XED = {
   },
   wainbox() {
     const I = X(st), p = 'x.wainbox';
-    return `<div class="sec"><h3>WhatsApp chats list</h3>${darkRow()}</div>
-    <div class="sec"><h3>Chats <span class="pill">${I.rows.length}</span></h3>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Chat'),
+    I.channels ||= XDEF.wainbox().channels; I.comms ||= XDEF.wainbox().comms; if (I.suggest == null) I.suggest = XDEF.wainbox().suggest;
+    const v = I.view || 'chats';
+    const head = `<div class="sec"><h3>WhatsApp lists</h3>${segBtns('x.wainbox.view', v, [['chats', 'Chats'], ['updates', 'Updates · Channels'], ['communities', 'Communities']])}${darkRow()}</div>`;
+    if (v === 'updates') return head + `<div class="sec"><h3>Channels <span class="pill">${I.channels.length}</span></h3>${listEd(p + '.channels', I.channels, (r) => esc(r.name || 'Channel'), (r, q) => `<div class="row2">${fT(q + '.name', 'Channel name', r.name)}${fT(q + '.time', 'Time', r.time)}</div>${fT(q + '.text', 'Latest update', r.text)}<div class="row2">${fT(q + '.unread', 'Unread count', r.unread, 'blank = read')}<div class="chk-row" style="align-self:end">${fC(q + '.verified', 'Verified tick', r.verified)}</div></div>${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}`, 'Add channel')}</div><div class="sec">${fT(p + '.suggest', 'Channels to follow (comma separated)', I.suggest)}<p class="hint">Status circles use the first names from your Chats list.</p></div>`;
+    if (v === 'communities') return head + `<div class="sec"><h3>Communities <span class="pill">${I.comms.length}</span></h3>${listEd(p + '.comms', I.comms, (r) => esc(r.name || 'Community'), (r, q) => `${fT(q + '.name', 'Community name', r.name)}${fA(q + '.groups', 'Groups — one per line: Group | last message | time', r.groups)}${fImg(q + '.avatar', 'Photo', r.avatar, { sm: true })}`, 'Add community')}<p class="hint">A first group named “Announcements” gets the bell icon.</p></div>`;
+    return head + `<div class="sec"><h3>Chats <span class="pill">${I.rows.length}</span></h3>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Chat'),
       (r, q) => `<div class="row2">${fT(q + '.name', 'Name', r.name)}${fT(q + '.time', 'Time', r.time)}</div>${fT(q + '.text', 'Last message', r.text)}${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}
         <div class="row2">${fT(q + '.unread', 'Unread count', r.unread, 'blank = read')}${fS(q + '.status', 'Your ticks', r.status, [['', 'None'], ['sent', 'Sent'], ['delivered', 'Delivered'], ['read', 'Read (blue)']])}</div>`, 'Add chat')}</div>`;
   },
@@ -4667,8 +5010,8 @@ root.addEventListener('click', async (e) => {
     case 'use-sticker': M[i].img = LS.get('cs_stickers', [])[k]; renderBody(); break;
     case 'sticker-add': M.push(mkMsg({ type: 'sticker', from: 'me', img: LS.get('cs_stickers', [])[k], time: lastTime() })); toast('Sticker added to chat'); break;
     case 'sticker-del': { const lib = LS.get('cs_stickers', []); lib.splice(k, 1); LS.set('cs_stickers', lib); renderBody(); break; }
-    case 'char-save': { const chars = LS.get('cs_chars', []); chars.push({ name: st.title, subtitle: st.subtitle, avatar: st.avatar }); if (chars.length > 100) chars.shift(); LS.set('cs_chars', chars); toast(`Saved “${st.title}”`); renderBody(); break; }
-    case 'char-apply': { const c = LS.get('cs_chars', [])[k]; if (c) { st.title = c.name; st.subtitle = c.subtitle; st.avatar = c.avatar; if (st.people[0]) { st.people[0].name = c.name; st.people[0].avatar = c.avatar; } toast(`Using “${c.name}”`); } break; }
+    case 'char-save': { const chars = LS.get('cs_chars', []), c = charNow(); chars.push(c); if (chars.length > 100) chars.shift(); LS.set('cs_chars', chars); toast(`Saved “${c.name}”`); renderBody(); break; }
+    case 'char-apply': { const c = LS.get('cs_chars', [])[k]; if (c) { charApply(c); toast(`Using “${c.name}”`); } break; }
     case 'char-del': { const chars = LS.get('cs_chars', []); chars.splice(k, 1); LS.set('cs_chars', chars); renderBody(); break; }
     case 'proj-save': { const name = root.querySelector('[data-ui="pname"]').value.trim() || `${LABELS[st.platform]} ${new Date().toLocaleString()}`; const pr = LS.get('cs_projects', []); pr.unshift({ id: uid(), name, saved: Date.now(), state: JSON.parse(JSON.stringify(st)) }); if (LS.set('cs_projects', pr)) toast('Project saved'); renderBody(); break; }
     case 'proj-load': { const p = LS.get('cs_projects', [])[k]; if (p) { st = merge(p.state, p.state.platform); ui.tab = isPost(st) ? 'Post' : 'Chat'; renderAll(); toast(`Opened “${p.name}”`); } break; }
@@ -4697,6 +5040,9 @@ root.addEventListener('click', async (e) => {
       st.pinned = ''; Object.assign(st, o); st.chatScroll = 0; ui.tab = 'Chat'; renderAll(); toast('Scene loaded — edit anything'); break;
     }
     case 'share-link': shareLink(); break;
+    case 'zip-screens': zipScreens(); break;
+    case 'undo': clearTimeout(saveT); persist(); restoreHistory(hidx - 1); break;
+    case 'redo': restoreHistory(hidx + 1); break;
     case 'gen': {
       const list = SCRIPTS[ui.genre || 'funny']; const sc = list[Math.floor(Math.random() * list.length)];
       let h = 21, mnt = 12;
@@ -4717,6 +5063,7 @@ root.addEventListener('click', async (e) => {
     }
     case 'play': if (ui.playing) stopPlay(); else play(); break;
     case 'video': exportVideo(); break;
+    case 'gif': exportGif(); break;
   }
   schedule();
 });
@@ -4747,7 +5094,10 @@ function importText(raw) {
 }
 
 /* sound effects — synthesised with Web Audio, so they play in preview and are mixed into exported videos */
-const SFX_PROF = { balanced: { g: 1, f: 1, w: 'sine' }, subtle: { g: 0.55, f: 0.85, w: 'sine' }, punchy: { g: 1.35, f: 1.12, w: 'triangle' } };
+const SFX_PROF = { balanced: { g: 1, f: 1, w: 'sine' }, subtle: { g: 0.55, f: 0.85, w: 'sine' }, punchy: { g: 1.35, f: 1.12, w: 'triangle' }, pop: { g: 1, f: 1, w: 'sine', st: 'pop' }, glass: { g: 0.9, f: 1, w: 'triangle', st: 'glass' }, soft: { g: 0.7, f: 0.8, w: 'sine', st: 'soft' }, chime: { g: 0.9, f: 1, w: 'sine', st: 'chime' } };
+/* 'Match the app' picks one of our own styles that suits each app's feel */
+const SFX_AUTO = { imessage: 'glass', ios6: 'glass', telegram: 'glass', whatsapp: 'pop', signal: 'pop', gmessages: 'pop', instagram: 'soft', messenger: 'soft', tiktokdm: 'soft', xdm: 'soft', threadsdm: 'soft', snapchat: 'chime', discord: 'punchy', slack: 'punchy' };
+const sfxProf = (s) => { const p = AU(s).profile; return p === 'auto' ? SFX_AUTO[s.platform] || SFX_AUTO[PB(s)] || 'balanced' : p; };
 function sfx(ac, dest, kind, when, vol, prof = 'balanced') {
   const P = SFX_PROF[prof] || SFX_PROF.balanced, g = ac.createGain(); g.connect(dest);
   const v = Math.max(0, vol) * P.g;
@@ -4757,7 +5107,18 @@ function sfx(ac, dest, kind, when, vol, prof = 'balanced') {
     const src = ac.createBufferSource(), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600 * P.f; bp.Q.value = 1.2;
     src.buffer = buf; src.connect(bp); bp.connect(g); g.gain.value = 0.55 * v; src.start(when); return;
   }
-  const notes = kind === 'sent' ? [[620, 1240, 0, 0.11]] : [[880, 880, 0, 0.09], [1318, 1318, 0.085, 0.16]];
+  if (kind === 'ring' || kind === 'ringin') {
+    const tones = kind === 'ring' ? [[440, 0, 1.2], [480, 0, 1.2]] : [[659, 0, 0.18], [880, 0.2, 0.18], [1047, 0.4, 0.3], [659, 0.9, 0.18], [880, 1.1, 0.18], [1047, 1.3, 0.3]];
+    for (const [fq, at, dur] of tones) { const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.value = fq; og.gain.setValueAtTime(0.0001, when + at); og.gain.exponentialRampToValueAtTime(0.18 * v + 0.0001, when + at + 0.03); og.gain.setValueAtTime(0.18 * v + 0.0001, when + at + dur - 0.05); og.gain.exponentialRampToValueAtTime(0.0001, when + at + dur); o.connect(og); og.connect(g); o.start(when + at); o.stop(when + at + dur + 0.02); }
+    return;
+  }
+  if (P.st === 'glass' && kind === 'sent') { const len = Math.floor(ac.sampleRate * 0.22), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+    const src = ac.createBufferSource(), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.setValueAtTime(700, when); bp.frequency.exponentialRampToValueAtTime(3200, when + 0.2); src.buffer = buf; src.connect(bp); bp.connect(g); g.gain.value = 0.9 * v; src.start(when); return; }
+  const notes = P.st === 'pop' ? (kind === 'sent' ? [[520, 980, 0, 0.07]] : [[700, 760, 0, 0.05], [1050, 1100, 0.07, 0.06]])
+    : P.st === 'glass' ? [[1568, 1568, 0, 0.22], [2093, 2093, 0.07, 0.28]]
+    : P.st === 'soft' ? (kind === 'sent' ? [[440, 660, 0, 0.12]] : [[660, 880, 0, 0.14]])
+    : P.st === 'chime' ? (kind === 'sent' ? [[1319, 1760, 0, 0.1]] : [[988, 988, 0, 0.09], [1319, 1319, 0.08, 0.09], [1568, 1568, 0.16, 0.16]])
+    : kind === 'sent' ? [[620, 1240, 0, 0.11]] : [[880, 880, 0, 0.09], [1318, 1318, 0.085, 0.16]];
   for (const [f1, f2, at, dur] of notes) {
     const o = ac.createOscillator(), og = ac.createGain(); o.type = P.w;
     o.frequency.setValueAtTime(f1 * P.f, when + at); o.frequency.exponentialRampToValueAtTime(f2 * P.f, when + at + dur * 0.8);
@@ -4772,18 +5133,19 @@ function scheduleSfx(ac, dest, s, tl, from = 0) {
   const at = (ms) => t0 + (ms - from) / 1000;
   for (const sg of tl.seg) {
     const msg = s.messages[sg.i]; if (!msg || msg.type === 'date') continue;
-    if (A.click && sg.kind === 'input') { let prev = ''; for (const fr of sg.script.frames) { if (fr.text.length > prev.length && sg.start + fr.t >= from) sfx(ac, dest, 'click', at(sg.start + fr.t), m * A.clickVol / 100, A.profile); prev = fr.text; } }
+    if (A.click && sg.kind === 'input') { let prev = ''; for (const fr of sg.script.frames) { if (fr.text.length > prev.length && sg.start + fr.t >= from) sfx(ac, dest, 'click', at(sg.start + fr.t), m * A.clickVol / 100, sfxProf(s)); prev = fr.text; } }
+    if (sg.kind === 'call' && A.recv && sg.start >= from) { const n = Math.max(1, Math.floor((sg.show - sg.start - (sg.ans ? 2000 : 0)) / 3000) + 1); for (let r = 0; r < n; r++) { const t = sg.start + 300 + r * 3000; if (t < sg.show) sfx(ac, dest, sg.inc ? 'ringin' : 'ring', at(t), m * A.recvVol / 100, sfxProf(s)); } }
     if (sg.show < from) continue;
-    if (msg.from === 'me' && A.sent) sfx(ac, dest, 'sent', at(sg.show), m * A.sentVol / 100, A.profile);
-    if (msg.from !== 'me' && A.recv) sfx(ac, dest, 'recv', at(sg.show), m * A.recvVol / 100, A.profile);
+    if (msg.from === 'me' && A.sent) sfx(ac, dest, 'sent', at(sg.show), m * A.sentVol / 100, sfxProf(s));
+    if (msg.from !== 'me' && A.recv) sfx(ac, dest, 'recv', at(sg.show), m * A.recvVol / 100, sfxProf(s));
   }
 }
 let sfxCtx = null;
 const stopSfx = () => { try { sfxCtx?.close(); } catch {} sfxCtx = null; };
 function testSfx(kind) {
   const A = AU(st), AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  const ac = new AC(); sfx(ac, ac.destination, kind, ac.currentTime + 0.02, (A.vol / 100) * (A[kind === 'recv' ? 'recvVol' : kind === 'sent' ? 'sentVol' : 'clickVol'] / 100), A.profile);
-  if (kind === 'click') for (let k = 1; k < 6; k++) sfx(ac, ac.destination, 'click', ac.currentTime + 0.02 + k * 0.07, (A.vol / 100) * (A.clickVol / 100), A.profile);
+  const ac = new AC(); sfx(ac, ac.destination, kind, ac.currentTime + 0.02, (A.vol / 100) * (A[kind === 'recv' ? 'recvVol' : kind === 'sent' ? 'sentVol' : 'clickVol'] / 100), sfxProf(st));
+  if (kind === 'click') for (let k = 1; k < 6; k++) sfx(ac, ac.destination, 'click', ac.currentTime + 0.02 + k * 0.07, (A.vol / 100) * (A.clickVol / 100), sfxProf(st));
   setTimeout(() => ac.close(), 900);
 }
 
@@ -4898,7 +5260,7 @@ function appShell() {
   </div>
   <section class="ap-main">
     <div class="ap-docs" role="group" aria-label="Open documents"></div>
-    <div class="ap-stage"><canvas class="st-canvas" role="img" aria-label="Live mockup preview"></canvas></div>
+    <div class="ap-stage"><canvas class="st-canvas" role="img" tabindex="0" aria-label="Live mockup preview" aria-describedby="st-sr"></canvas><p id="st-sr" class="sr-only" aria-live="off"></p><p class="sr-only">Keyboard: focus the preview, use the up and down arrow keys to pick a message, Enter to open its menu, Page Up and Page Down to scroll.</p></div>
     <div class="ap-qetip" hidden><span>👆</span><p>Tap any text, picture or name in the phone to edit it.</p><button type="button" data-act="qe-tipx" aria-label="Close">${ICONS.x}</button></div>
     <div class="ap-tools" role="toolbar" aria-label="Document">
       <button type="button" data-act="doc-new" title="New document">${ICONS.file}</button>
@@ -5079,7 +5441,7 @@ function contactBody() {
         <div class="ci-row"><input type="text" data-k="subtitle" value="${esc(st.subtitle)}" placeholder="${st.group ? 'Auto: member names' : 'online, last seen…'}" aria-label="Status"><button type="button" class="ci-btn" data-view="library" title="Choose a saved contact" aria-label="Choose a saved contact">${ICONS.library}</button></div>
       </div>
     </div>
-    ${toonPanel()}${streakRow()}${xRow()}
+    ${toonPanel()}${streakRow()}${xRow()}${tgRow()}${tapRow()}
     <div class="ci-line">${fC('verified', 'Verified badge', st.verified)}<button type="button" class="link" data-act="char-save">${ICONS.library}<span>Save as character</span></button></div>
     ${people}
     <div class="ci-me">${av('meAvatar', st.meAvatar, 'data-file="meAvatar"', 'mini-file', 'Upload your photo')}<input type="text" data-k="meName" value="${esc(st.meName)}" placeholder="Your name" aria-label="Your name"><small>Your photo</small></div>
@@ -5178,6 +5540,7 @@ function previewControls(withDark = true) {
   if (chat || XR[st.platform]?.fixed) h += `<p class="ap-lbl">Screen shape</p>${segBtns('screen', st.screen || '916', [['916', '9:16', 'Fills video'], ['tall', 'Tall', 'iPhone 19.5:9']])}`;
   h += `<p class="ap-lbl">Output size</p>${segBtns('out.mode', O.mode, [['device', 'Device', '', 'device'], ['social', 'Social', '', 'frame']])}`;
   if (O.mode === 'social') {
+    if (chat) h += `<div class="ap-togs">${tog('out.frame', 'Phone frame', O.frame)}</div>`;
     h += `<p class="ap-lbl">Social size</p>${segBtns('out.size', O.size, [['9:16', 'Vertical', '9:16'], ['4:5', 'Portrait', '4:5'], ['1:1', 'Square', '1:1'], ['16:9', 'Wide', '16:9']])}
     <div class="ap-zoomh"><span class="ap-lbl">Zoom</span><b data-ui="zoomv">${O.zoom}%</b></div>
     <div class="ap-zoom"><button type="button" data-act="zoom-step" data-d="-5" aria-label="Zoom out">${ICONS.minus}</button><input type="range" min="40" max="200" step="1" data-k="out.zoom" data-num value="${O.zoom}" aria-label="Zoom"><button type="button" data-act="zoom-step" data-d="5" aria-label="Zoom in">${ICONS.plus}</button></div>
@@ -5233,7 +5596,7 @@ function vidControls() {
     <p class="ap-sub">Typing speed</p>${segBtns('video.speed', V.speed, [['0.5', '0.5×'], ['0.75', '0.75×'], ['1', '1×'], ['2', '2×']], true)}
     <p class="ap-lbl">Audio settings</p>
     <div class="vc-master"><label class="ap-tog"><span>Sound</span><input type="checkbox" data-k="video.audio.on" ${A.on ? 'checked' : ''}><i aria-hidden="true"></i></label><div class="vc-vol"><input type="range" min="0" max="100" data-k="video.audio.vol" data-num value="${A.vol}" aria-label="Master volume"><span>${A.vol}%</span></div></div>
-    ${segBtns('video.audio.profile', A.profile, [['balanced', 'Balanced'], ['subtle', 'Subtle'], ['punchy', 'Punchy']])}
+    ${segBtns('video.audio.profile', A.profile, [['auto', 'Match app'], ['balanced', 'Balanced'], ['pop', 'Pop'], ['glass', 'Glass'], ['soft', 'Soft'], ['chime', 'Chime'], ['subtle', 'Subtle'], ['punchy', 'Punchy']])}<p class="hint">All sounds are made in your browser. “Match app” picks a style that suits this chat app; none are the apps’ own sounds. Call screens get a ringtone.</p>
     ${vol('click', 'Typing clicks', A.click, A.clickVol, 'click')}${vol('sent', 'Sent sound', A.sent, A.sentVol, 'sent')}${vol('recv', 'Received sound', A.recv, A.recvVol, 'recv')}
     <p class="hint">Sounds play in the preview and are mixed into the exported video. Length ≈ ${Math.round(timeline(st).total / 1000)} s.</p>
     <button type="button" class="link" data-view="export">More export settings →</button>`;
@@ -5713,6 +6076,18 @@ function qeAction(act, b) {
 }
 /* swipe, drag or mouse-wheel on the phone preview scrolls a long chat */
 const LIST_CHAT = { iginbox: ['instagram', 'instagram-dm-generator'], wainbox: ['whatsapp', 'whatsapp-chat-generator'], imsginbox: ['imessage', 'imessage-generator'], snapinbox: ['snapchat', 'snapchat-chat-generator'], ttinbox: ['tiktokdm', 'tiktok-dm-generator'], msgrinbox: ['messenger', 'messenger-chat-generator'] };
+const NOTIF_APP = { whatsapp: ['WhatsApp', '#25D366'], imessage: ['Messages', '#34C759'], ios6: ['Messages', '#34C759'], instagram: ['Instagram', '#E1306C'], messenger: ['Messenger', '#0A7CFF'], telegram: ['Telegram', '#2AABEE'], snapchat: ['Snapchat', '#FFFC00'], xdm: ['X', '#000000'], discord: ['Discord', '#5865F2'], tiktokdm: ['TikTok', '#000000'], signal: ['Signal', '#3A76F0'], threadsdm: ['Threads', '#000000'], linkedin: ['LinkedIn', '#0A66C2'], gmessages: ['Messages', '#0B57D0'] };
+function msgToNotif(id) {
+  const m = st.messages.find((q) => q.id === id); if (!m) return;
+  const [app, color] = NOTIF_APP[st.platform] || [LABELS[st.platform] || 'Messages', '#34C759'], p = m.from === 'me' ? { name: 'You', avatar: st.meAvatar } : person(st, m);
+  const who = m.from === 'me' ? 'You' : (st.group ? st.title : st.title);
+  const text = m.type === 'image' ? (m.text ? '📷 ' + m.text : '📷 Photo') : m.type === 'voice' ? '🎤 Voice message (' + (m.dur || '0:12') + ')' : m.type === 'call' ? (CALLS[m.call] || 'Call') : m.type === 'poll' ? '📊 ' + (m.text || 'Poll') : m.type === 'location' ? '📍 ' + (m.text || 'Location') : m.type === 'snap' ? 'from ' + who : (m.text || '');
+  const n = { app, icon: '', color, sender: st.group ? st.title : who, avatar: st.group ? st.avatar : (m.from === 'me' ? st.meAvatar || '' : st.avatar || ''), avatarColor: p.color || '#8E8E93', title: st.group ? st.title + (m.from === 'me' ? '' : ' → ' + (p.name || '')) : who, text: st.group && m.from !== 'me' ? (p.name || '') + ': ' + text : text, time: 'now' };
+  const next = JSON.parse(JSON.stringify(st)); next.platform = 'lockscreen'; const L = X(next); L.notifs = [n, ...(L.notifs || []).slice(0, 2)];
+  stopPlay();
+  if (APP) { Object.assign(st, next); renderAll(); toast('Notification made — it is the first one on the lock screen'); return; }
+  clearTimeout(saveT); LS.set('cs_state_v1', next); location.href = '/iphone-notification-generator/';
+}
 function openRowChat(i) {
   const [plat, slug] = LIST_CHAT[st.platform] || [], r = (X(st).rows || [])[i]; if (!plat || !r) return;
   const nm = String(r.name || '').trim() || 'Friend', next = { ...st, platform: plat, title: nm, avatar: r.avatar || '', group: false, chatScroll: 0 };
@@ -5734,6 +6109,17 @@ function bindChatScroll(cv) {
     if (h?.kind === 'row' && LIST_CHAT[st.platform] && !root.querySelector('.ap.ap-viewonly')) { e.stopImmediatePropagation(); openRowChat(+h.id); }
   }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && CALL.on) endCall(); });
+  cv.addEventListener('keydown', (e) => {
+    if (isPost(st) || ui.playing) return;
+    const hs = (cv._hits || []).filter((h) => h.kind === 'msg'), ids = [...new Set(hs.map((h) => h.id))];
+    const k = e.key, i = ids.indexOf(KFOC.id);
+    if (k === 'ArrowDown' || k === 'ArrowUp') { if (!ids.length) return; e.preventDefault(); KFOC.id = ids[i < 0 ? (k === 'ArrowUp' ? ids.length - 1 : 0) : clamp(i + (k === 'ArrowDown' ? 1 : -1), 0, ids.length - 1)];
+      const m = st.messages.find((q) => q.id === KFOC.id); const el = document.getElementById('st-sr'); if (m && el) { el.setAttribute('aria-live', 'polite'); el.textContent = (m.from === 'me' ? 'You' : (st.group ? person(st, m).name : st.title)) + ': ' + (m.type === 'image' ? 'photo' + (m.text ? ', ' + m.text : '') : m.text || m.type); SR_T = ''; } preview(); return; }
+    if (k === 'PageDown' || k === 'PageUp') { if (!CHAT_MAX) return; e.preventDefault(); st.chatScroll = clamp((+st.chatScroll || 0) + (k === 'PageUp' ? 300 : -300), 0, CHAT_MAX); preview(); schedule(); return; }
+    if ((k === 'Enter' || k === 'ContextMenu' || (k === 'F10' && e.shiftKey)) && KFOC.id && chatOk()) { const h = hs.find((q) => q.id === KFOC.id); if (!h) return; e.preventDefault(); const r = cv.getBoundingClientRect(), kk = r.width / cv.width; msgMenu(KFOC.id, r.left + (h.x + h.w / 2) * kk, r.top + h.y * kk); setTimeout(() => document.querySelector('.pi-ctx:not([hidden]) [role="menuitem"]')?.focus(), 30); return; }
+    if (k === 'Escape' && KFOC.id) { KFOC.id = ''; preview(); }
+  });
+  cv.addEventListener('blur', () => { if (KFOC.id) preview(); });
   let x0 = null, y0 = null, s0 = 0, mode = '', hitId = '', lp = 0;
   const lpCancel = () => { clearTimeout(lp); lp = 0; };
   const can = () => !isPost(st) && !ui.playing && CHAT_MAX > 0;
@@ -5767,6 +6153,9 @@ function msgMenu(id, x, y) {
   let m = document.querySelector('.pi-ctx');
   if (!m) { m = document.createElement('div'); m.className = 'pi-ctx'; m.setAttribute('role', 'menu'); document.body.appendChild(m);
     document.addEventListener('pointerdown', (e) => { if (!m.hidden && !m.contains(e.target)) m.hidden = true; });
+    m.addEventListener('keydown', (e) => { const its = [...m.querySelectorAll('[role="menuitem"], [data-r]')], j = its.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); its[(j + (e.key === 'ArrowDown' ? 1 : its.length - 1)) % its.length]?.focus(); }
+      if (e.key === 'Escape') { e.preventDefault(); m.hidden = true; document.querySelector('.st-canvas')?.focus(); } });
     window.addEventListener('scroll', () => { m.hidden = true; }, { passive: true });
     m.addEventListener('click', (e) => {
       const r = e.target.closest('[data-r]');
@@ -5775,11 +6164,13 @@ function msgMenu(id, x, y) {
         msg.reaction = msg.reaction === v ? '' : v; renderBody(); preview(); schedule(); return; }
       const b = e.target.closest('[data-m]'); if (!b) return; m.hidden = true; const mid = m.dataset.id;
       if (b.dataset.m === 'reply') inlineReply(mid);
+      else if (b.dataset.m === 'edit2') { const q = st.messages.find((x) => x.id === mid); if (q && INLINE.el) { INLINE.edit = mid; INLINE.reply = ''; const inp = INLINE.el.querySelector('input'); inp.value = q.text; INLINE.text = q.text; inlineReplyBar(); inp.focus(); preview(); } }
+      else if (b.dataset.m === 'notif') msgToNotif(mid);
       else if (b.dataset.m === 'pin') { st.pinned = st.pinned === mid ? '' : mid; renderBody(); preview(); schedule(); toast(st.pinned ? 'Message pinned' : 'Message unpinned'); }
       else if (b.dataset.m === 'del') { const q = st.messages.find((x) => x.id === mid); if (q) { q.deleted = !q.deleted; if (st.pinned === mid) st.pinned = ''; renderBody(); preview(); schedule(); toast(q.deleted ? 'Shown as deleted' : 'Message restored'); } }
       else { const h = (canvas._hits || []).find((q) => q.kind === 'msg' && q.id === mid); if (h) qeOpen(h); } }); }
   const cur = st.messages.find((q) => q.id === id)?.reaction || '';
-  m.dataset.id = id; m.innerHTML = '<div class="pi-rx-row">' + ['❤️', '😂', '😮', '😢', '🙏', '👍'].map((e) => '<button type="button" data-r="' + e + '" class="' + (cur === e ? 'on' : '') + '" aria-label="React ' + e + '">' + e + '</button>').join('') + '<button type="button" data-r="+" class="pi-more" aria-label="Other emoji">+</button></div><button type="button" role="menuitem" data-m="pin">📌<span>' + (st.pinned === id ? 'Unpin' : 'Pin') + '</span></button><button type="button" role="menuitem" data-m="del">⊘<span>' + (st.messages.find((q) => q.id === id)?.deleted ? 'Restore message' : ['instagram', 'messenger', 'imessage', 'threadsdm', 'xdm'].includes(PB(st)) ? 'Unsend' : 'Delete for everyone') + '</span></button><button type="button" role="menuitem" data-m="reply">' + (ICONS.reply || '') + '<span>Reply</span></button><button type="button" role="menuitem" data-m="edit">' + (ICONS.pencil || '') + '<span>Edit message</span></button>';
+  m.dataset.id = id; m.innerHTML = '<div class="pi-rx-row">' + ['❤️', '😂', '😮', '😢', '🙏', '👍'].map((e) => '<button type="button" data-r="' + e + '" class="' + (cur === e ? 'on' : '') + '" aria-label="React ' + e + '">' + e + '</button>').join('') + '<button type="button" data-r="+" class="pi-more" aria-label="Other emoji">+</button></div>' + (st.messages.find((q) => q.id === id)?.type === 'text' ? '<button type="button" role="menuitem" data-m="edit2">✏️<span>Edit text (adds “Edited”)</span></button>' : '') + '<button type="button" role="menuitem" data-m="pin">📌<span>' + (st.pinned === id ? 'Unpin' : 'Pin') + '</span></button><button type="button" role="menuitem" data-m="del">⊘<span>' + (st.messages.find((q) => q.id === id)?.deleted ? 'Restore message' : ['instagram', 'messenger', 'imessage', 'threadsdm', 'xdm'].includes(PB(st)) ? 'Unsend' : 'Delete for everyone') + '</span></button><button type="button" role="menuitem" data-m="notif">🔔<span>Make a notification</span></button><button type="button" role="menuitem" data-m="reply">' + (ICONS.reply || '') + '<span>Reply</span></button><button type="button" role="menuitem" data-m="edit">' + (ICONS.pencil || '') + '<span>Edit message</span></button>';
   m.hidden = false; const w = m.offsetWidth || 300, h = m.offsetHeight || 150;
   m.style.left = clamp(x - w / 2, 8, window.innerWidth - w - 8) + 'px'; m.style.top = (y - h - 14 > 8 ? y - h - 14 : Math.min(window.innerHeight - h - 8, y + 14)) + 'px';
 }
@@ -6036,6 +6427,13 @@ if (APP) {
 if (!APP) {
   canvas.style.cursor = 'pointer';
   bindChatScroll(canvas);
+  commitHistory(); updateUndo();
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z') { e.preventDefault(); clearTimeout(saveT); persist(); restoreHistory(e.shiftKey ? hidx + 1 : hidx - 1); }
+    else if (k === 'y') { e.preventDefault(); restoreHistory(hidx + 1); }
+  });
   canvas.addEventListener('click', () => {
     if (canvas._noTap && Date.now() - canvas._noTap < 400) return;
     if (ui.playing || document.querySelector('.cs-pop')) return;

@@ -142,7 +142,7 @@ export const pages = [
     h1: 'Fake Telegram Chat Generator',
     lead: 'Create Telegram-style chats with the familiar wallpaper, light-green outgoing bubbles, double ticks, stickers and voice messages.',
     steps: ['Set the contact name, “last seen” status and avatar.', 'Write messages for both sides.', 'Add stickers, voice messages and ticks.', 'Export as PNG or video.'],
-    features: [['Classic wallpaper', 'Green gradient wallpaper in light mode, deep navy in dark mode.'], ['Read ticks', 'Single or double ticks inside each bubble.'], ['Stickers', 'Upload transparent stickers or use any emoji as a sticker.'], ['Voice messages', 'Waveform bubbles with duration.'], ['Groups', 'Coloured member names inside bubbles.'], ['Video', 'Animated replies with “typing…” status.']],
+    features: [['Classic wallpaper', 'Green gradient wallpaper in light mode, deep navy in dark mode.'], ['Channel mode', 'Turn the chat into a channel: subscriber count in the header, a view count on each post and a Mute bar instead of the message field.'], ['Read ticks', 'Single or double ticks inside each bubble.'], ['Stickers', 'Upload transparent stickers or use any emoji as a sticker.'], ['Voice messages', 'Waveform bubbles with duration.'], ['Groups', 'Coloured member names inside bubbles.'], ['Video', 'Animated replies with “typing…” status.']],
     uses: ['Crypto and community mockups', 'Story content', 'Tutorials', 'App design'],
     faqs: [
       ['How do I make a fake Telegram chat?', 'Choose Telegram, add the contact and messages, then download.'],
