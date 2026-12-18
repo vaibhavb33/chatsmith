@@ -573,6 +573,9 @@ function chatLayout(s, n) {
       if (m.edited && T.timeInside && m.type !== 'date') time = `${PB(s) === 'telegram' ? 'edited' : 'Edited'}${time ? ' ' + time : ''}`;
       if (m.hideTime) time = '';
       const clean = m.text ? cleanText(m.text) : m.text, fm = m.type === 'text' && s.richText !== false ? parseFmt(clean) : null;
+      if (m.deleted) { const nm = m.from === 'me' ? 'You' : (s.group ? person(s, m).name : s.title); const un = ['instagram', 'messenger', 'imessage', 'threadsdm', 'xdm'].includes(PB(s));
+        if (un) return { ...m, type: 'date', text: nm + ' unsent a message', fm: null, fx: '', time: '', quote: null, reaction: '' };
+        return { ...m, type: 'text', text: '⊘ ' + (m.from === 'me' ? 'You deleted this message' : 'This message was deleted'), fm: null, fx: '', time, quote: null, reaction: '', deleted: true }; }
       if (m.type === 'snap' && !T.snap) return { ...m, type: 'text', text: '📸 ' + snapLabel(m), fm: null, fx: '', time, quote: null };
       return { ...m, text: fm ? fm.plain : clean, fm, fx: m.type === 'text' ? fxOf(m.text) : '', time, quote: m.replyTo ? quoteOf(s, m.replyTo) : null };
     });
@@ -591,6 +594,7 @@ function bubbleLayout(s, msgs, T) {
   msgs.forEach((m, i) => {
     const prev = msgs[i - 1], next = msgs[i + 1];
     const it = { m, mine: m.from === 'me', first: !same(prev, m), last: !same(m, next) };
+    if (m.type === 'date' && m.notice) { mctx.font = `12.5px ${FONT}`; it.nl = wrap(m.text || '', W - 96); it.bw = Math.max(...it.nl.map((l) => measure(`12.5px ${FONT}`, l))) + 24; it.bh = it.nl.length * 16.5 + 12; y += i ? 12 : 4; it.by = y; it.bx = (W - it.bw) / 2; y += it.bh + 8; items.push(it); return; }
     if (m.type === 'date') {
       it.bw = measure(`600 12.5px ${FONT}`, m.text || 'Today') + 20; it.bh = T.datePill ? 24 : 16;
       y += i ? 12 : 4; it.by = y; it.bx = (W - it.bw) / 2; y += it.bh + 8;
@@ -664,6 +668,7 @@ function flatLayout(s, msgs) {
   msgs.forEach((m, i) => {
     const prev = msgs[i - 1];
     const it = { m, mine: m.from === 'me' };
+    if (m.type === 'date' && m.notice) { mctx.font = `12.5px ${FONT}`; it.date = true; it.nl = wrap(m.text || '', W - 80); y += 12; it.by = y; y += it.nl.length * 16.5 + 12; items.push(it); return; }
     if (m.type === 'date') { it.date = true; y += 12; it.by = y; y += 26; items.push(it); return; }
     const same = prev && prev.type !== 'date' && prev.from === m.from && (m.from === 'me' || !s.group || prev.pid === m.pid) && !m.quote;
     it.first = !same;
@@ -758,7 +763,8 @@ function drawChat(ctx, s, f = {}) {
   const T = TH(s), c = PAL(s), bare = !!f.bare;
   const n = f.n == null ? s.messages.length : f.n;
   const SH = bare ? bareH(s) : f.long ? screenH(s, true) : H;
-  const top = bare ? 0 : SB + T.headerH, inTop = bare ? SH : SH - HOME - T.inputH;
+  const pinM = !bare && s.pinned ? s.messages.find((m) => m.id === s.pinned && m.type !== 'date' && !m.deleted) : null;
+  const top = bare ? 0 : SB + T.headerH + (pinM ? 46 : 0), inTop = bare ? SH : SH - HOME - T.inputH;
   if (T.bgGrad && !s.dark) { const g = ctx.createLinearGradient(0, top, W * 0.6, inTop); g.addColorStop(0, T.bgGrad[0]); g.addColorStop(1, T.bgGrad[1]); ctx.fillStyle = g; } else ctx.fillStyle = c.bg;
   ctx.fillRect(0, 0, W, SH);
   const wp = getImg(s.wallpaper);
@@ -801,9 +807,27 @@ function drawChat(ctx, s, f = {}) {
   });
   if (tb) drawTypingBubble(ctx, s, T, c, L.total + 2, f.t);
   ctx.restore();
+  if (f.typing && s.platform === 'snapchat' && !bare) snapPeek(ctx, s, c, top, inTop, f.t);
+  if (pinM) { const py = SB + T.headerH, acc = c.accent || '#0A84FF'; ctx.fillStyle = c.header || c.bg; ctx.fillRect(0, py, W, 46); ctx.fillStyle = c.line || 'rgba(0,0,0,.1)'; ctx.fillRect(0, py + 45.5, W, 0.5);
+    ctx.fillStyle = acc; rr(ctx, 12, py + 8, 3, 30, 1.5); ctx.fill();
+    ctx.save(); ctx.translate(W - 26, py + 23); ctx.rotate(0.6); ctx.strokeStyle = c.sub || c.meta; ctx.fillStyle = c.sub || c.meta; ctx.lineWidth = 1.8; rr(ctx, -4, -9, 8, 9, 2); ctx.fill(); ctx.fillRect(-6.5, -1, 13, 2); stroke(ctx, [[0, 1], [0, 8]], c.sub || c.meta, 1.8); ctx.restore();
+    const pf = `600 13px ${FONT}`, sf = `14px ${FONT}`, what = pinM.type === 'image' ? '📷 Photo' : pinM.type === 'voice' ? '🎤 Voice message' : pinM.type === 'call' ? '📞 Call' : (pinM.text || '');
+    txt(ctx, PB(s) === 'telegram' ? 'Pinned Message' : 'Pinned message', 24, py + 15, pf, acc); txt(ctx, fit(sf, String(what).replace(/\n/g, ' '), W - 80), 24, py + 32, sf, c.headerText);
+    hitAdd(ctx, 'msg', pinM.id, 0, py, W, 46); }
   if (bare) return;
   drawHeader(ctx, s, T, c, f);
   drawInput(ctx, s, T, c, inTop, SH, f);
+  if (f.call) { VCALL = f.call; const hh = HIT; HIT = null; try { drawLiveCall(ctx, s, SH); } finally { VCALL = null; HIT = hh; } }
+}
+/* Snapchat: the friend's cartoon (or photo) peeks up over the bar while they type */
+function snapPeek(ctx, s, c, top, inTop, t) {
+  const k = ((t || 0) % 1400) / 1400, bob = Math.sin(k * Math.PI * 2) * 1.5, rise = 46 + bob;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, inTop - top); ctx.clip();
+  if (toonActive(s)) drawToon(ctx, toonOf(s), 10, inTop - rise, 64);
+  else avatar(ctx, { name: s.title, avatar: s.avatar, color: s.people[0]?.color || '#0FADFF' }, 18, inTop - rise + 4, 44);
+  const bx = 78, by = inTop - 34; ctx.fillStyle = s.dark ? '#2B2B2B' : '#F1F1F3'; rr(ctx, bx, by, 52, 26, 13); ctx.fill();
+  for (let i = 0; i < 3; i++) { const a = 0.35 + 0.65 * Math.max(0, Math.sin((k * 2 - i * 0.18) * Math.PI)); ctx.fillStyle = 'rgba(' + (s.dark ? '255,255,255,' : '60,60,67,') + a + ')'; ctx.beginPath(); ctx.arc(bx + 15 + i * 11, by + 13, 3.4, 0, 7); ctx.fill(); }
+  ctx.restore();
 }
 function drawTypingBubble(ctx, s, T, c, y, t) {
   const x = T.side + (T.avatarIn ? 36 : 0);
@@ -865,6 +889,10 @@ function drawQuote(ctx, s, q, x, y, w, h, textC, c, qbg) {
 }
 function drawItem(ctx, s, it, T, c, grad) {
   const m = it.m;
+  if (m.type === 'date' && it.nl) {
+    const wa = PB(s) === 'whatsapp'; ctx.fillStyle = wa ? (s.dark ? '#182229' : '#FFEECD') : (c.datePill || (s.dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.05)')); rr(ctx, it.bx, it.by, it.bw, it.bh, 8); ctx.fill();
+    it.nl.forEach((l, k) => txt(ctx, l, W / 2, it.by + 6 + 8.25 + k * 16.5, `12.5px ${FONT}`, wa ? (s.dark ? '#FFD279' : '#54656F') : c.dateText, 'center')); return;
+  }
   if (m.type === 'date') {
     if (T.datePill) { ctx.fillStyle = c.datePill; rr(ctx, it.bx, it.by, it.bw, it.bh, 8); ctx.fill(); }
     txt(ctx, m.text || 'Today', W / 2, it.by + it.bh / 2 + 0.5, `${T.datePill ? 500 : 600} 12.5px ${FONT}`, c.dateText, 'center');
@@ -895,7 +923,7 @@ function drawItem(ctx, s, it, T, c, grad) {
     }
     const rtl = RTL.test(m.text);
     ctx.direction = rtl ? 'rtl' : 'ltr';
-    it.lines.forEach((l, k) => m.fm && !rtl ? drawFmt(ctx, m.fm, l, it.offs[k], bx + T.px, cy + T.py + k * lh + lh / 2, fs, textC, mine ? textC : (c.link || '#1A73E8')) : txt(ctx, l, rtl ? bx + bw - T.px : bx + T.px, cy + T.py + k * lh + lh / 2, `${fs}px ${FONT}`, textC, rtl ? 'right' : 'left'));
+    it.lines.forEach((l, k) => m.fm && !rtl ? drawFmt(ctx, m.fm, l, it.offs[k], bx + T.px, cy + T.py + k * lh + lh / 2, fs, textC, mine ? textC : (c.link || '#1A73E8')) : txt(ctx, l, rtl ? bx + bw - T.px : bx + T.px, cy + T.py + k * lh + lh / 2, `${m.deleted ? 'italic ' : ''}${fs}px ${FONT}`, m.deleted ? metaC : textC, rtl ? 'right' : 'left'));
     ctx.direction = 'ltr';
     meta(bx + bw - 7, by + bh - 10);
   } else if (it.viewOnce) {
@@ -1471,10 +1499,12 @@ function snapBar(ctx, s, c, y, SH, f, T) {
   ctx.restore();
 }
 function drawSnapItem(ctx, s, it, c) {
+  if (it.nl) { it.nl.forEach((l, k) => txt(ctx, l, W / 2, it.by + 8 + k * 16.5, `12.5px ${FONT}`, c.dateText, 'center')); return; }
   if (it.date && /^new$/i.test(String(it.m.text).trim())) { ctx.fillStyle = c.line; ctx.fillRect(20, it.by + 9, W / 2 - 50, 1); ctx.fillRect(W / 2 + 30, it.by + 9, W / 2 - 50, 1); }
   if (it.date) { ctx.save(); ctx.letterSpacing = '1.5px'; txt(ctx, String(it.m.text || 'Today').toUpperCase(), W / 2 + 0.75, it.by + 9, `500 12px ${FONT}`, c.dateText, 'center'); ctx.restore(); return; }
   const m = it.m, col = it.mine ? '#F23C57' : (s.group ? (person(s, m).color || '#0FADFF') : '#0FADFF');
   ctx.save(); ctx.translate(-52, 0);
+  if (it.nl) { it.nl.forEach((l, k) => txt(ctx, l, W / 2, it.by + 8 + k * 16.5, `12.5px ${FONT}`, c.dateText || c.meta, 'center')); return; }
   if (it.date && /^new$/i.test(String(it.m.text).trim())) { /* handled below */ }
   const bot = it.reactY != null ? it.reactY - 4 : it.by + (m.type === 'snap' ? 50 : it.lines ? it.lines.length * 20 : it.imgH ? it.imgH + 4 + (it.capLines ? it.capLines.length * 20 : 0) : 56);
   if (it.imgH && m.saved) { ctx.fillStyle = s.dark ? '#2A2A2C' : '#ECEEF1'; rr(ctx, 64, it.by - 4, W + 52 - 64 - 16, it.imgH + 8, 0); ctx.fill(); }
@@ -2516,8 +2546,61 @@ function drawCall(ctx, s) {
 }
 
 /* Story */
+function drawSnapStory(ctx, s, S) {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  pic(ctx, S.image, 0, 0, W, H, 0, ['#FFE45C', '#FF9A3D', '#FF4F7B']);
+  let g = ctx.createLinearGradient(0, 0, 0, 150); g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 150);
+  g = ctx.createLinearGradient(0, H - 170, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = g; ctx.fillRect(0, H - 170, W, 170);
+  statusBar(ctx, s, '#fff');
+  const top = SB, n = clamp(+S.segs || 1, 1, 12), cur = clamp((+S.seg || 1) - 1, 0, n - 1), sw = (W - 12 - (n - 1) * 3) / n;
+  for (let i = 0; i < n; i++) { ctx.fillStyle = 'rgba(255,255,255,.38)'; rr(ctx, 6 + i * (sw + 3), top + 4, sw, 2.6, 1.3); ctx.fill(); const k = i < cur ? 1 : i === cur ? 0.45 : 0; if (k) { ctx.fillStyle = '#fff'; rr(ctx, 6 + i * (sw + 3), top + 4, sw * k, 2.6, 1.3); ctx.fill(); } }
+  if (S.toon) { ctx.save(); ctx.fillStyle = '#E9E5FB'; ctx.beginPath(); ctx.arc(31, top + 35, 19, 0, 7); ctx.fill(); ctx.clip(); drawToon(ctx, toonOf(s), 12, top + 18, 38); ctx.restore(); } else avatar(ctx, { name: S.name, avatar: S.avatar, color: '#FFB800' }, 12, top + 16, 38);
+  const nf = `700 15.5px ${FONT}`, sf = `13px ${FONT}`, nm = fit(nf, S.name, 240), sub = [S.sub, S.time].filter((v) => String(v || '').trim()).join(' · ');
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 4;
+  txt(ctx, nm, 58, top + (sub ? 28 : 35), nf, '#fff'); if (sub) txt(ctx, fit(sf, sub, 250), 58, top + 46, sf, 'rgba(255,255,255,.85)');
+  ctx.restore();
+  IC.dots(ctx, W - 26, top + 35, '#fff');
+  // stickers: time, location, music (our own simple designs)
+  let sy = H * 0.24;
+  const shadowed = (fn) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; fn(); ctx.restore(); };
+  if (S.stTime) { const tf = `800 44px ${FONT}`, tv = String(S.stTimeText || s.clock || '9:41').trim(); shadowed(() => txt(ctx, tv, W / 2, sy, tf, '#fff', 'center')); sy += 58; }
+  if (String(S.stLoc || '').trim()) { const lf = `700 16px ${FONT}`, lt = fit(lf, String(S.stLoc).toUpperCase(), W - 120), w = measure(lf, lt) + 50; shadowed(() => { ctx.fillStyle = '#fff'; rr(ctx, W / 2 - w / 2, sy - 20, w, 40, 12); ctx.fill(); });
+    const px = W / 2 - w / 2 + 20, py = sy; ctx.fillStyle = '#FF3B5C'; ctx.beginPath(); ctx.moveTo(px, py + 9); ctx.bezierCurveTo(px - 8, py, px - 8, py - 9, px, py - 9); ctx.bezierCurveTo(px + 8, py - 9, px + 8, py, px, py + 9); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py - 2.5, 2.6, 0, 7); ctx.fill();
+    txt(ctx, lt, px + 14, py + 0.5, lf, '#16191C'); sy += 56; }
+  if (String(S.stMusic || '').trim()) { const [song, artist] = String(S.stMusic).split(/\s*[·|-]\s*/); const w = 250, x = W / 2 - w / 2; shadowed(() => { ctx.fillStyle = 'rgba(255,255,255,.96)'; rr(ctx, x, sy - 30, w, 60, 14); ctx.fill(); });
+    const g2 = ctx.createLinearGradient(x + 10, sy - 20, x + 50, sy + 20); g2.addColorStop(0, '#A05DCD'); g2.addColorStop(1, '#0FADFF'); ctx.fillStyle = g2; rr(ctx, x + 10, sy - 20, 40, 40, 8); ctx.fill(); IX.music(ctx, x + 30, sy, '#fff');
+    txt(ctx, fit(`700 15px ${FONT}`, song || '', w - 76), x + 60, sy - 8, `700 15px ${FONT}`, '#16191C'); if (artist) txt(ctx, fit(`13px ${FONT}`, artist, w - 76), x + 60, sy + 11, `13px ${FONT}`, '#6B6F76'); }
+  // caption: the classic full-width band, or big text
+  if (S.text && S.textStyle !== 'none') {
+    const cy = H * clamp(+(S.capY ?? 62), 10, 88) / 100;
+    if (S.textStyle === 'plain') { const tf = `700 26px ${FONT}`, ls = lns(tf, S.text, W - 70, 6), lh = 34; let y = cy - ((ls.length - 1) * lh) / 2; ls.forEach((l) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8; txt(ctx, l, W / 2, y, tf, '#fff', 'center'); ctx.restore(); y += lh; }); }
+    else { const tf = `500 17.5px ${FONT}`, ls = lns(tf, S.text, W - 36, 4), lh = 23, bh = ls.length * lh + 14; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, cy - bh / 2, W, bh); ls.forEach((l, i) => txt(ctx, l, W / 2, cy - bh / 2 + 7 + lh / 2 + i * lh, tf, '#fff', 'center')); }
+  }
+  if (S.link) { const lf = `600 15px ${FONT}`, lt = fit(lf, S.link.replace(/^https?:\/\//, ''), W - 150), w = measure(lf, lt) + 50, ly = H - 190;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 10; ctx.fillStyle = '#fff'; rr(ctx, W / 2 - w / 2, ly, w, 42, 21); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(W / 2 - w / 2 + 22, ly + 21); ctx.rotate(-0.8); ctx.strokeStyle = '#16191C'; ctx.lineWidth = 2; rr(ctx, -7, -3.5, 9, 7, 3.5); ctx.stroke(); rr(ctx, -2, -3.5, 9, 7, 3.5); ctx.stroke(); ctx.restore();
+    txt(ctx, lt, W / 2 - w / 2 + 38, ly + 21.5, lf, '#16191C'); }
+  const by = H - HOME - 30;
+  if (S.own) {
+    ctx.save(); ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(30, by, 11, 7, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(30, by, 3.2, 0, 7); ctx.fill(); ctx.restore();
+    const vf = `700 16px ${FONT}`; txt(ctx, String(S.views || '0'), 48, by + 0.5, vf, '#fff'); let x = 48 + measure(vf, String(S.views || '0')) + 20;
+    if (String(S.shots || '').trim() && +S.shots !== 0) { [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => stroke(ctx, [[x + 8 + a * 7, by + b * 2.5], [x + 8 + a * 7, by + b * 7], [x + 8 + a * 2.5, by + b * 7]], '#fff', 2)); txt(ctx, String(S.shots), x + 22, by + 0.5, vf, '#fff'); }
+    ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(W - 30, by, 20, 0, 7); ctx.fill(); IC.dots(ctx, W - 30, by, '#fff');
+  } else {
+    const rp = S.reply && S.reply !== 'Send message' ? S.reply : 'Send a chat';
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(ctx, 12, by - 22, W - 112, 44, 22); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save(); ctx.fillStyle = '#fff'; rr(ctx, 24, by - 6, 18, 13, 3.4); ctx.fill(); rr(ctx, 29, by - 8.8, 8, 4, 1.4); ctx.fill(); ctx.fillStyle = 'rgba(40,40,40,.9)'; ctx.beginPath(); ctx.arc(33, by + 0.6, 3.6, 0, 7); ctx.fill(); ctx.restore();
+    txt(ctx, fit(`500 16px ${FONT}`, rp, W - 180), 52, by + 0.5, `500 16px ${FONT}`, 'rgba(255,255,255,.92)');
+    ctx.save(); ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    const ex = W - 76; ctx.beginPath(); ctx.arc(ex, by, 12, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(ex - 4, by - 3, 1.5, 0, 7); ctx.arc(ex + 4, by - 3, 1.5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(ex, by + 1, 6, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+    const sx = W - 32; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(sx + 11, by - 3); ctx.lineTo(sx + 2, by - 12); ctx.lineTo(sx + 2, by - 7); ctx.quadraticCurveTo(sx - 12, by - 6, sx - 12, by + 11); ctx.quadraticCurveTo(sx - 6, by + 1, sx + 2, by + 1); ctx.lineTo(sx + 2, by + 6); ctx.closePath(); ctx.stroke();
+    ctx.restore();
+  }
+  homeInd(ctx, s, '#fff');
+}
 function drawStory(ctx, s) {
   const S = X(s);
+  if (s.platform === 'snapstory') { drawSnapStory(ctx, s, S); return; }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   const top = SB, bot = H - 92;
   const sv = s.platform;
@@ -2616,7 +2699,7 @@ function drawIGInbox2(ctx, s) {
   // chat rows
   const nav = I.navBar !== false, navTop = H - HOME - 60;
   let y = cy + 32;
-  (I.rows || []).forEach((r) => {
+  (I.rows || []).forEach((r, ri) => { if (HIT) rowMark(ctx, ri, y);
     if (y > H - 20) return;
     const ac = 44, ay = y + 34, ring = r.ring || 'none';
     if (ring !== 'none') { ctx.strokeStyle = ring === 'story' ? gradRing(ac, ay, 32) : line; ctx.lineWidth = ring === 'story' ? 2.6 : 1.6; ctx.beginPath(); ctx.arc(ac, ay, 31.5, 0, 7); ctx.stroke(); }
@@ -2665,7 +2748,7 @@ function drawMsgrInbox(ctx, s) {
   let tx = 97; ['Unread', 'Communities', 'General', 'Requests'].forEach((t) => { if (tx < W) txt(ctx, t, tx, ty + 0.5, tf, fg); tx += measure(tf, t) + 25; });
   // rows
   let y = top + 336;
-  (I.rows || []).forEach((r) => { if (y > H + 30) return;
+  (I.rows || []).forEach((r, ri) => { if (HIT) rowMark(ctx, ri, y - 37); if (y > H + 30) return;
     const c = COLORS[(r.name || '').length % COLORS.length];
     if (r.group) { avatar(ctx, { name: r.name.split(',')[1] || r.name, avatar: r.avatar2, color: COLORS[(r.name.length + 3) % COLORS.length] }, 58 + 9.6 - 18, y - 6 - 18, 36);
       ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(47.5, y + 12.5, 20.5, 0, 7); ctx.fill(); avatar(ctx, { name: r.name, avatar: r.avatar, color: c }, 47.5 - 18, y + 12.5 - 18, 36); }
@@ -2690,7 +2773,7 @@ function drawIMsgInbox(ctx, s) {
   [[10, -5.3], [7.5, 0], [4.2, 5.3]].forEach(([hw, dy]) => stroke(ctx, [[352 - hw, top + 33 + dy], [352 + hw, top + 33 + dy]], fg, 2));
   txt(ctx, 'Messages', 17, top + 89, `700 34px ${FONT}`, fg);
   let y = top + 162; const pf = `16px ${FONT}`;
-  (I.rows || []).forEach((r) => { if (y > H + 40) return;
+  (I.rows || []).forEach((r, ri) => { if (HIT) rowMark(ctx, ri, y - 45.5); if (y > H + 40) return;
     if (r.unread) { ctx.fillStyle = blue; ctx.beginPath(); ctx.arc(13, y, 5.8, 0, 7); ctx.fill(); }
     const im = getImg(r.avatar);
     if (im) avatar(ctx, r, 26, y - 22, 44);
@@ -2751,7 +2834,7 @@ function drawSnapInbox(ctx, s) {
   }
   const navTop = H - HOME - 52;
   ctx.save(); ctx.beginPath(); ctx.rect(0, y, W, navTop - y); ctx.clip();
-  (I.rows || []).forEach((r) => { if (y > navTop + 10) return;
+  (I.rows || []).forEach((r, ri) => { if (HIT) rowMark(ctx, ri, y); if (y > navTop + 10) return;
     const cy = y + 36, ring = r.story === 'new' ? ['#A05DCD', '#0FADFF'] : r.story === 'seen' ? [d ? '#4A4A4E' : '#D3D4D8'] : null;
     if (ring) { const g = ctx.createLinearGradient(14, cy - 28, 70, cy + 28); g.addColorStop(0, ring[0]); g.addColorStop(1, ring[1] || ring[0]); ctx.strokeStyle = g; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(42, cy, 27, 0, 7); ctx.stroke(); }
     avatar(ctx, { name: r.name, avatar: r.avatar, color: ['#F59E0B', '#0EA5E9', '#A855F7', '#EF4444', '#10B981', '#6366F1'][[...String(r.name || '?')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 6] }, 20, cy - 22, 44);
@@ -2796,7 +2879,7 @@ function drawIGInbox(ctx, s) {
   txt(ctx, iv ? (s.platform === 'imsginbox' ? 'All messages' : 'Recent') : 'Messages', 16, top + 114, `700 16px ${FONT}`, fg);
   txt(ctx, s.platform === 'imsginbox' ? 'Filters' : 'Requests', W - 16, top + 114, `600 15px ${FONT}`, acc, 'right');
   let y = top + 134;
-  (I.rows || []).forEach((r) => {
+  (I.rows || []).forEach((r, ri) => { if (HIT) rowMark(ctx, ri, y);
     if (y > H - 40) return;
     avatar(ctx, { name: r.name, avatar: r.avatar, color: COLORS[(r.name || '').length % COLORS.length] }, 16, y + 4, 56);
     if (r.online) { ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(64, y + 52, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#1CD14F'; ctx.beginPath(); ctx.arc(64, y + 52, 6.5, 0, 7); ctx.fill(); }
@@ -2830,7 +2913,7 @@ function drawWAInbox(ctx, s) {
   });
   let y = top + 190;
   const tabY = H - 84;
-  (I.rows || []).forEach((r) => {
+  (I.rows || []).forEach((r, ri) => { if (HIT) rowMark(ctx, ri, y);
     if (y > tabY - 20) return;
     avatar(ctx, { name: r.name, avatar: r.avatar, color: COLORS[(r.name || '').length % COLORS.length] }, 16, y + 12, 52);
     const u = String(r.unread || '').trim();
@@ -3157,7 +3240,10 @@ function drawLI(ctx, s, H2) {
   });
   return y + 48;
 }
-const fixedScreen = (fn) => ({ fixed: true, size: () => ({ w: W, h: H }), draw: fn });
+let RM = null;
+function rowMark(ctx, i, y) { if (RM && RM.ctx === ctx && y > RM.y) { RM.h = y - RM.y; hitAdd(ctx, 'row', String(RM.i), 0, RM.y, W, RM.h); } RM = { ctx, i, y, h: RM?.h || 72 }; }
+function rowEnd() { if (RM) hitAdd(RM.ctx, 'row', String(RM.i), 0, RM.y, W, Math.min(RM.h, H - RM.y)); RM = null; }
+const fixedScreen = (fn) => ({ fixed: true, size: () => ({ w: W, h: H }), draw: (ctx, s) => { RM = null; fn(ctx, s); rowEnd(); } });
 const flowPost = (w, fn) => ({ size: (s) => ({ w, h: Math.ceil(fn(mctx, s, 0)) }), draw: (ctx, s) => fn(ctx, s, Math.ceil(fn(mctx, s, 0))) });
 /* ───────── extra platform variants for the non-chat formats ───────── */
 function redactLines(ctx, ls, x, y, lh, font, fg) {
@@ -3297,17 +3383,30 @@ function drawProfile2(ctx, s) {
     y += 46; ctx.fillStyle = line; ctx.fillRect(0, y, W, 6); grid(y + 12, 3, 1, 4, 6, 12, W - 24); homeInd(ctx, s, fg); return;
   }
   if (v === 'snapprofile') {
-    const g = ctx.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, '#FFFC00'); g.addColorStop(1, d ? '#000' : '#fff'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 300);
+    const hb = P.bgColor || '#BFE3FF', hh = 292;
+    ctx.fillStyle = hb; ctx.fillRect(0, 0, W, hh); const sh = ctx.createLinearGradient(0, hh - 80, 0, hh); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,.35)'); ctx.fillStyle = sh; ctx.fillRect(0, hh - 80, W, 80);
     statusBar(ctx, s, '#000');
-    ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.arc(30, SB + 22, 17, 0, 7); ctx.fill(); IX.chevD(ctx, 30, SB + 22, '#000', 1);
-    ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.arc(W - 30, SB + 22, 17, 0, 7); ctx.fill(); IC.dots(ctx, W - 30, SB + 22, '#000');
-    let y = SB + 54; av(W / 2 - 56, y, 112, '#fff'); y += 136;
-    txt(ctx, fit(`800 24px ${FONT}`, name, W - 40), W / 2, y, `800 24px ${FONT}`, fg, 'center'); y += 26;
-    txt(ctx, `${String(P.handle || '').replace(/^@/, '')} · ${P.posts || 0} 🔥`, W / 2, y, `14px ${FONT}`, grey, 'center'); y += 34;
+    const cb = (x, fn) => { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x, SB + 24, 18, 0, 7); ctx.fill(); fn(x, SB + 24); };
+    cb(30, (x, y) => IX.chevD(ctx, x, y, '#111', 1.1)); cb(W - 74, (x, y) => { ctx.save(); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x + 8, y - 2); ctx.lineTo(x + 1, y - 9); ctx.lineTo(x + 1, y - 5); ctx.quadraticCurveTo(x - 9, y - 4, x - 9, y + 8); ctx.quadraticCurveTo(x - 4, y + 1, x + 1, y + 1); ctx.lineTo(x + 1, y + 5); ctx.closePath(); ctx.stroke(); ctx.restore(); }); cb(W - 30, (x, y) => IC.dots(ctx, x, y, '#111'));
+    if (P.toon) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, hh); ctx.clip(); drawToon(ctx, toonOf(s), W / 2 - 95, hh - 196, 190); ctx.restore(); }
+    else av(W / 2 - 60, hh - 150, 120, '#fff');
+    ctx.fillStyle = bg; rr(ctx, 0, hh - 14, W, H - hh + 14, 16); ctx.fill();
+    let y = hh + 22;
+    txt(ctx, fit(`800 25px ${FONT}`, name, W - 40), W / 2, y, `800 25px ${FONT}`, fg, 'center'); y += 27;
+    const meta = [String(P.handle || '').replace(/^@/, ''), P.zodiac].filter((x) => String(x || '').trim()).join(' · ');
+    const sc = String(P.score || '').trim(), mf = `14px ${FONT}`, pf = `700 13px ${FONT}`, pw = sc ? measure(pf, sc) + 30 : 0, mw = measure(mf, meta) + (sc ? pw + 10 : 0);
+    let mx = W / 2 - mw / 2; txt(ctx, meta, mx, y, mf, grey); mx += measure(mf, meta) + 10;
+    if (sc) { ctx.fillStyle = soft; rr(ctx, mx, y - 12, pw, 24, 12); ctx.fill(); ctx.fillStyle = '#FFC400'; ctx.beginPath(); ctx.arc(mx + 12, y, 5.5, 0, 7); ctx.fill(); txt(ctx, sc, mx + 22, y + 0.5, pf, fg); }
+    y += 30;
     const bw = (W - 32 - 10) / 2;
-    btn(P.own ? 'Edit' : P.followed ? 'Chat' : '+ Add Friend', 16, y, bw, 44, P.followed || P.own ? soft : '#FFFC00', P.followed || P.own ? fg : '#000', 22);
-    btn(P.own ? 'Share' : 'Send Snap', 26 + bw, y, bw, 44, soft, fg, 22); y += 66;
-    y = para(ctx, lns(`15px ${FONT}`, P.bio, W - 40, 2), W / 2, y, 20, `15px ${FONT}`, fg, 'center') + 14;
+    if (P.own) { btn('Edit Profile', 16, y, bw, 44, soft, fg, 22); btn('Share Profile', 26 + bw, y, bw, 44, soft, fg, 22); }
+    else { btn('Chat', 16, y, bw, 44, '#0FADFF', '#fff', 22); btn('Call', 26 + bw, y, bw, 44, soft, fg, 22); }
+    y += 62;
+    if (!P.own) {
+      const rows = [[String(P.streak || P.posts || '').trim() ? '🔥  Snapstreak' : '', String(P.streak || P.posts || '').trim() ? (P.streak || P.posts) + ' days' : ''], [String(P.since || '').trim() ? '🤝  Friends since' : '', P.since || '']].filter((r) => r[0]);
+      if (rows.length) { ctx.fillStyle = soft; rr(ctx, 16, y, W - 32, rows.length * 46 + 8, 16); ctx.fill(); rows.forEach(([l, r], i) => { txt(ctx, l, 32, y + 27 + i * 46, `600 15px ${FONT}`, fg); txt(ctx, r, W - 32, y + 27 + i * 46, `15px ${FONT}`, grey, 'right'); if (i) { ctx.fillStyle = line; ctx.fillRect(32, y + 4 + i * 46, W - 64, 1); } }); y += rows.length * 46 + 24; }
+    }
+    if (String(P.bio || '').trim()) y = para(ctx, lns(`15px ${FONT}`, P.bio, W - 40, 2), W / 2, y + 4, 20, `15px ${FONT}`, fg, 'center') + 12;
     txt(ctx, 'Public Stories', 16, y, `700 18px ${FONT}`, fg); y += 18;
     grid(y, 3, 1.6, 8, 12, 16, W - 32); homeInd(ctx, s, fg); return;
   }
@@ -3427,6 +3526,7 @@ function timeline(s) {
     if (m.type === 'date') { t += wait; seg.push({ i, start: t, show: t }); t += 500 / sp; return; }
     let pre, kind = null, script = null;
     if (seg.length) t += gap / sp;
+    if (m.type === 'call' && s.video.calls !== false && !/declined/.test(m.call)) { const ans = !/missed|no-answer/.test(m.call), d = (ans ? 5600 : 3600) / sp; seg.push({ i, start: t, show: t + d, kind: 'call', call: /video/.test(m.call) ? 'video' : 'voice', ans, inc: m.from !== 'me' }); t += d + 1400 / sp; return; }
     if (m.from === 'me' && s.video.typeMine && m.type === 'text' && !isJumbo(clean)) {
       script = typingScript(m.text, sp); pre = Math.max(400 / sp, script.dur + 250 / sp); kind = 'input';
       if (!isNaN(custom)) t += wait;
@@ -3445,6 +3545,7 @@ function frameAt(s, tl, t) {
     if (t >= sg.show) { f.n = sg.i + 1; f.appear = Math.min(1, (t - sg.show) / 240); f.shownAt = sg.show; continue; }
     if (t >= sg.start) {
       if (sg.kind === 'typing') f.typing = true;
+      if (sg.kind === 'call') f.call = { kind: sg.call, inc: sg.inc, el: Math.min((t - sg.start) / 1000 * (+s.video.speed || 1), sg.ans ? 9 : 3.5) };
       if (sg.kind === 'input') { const el = t - sg.start; let txt = ''; for (const fr of sg.script.frames) { if (fr.t <= el) txt = fr.text; else break; } f.input = txt; }
     }
     break;
@@ -3590,6 +3691,7 @@ root.innerHTML = APP ? appShell() : `
       <label class="st-scale">Size <select data-ui="scale"><option value="2">2× HD</option><option value="3" selected>3× Full HD</option><option value="4">4× Ultra</option><option value="1">1×</option></select></label>
       <button type="button" class="btn btn-primary" data-act="png">⬇ Download PNG</button>
       <button type="button" class="btn" data-act="copy">Copy</button>
+      <button type="button" class="btn" data-act="share-link" title="Copy a link that opens this mockup in the studio. It lives in the link itself; nothing is uploaded.">🔗 Share link</button>
       <button type="button" class="btn st-chat-only" data-act="play">▶ Play</button>
     </div>
     <p class="st-note">For entertainment purposes only · rendered on your device, nothing is uploaded · not affiliated with any app shown.</p>
@@ -3615,6 +3717,7 @@ function persist() {
   LS.set('cs_docs', docs); LS.set('cs_docs_active', active);
 }
 /* type straight into the phone's message bar: Enter adds the message as the chosen sender */
+const PI_EMOJI = ['😂', '😭', '❤️', '😍', '🥹', '😊', '😅', '🙏', '👍', '🔥', '✨', '🎉', '😎', '🤔', '🙄', '😴', '😡', '🥲', '😘', '🤣', '👀', '💀', '🤝', '👏', '💯', '🙌', '😬', '🤗', '🥳', '😮', '😢', '🍕', '☕', '🎂', '🚗', '🏖️', '📸', '💪', '🌙', '⭐'];
 const INLINE = { text: '', who: 'me', el: null, reply: '', pend: 0, raf: 0, focus: 0, blink: 0 };
 const inlineTyping = () => INLINE.pend > 0 || (!!INLINE.text.trim() && INLINE.who !== 'me');
 function inlinePreviewF() {
@@ -3716,10 +3819,10 @@ function placeInline() {
   let el = INLINE.el;
   if (!el) {
     el = INLINE.el = document.createElement('div'); el.className = 'pi-box'; el.hidden = true;
-    el.innerHTML = '<button type="button" class="pi-who" title="Switch who is sending"><span>Sending as</span><b>You</b><i aria-hidden="true">⇄</i></button><input type="text" enterkeyhint="send" autocomplete="off" aria-label="Type a message in the phone" placeholder="Type here, press Enter"><button type="button" class="pi-att" aria-label="Add a photo or more" title="Photo, voice note, call…"></button><button type="button" class="pi-send" aria-label="Add message"></button><div class="pi-reply" hidden><div><b></b><span></span></div><button type="button" class="pi-rx" aria-label="Cancel reply">×</button></div>'
+    el.innerHTML = '<button type="button" class="pi-who" title="Switch who is sending"><span>Sending as</span><b>You</b><i aria-hidden="true">⇄</i></button><input type="text" enterkeyhint="send" autocomplete="off" aria-label="Type a message in the phone" placeholder="Type here, press Enter"><button type="button" class="pi-att" aria-label="Add a photo or more" title="Photo, voice note, call…"></button><button type="button" class="pi-send" aria-label="Add message (hold for a voice note)"></button><button type="button" class="pi-emo" aria-label="Emoji" title="Emoji"></button><div class="pi-rec" hidden><i></i><b>0:00</b><span>Release to add the voice note · move away to cancel</span></div><div class="pi-emoji" hidden role="dialog" aria-label="Emoji"><div class="pi-eg">' + PI_EMOJI.map((e) => '<button type="button" data-e="' + e + '">' + e + '</button>').join('') + '</div></div><div class="pi-reply" hidden><div><b></b><span></span></div><button type="button" class="pi-rx" aria-label="Cancel reply">×</button></div>'
       + '<div class="pi-menu" hidden role="menu"><p class="pi-mh">Send as <b>You</b></p><div class="pi-grid">'
       + [['photo', 'Photos', ICONS.image, '#7C3AED'], ['camera', 'Camera', ICONS.camera, '#E11D48'], ['sticker', 'Sticker', ICONS.smile, '#F59E0B'], ['voice', 'Voice note', ICONS.play, '#0EA5E9'],
-        ['voice-call', 'Voice call', ICONS.signal, '#16A34A'], ['video', 'Video call', ICONS.film, '#2563EB'], ['missed-voice', 'Missed call', ICONS.x, '#DC2626'], ['date', 'Date line', ICONS.cal, '#64748B'], ['snap', 'Snap status', ICONS.camera, '#F23C57'], ['snapsaved', 'Saved line', ICONS.image, '#8E8E93']]
+        ['voice-call', 'Voice call', ICONS.signal, '#16A34A'], ['video', 'Video call', ICONS.film, '#2563EB'], ['missed-voice', 'Missed call', ICONS.x, '#DC2626'], ['date', 'Date line', ICONS.cal, '#64748B'], ['snap', 'Snap status', ICONS.camera, '#F23C57'], ['snapsaved', 'Saved line', ICONS.image, '#8E8E93'], ['e2e', 'Encryption note', ICONS.eye, '#0F766E'], ['disappear', 'Disappearing', ICONS.clock, '#7C3AED']]
         .map(([k, l, ic, col]) => '<button type="button" role="menuitem" data-pi="' + k + '"><i style="background:' + col + '">' + (ic || '') + '</i><span>' + l + '</span></button>').join('')
       + '</div></div><input type="file" accept="image/*" multiple hidden data-pif="photo"><input type="file" accept="image/*" capture="environment" hidden data-pif="camera"><input type="file" accept="image/*" hidden data-pif="sticker">';
     const inp = el.querySelector('input');
@@ -3735,7 +3838,24 @@ function placeInline() {
     el.querySelector('.pi-who').addEventListener('mousedown', (e) => e.preventDefault());
     el.querySelector('.pi-who').addEventListener('click', () => { inlineCycle(); inp.focus(); });
     el.querySelector('.pi-send').addEventListener('mousedown', (e) => e.preventDefault());
-    el.querySelector('.pi-send').addEventListener('click', () => { if (INLINE.text.trim()) { inlineSend(); inp.focus(); } else inlineMenu(); });
+    const rec = { on: false, t0: 0, timer: 0, hold: 0, cancel: false, fired: false };
+    const recEl = el.querySelector('.pi-rec'), recStop = (add) => { clearTimeout(rec.hold); if (!rec.on) return; rec.on = false; clearInterval(rec.timer); recEl.hidden = true; el.classList.remove('rec');
+      const sec = Math.max(1, Math.round((performance.now() - rec.t0) / 1000)); if (add && !rec.cancel) { inlinePush({ type: 'voice', dur: Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'), text: '' }); inlineDone('Voice note added'); } };
+    const send = el.querySelector('.pi-send');
+    send.addEventListener('pointerdown', (e) => { if (INLINE.text.trim() || e.button) return; rec.fired = false; rec.cancel = false;
+      rec.hold = setTimeout(() => { rec.on = true; rec.fired = true; rec.t0 = performance.now(); inlineMenu(false); recEl.hidden = false; el.classList.add('rec'); if (navigator.vibrate) navigator.vibrate(10);
+        const tick = () => { const sc = Math.floor((performance.now() - rec.t0) / 1000); recEl.querySelector('b').textContent = Math.floor(sc / 60) + ':' + String(sc % 60).padStart(2, '0'); }; tick(); rec.timer = setInterval(tick, 250); }, 320); });
+    send.addEventListener('pointerleave', () => { if (rec.on) { rec.cancel = true; recStop(false); toast('Voice note cancelled'); } else clearTimeout(rec.hold); });
+    window.addEventListener('pointerup', () => recStop(true));
+    send.addEventListener('contextmenu', (e) => e.preventDefault());
+    send.addEventListener('click', () => { if (rec.fired) { rec.fired = false; return; } if (INLINE.text.trim()) { inlineSend(); inp.focus(); } else inlineMenu(); });
+    const emo = el.querySelector('.pi-emoji');
+    el.querySelector('.pi-emo').addEventListener('mousedown', (e) => e.preventDefault());
+    el.querySelector('.pi-emo').addEventListener('click', () => { inlineMenu(false); emo.hidden = !emo.hidden; el.classList.toggle('emo', !emo.hidden); if (!emo.hidden) inp.focus(); });
+    emo.addEventListener('mousedown', (e) => e.preventDefault());
+    emo.addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (!b) return; const a = inp.selectionStart ?? inp.value.length, z = inp.selectionEnd ?? a;
+      inp.value = inp.value.slice(0, a) + b.dataset.e + inp.value.slice(z); const p = a + b.dataset.e.length; inp.setSelectionRange(p, p); inp.focus(); inp.dispatchEvent(new Event('input')); });
+    document.addEventListener('pointerdown', (e) => { if (!emo.hidden && !emo.contains(e.target) && !e.target.closest('.pi-emo')) { emo.hidden = true; el.classList.remove('emo'); } });
     el.querySelector('.pi-rx').addEventListener('mousedown', (e) => e.preventDefault());
     el.querySelector('.pi-rx').addEventListener('click', () => { INLINE.reply = ''; inlineReplyBar(); inp.focus(); });
     el.querySelector('.pi-att').addEventListener('mousedown', (e) => e.preventDefault());
@@ -3745,6 +3865,9 @@ function placeInline() {
       const b = e.target.closest('[data-pi]'); if (!b) return; const k = b.dataset.pi; inlineMenu(false);
       if (k === 'photo' || k === 'camera' || k === 'sticker') { el.querySelector('[data-pif="' + k + '"]').click(); return; }
       if (k === 'date') { st.chatScroll = 0; st.messages.push(mkMsg({ type: 'date', text: 'Today' })); inlineDone('Date line added'); return; }
+      if (k === 'e2e' || k === 'disappear') { const wa = PB(st) === 'whatsapp';
+        const text = k === 'e2e' ? (wa ? '🔒 Messages are end-to-end encrypted. No one outside of this chat can read or listen to them.' : '🔒 Messages are end-to-end encrypted') : (wa ? '⏱ Disappearing messages are on. New messages will disappear from this chat 24 hours after they are sent.' : '⏱ Disappearing messages turned on');
+        st.chatScroll = 0; st.messages.push(mkMsg({ type: 'date', text, notice: k })); inlineDone(k === 'e2e' ? 'Encryption note added' : 'Disappearing note added'); return; }
       if (k === 'snap') { inlinePush({ type: 'snap', snapKind: 'photo', snapState: INLINE.who === 'me' ? 'delivered' : 'opened', text: '' }); inlineDone('Snap status added'); return; }
       if (k === 'snapsaved') { const nm = INLINE.who === 'me' ? 'You' : (st.group ? (st.people.find((p) => p.id === INLINE.who)?.name || st.title) : st.title).split(' ')[0]; st.chatScroll = 0; st.messages.push(mkMsg({ type: 'date', text: nm + ' saved a Snap in chat!' })); inlineDone('Saved line added'); return; }
       if (k === 'voice') { inlinePush({ type: 'voice', dur: '0:12', text: '' }); inlineDone('Voice note added'); return; }
@@ -3770,7 +3893,8 @@ function inlineCycle() { const L = inlineSenders(), i = L.findIndex((x) => x.id 
 /* tap a call icon in the chat header: a call screen plays in the phone, ending it logs the call in the chat */
 const CALL = { on: false, kind: 'voice', t0: 0, mute: false, spk: false, cam: true, tick: 0 };
 const fmtDur = (sec) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
-function callState() { const el = (performance.now() - CALL.t0) / 1000; return el < 1.4 ? ['Calling…', -1] : el < 3.6 ? ['Ringing…', -1] : ['', Math.floor(el - 3.6)]; }
+let VCALL = null;
+function callState() { const el = VCALL ? VCALL.el : (performance.now() - CALL.t0) / 1000; if (VCALL?.inc && el < 3.6) return [VCALL.kind === 'video' ? 'Incoming video call…' : 'Incoming call…', -1]; return el < 1.4 ? ['Calling…', -1] : el < 3.6 ? ['Ringing…', -1] : ['', Math.floor(el - 3.6)]; }
 function startCall(kind) {
   if (CALL.on || ui.playing || isPost(st)) return;
   Object.assign(CALL, { on: true, kind, t0: performance.now(), mute: false, spk: kind === 'video', cam: true });
@@ -3787,7 +3911,7 @@ function endCall() {
   renderBody(); preview(); schedule(); toast(sec >= 0 ? 'Call added to the chat' : 'Missed call added to the chat');
 }
 function drawLiveCall(ctx, s, h) {
-  const vid = CALL.kind === 'video', [label, sec] = callState(), img = getImg(s.avatar), me = getImg(s.meAvatar);
+  const vid = (VCALL ? VCALL.kind : CALL.kind) === 'video', [label, sec] = callState(), img = getImg(s.avatar), me = getImg(s.meAvatar);
   const nm = s.group ? s.title : s.title, live = sec >= 0;
   hitAdd(ctx, 'callbg', '', 0, 0, W, h);
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, h); ctx.clip();
@@ -3966,6 +4090,7 @@ function panelVideo() {
     <div class="row2">${fS('video.fps', 'Frame rate', st.video.fps, [['30', '30 FPS'], ['60', '60 FPS']])}
     ${fS('video.speed', 'Speed', st.video.speed, [['0.5', '0.5× slow'], ['0.75', '0.75×'], ['1', '1× normal'], ['1.5', '1.5×'], ['2', '2× fast']])}</div>
     ${fC('video.typing', 'Show typing indicator before their messages', st.video.typing)}
+    ${fC('video.calls', 'Play the call screen before call messages', st.video.calls !== false)}
     ${fC('video.typeMine', 'Type out my messages in the input bar', st.video.typeMine)}
     <label class="f f-inline"><span>Background</span><input type="color" data-k="video.bg" value="${esc(st.video.bg)}"></label>
     <p class="hint">Output ${vw}×${vh}. Length ≈ ${Math.round(timeline(st).total / 1000)} s. Set “Delay s” on any message for dramatic pauses.</p>
@@ -3975,7 +4100,7 @@ function panelVideo() {
 }
 function panelLibrary() {
   const chars = LS.get('cs_chars', []), stickers = LS.get('cs_stickers', []), projects = LS.get('cs_projects', []);
-  return `<div class="sec"><h3>Characters</h3>
+  return `${CHAT.includes(st.platform) ? `<div class="sec"><h3>Starting scenes</h3><p class="hint">Everyday example chats to start from. Picking one replaces the current messages; your contact name and photo stay.</p><div class="scenes">${SCENES(st.platform).map((sc, k) => `<button type="button" data-act="scene" data-k="${k}"><b>${esc(sc.name)}</b><span>${esc(sc.desc)}</span></button>`).join('')}</div></div>` : ''}<div class="sec"><h3>Characters</h3>
     <p class="hint">Save the current contact (name, status, photo) and reuse it in any chat.</p>
     <div class="chips">${chars.map((c, k) => `<span class="chip"><button type="button" data-act="char-apply" data-k="${k}">${c.avatar ? `<img src="${c.avatar}" alt="">` : ''}${esc(c.name)}</button><button type="button" class="x" data-act="char-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">No characters yet.</span>'}</div>
     <button type="button" class="btn btn-sm" data-act="char-save">+ Save current contact</button></div>
@@ -4174,15 +4299,19 @@ const XED = {
       ${fImg(p + '.wallpaper', 'Background photo', C.wallpaper, { hint: 'Dimmed behind the buttons' })}</div>`;
   },
   igstory() {
-    const S = X(st), p = 'x.igstory';
+    const S = X(st), p = 'x.igstory', snap = st.platform === 'snapstory';
     return `<div class="sec"><h3>Story</h3>${fImg(p + '.image', 'Story photo', S.image, { hint: 'Vertical 9:16 photos fill the screen' })}
       <div class="row2">${fT(p + '.name', 'Username', S.name)}${fT(p + '.time', 'Posted', S.time)}</div>
       ${fImg(p + '.avatar', 'Profile photo', S.avatar, { round: true, sm: true })}
       ${fA(p + '.text', 'Text on story', S.text)}
-      <div class="row2">${fS(p + '.textStyle', 'Text style', S.textStyle, [['pill', 'White label'], ['plain', 'Plain with shadow'], ['none', 'Hidden']])}${fT(p + '.link', 'Link sticker', S.link, 'example.com')}</div>
+      <div class="row2">${fS(p + '.textStyle', 'Text style', S.textStyle, snap ? [['pill', 'Caption bar'], ['plain', 'Big text'], ['none', 'Hidden']] : [['pill', 'White label'], ['plain', 'Plain with shadow'], ['none', 'Hidden']])}${fT(p + '.link', 'Link sticker', S.link, 'example.com')}</div>
+      ${snap ? `<label class="f"><span>Caption height (${Math.round(+(S.capY ?? 62))}% down)</span><input type="range" min="10" max="88" step="1" data-k="${p}.capY" value="${+(S.capY ?? 62)}" aria-label="Caption height"></label>
+      ${fT(p + '.sub', 'Line under the name', S.sub || '', 'e.g. My Story, Public profile')}<div class="chk-row">${fC(p + '.toon', 'Use my cartoon avatar as the profile photo', !!S.toon)}${fC(p + '.stTime', 'Time sticker', !!S.stTime)}</div><div class="row2">${fT(p + '.stLoc', 'Location sticker', S.stLoc || '', 'e.g. Brighton Pier')}${fT(p + '.stMusic', 'Music sticker', S.stMusic || '', 'Song · Artist')}</div>
+      <div class="chk-row">${fC(p + '.own', 'Your own story (views instead of reply bar)', !!S.own, true)}</div>
+      ${S.own ? `<div class="row2">${fT(p + '.views', 'Views', S.views || '', 'e.g. 128')}${fT(p + '.shots', 'Screenshots', S.shots || '', 'blank = hide')}</div>` : ''}` : ''}
       <div class="row2">${fT(p + '.segs', 'Stories in row', S.segs)}${fT(p + '.seg', 'Current story', S.seg)}</div>
       <div class="row2">${fT(p + '.music', 'Music line', S.music, 'Artist · Song')}${fT(p + '.reply', 'Reply placeholder', S.reply)}</div>
-      ${fC(p + '.liked', 'Liked (red heart)', S.liked)}</div>`;
+      ${snap ? '' : fC(p + '.liked', 'Liked (red heart)', S.liked)}</div>`;
   },
   msgrinbox() {
     const I = X(st), p = 'x.msgrinbox';
@@ -4251,6 +4380,7 @@ const XED = {
       <div class="row2">${fT(p + '.category', 'Category', P.category)}${fT(p + '.link', 'Link', P.link)}</div>
       ${fA(p + '.bio', 'Bio', P.bio)}
       <div class="row3">${fT(p + '.posts', 'Posts', P.posts)}${fT(p + '.followers', 'Followers', P.followers)}${fT(p + '.following', 'Following', P.following)}</div>
+      ${st.platform === 'snapprofile' ? `<div class="row2">${fT(p + '.score', 'Snap Score', P.score || '', 'e.g. 48,291')}${fT(p + '.zodiac', 'Zodiac', P.zodiac || '', 'e.g. ♌ Leo')}</div><div class="row2">${fT(p + '.streak', 'Streak (days)', P.streak || '', 'blank = hide')}${fT(p + '.since', 'Friends since', P.since || '', 'e.g. March 2023')}</div><div class="row2"><label class="f"><span>Header colour</span><input type="color" data-k="${p}.bgColor" value="${esc(P.bgColor || '#BFE3FF')}"></label><div class="chk-row" style="align-self:end">${fC(p + '.toon', 'Use my cartoon avatar', !!P.toon)}</div></div>` : ''}
       <div class="chk-row">${fC(p + '.verified', 'Verified', P.verified)}${fC(p + '.own', 'Your own profile', P.own)}${P.own ? '' : fC(p + '.followed', 'Following', P.followed)}${darkRow()}</div></div>
     <div class="sec"><h3>Posts grid</h3>${fGal(p + '.grid', P.grid, 'Grid photos', { hint: 'Photos repeat to fill the grid. Empty = soft colour tiles.' })}</div>
     <div class="sec"><h3>Story highlights <span class="pill">${P.highlights.length}</span></h3>${listEd(p + '.highlights', P.highlights, (h) => esc(h.title || 'Highlight'),
@@ -4501,6 +4631,14 @@ root.addEventListener('click', async (e) => {
     }
     case 'slide': st.post.slide = k; break;
     case 'post-img-del': st.post.images.splice(k, 1); st.post.slide = 0; renderBody(); break;
+    case 'scene': {
+      const sc = SCENES(st.platform)[+b.dataset.k]; if (!sc) break;
+      if (st.messages.length > 2 && !confirm('Replace the current messages with “' + sc.name + '”?')) break;
+      const o = sc.make(), pid = st.people[0]?.id; (o.messages || []).forEach((m) => { if (m.from !== 'me') m.pid = pid || m.pid; });
+      if (st.group) { st.title = st.people[0]?.name || 'Alex'; st.subtitle = ''; }
+      st.pinned = ''; Object.assign(st, o); st.chatScroll = 0; ui.tab = 'Chat'; renderAll(); toast('Scene loaded — edit anything'); break;
+    }
+    case 'share-link': shareLink(); break;
     case 'gen': {
       const list = SCRIPTS[ui.genre || 'funny']; const sc = list[Math.floor(Math.random() * list.length)];
       let h = 21, mnt = 12;
@@ -4776,10 +4914,25 @@ function scriptToMsgs(sc) {
   const msgs = [mkMsg({ type: 'date', text: 'Today' }), ...sc.map(([who, text]) => { mnt += 1 + (hash(text) % 3 === 0 ? 1 : 0); if (mnt > 59) { mnt -= 60; h++; } return mkMsg({ from: who === 'B' ? 'me' : 'them', pid: 'p1', text, time: `${h}:${String(mnt).padStart(2, '0')}` }); })];
   return msgs;
 }
-const TEMPLATES = () => [
+/* ready-made starting scenes: everyday, invented conversations that show off each feature */
+function SCENES(plat) {
+  const M = (from, text, time, o = {}) => mkMsg({ from, text, time, status: 'read', ...o }), wa = plat === 'whatsapp', snap = plat === 'snapchat';
+  const e2e = wa ? '🔒 Messages are end-to-end encrypted. No one outside of this chat can read or listen to them.' : '🔒 Messages are end-to-end encrypted';
+  const list = [
+    { name: 'New chat', desc: 'Encryption note and a first hello', make: () => ({ group: false, messages: [mkMsg({ type: 'date', text: e2e, notice: 'e2e' }), mkMsg({ type: 'date', text: 'Today' }), M('them', 'hey! got your number from Priya 👋', '6:02 PM'), M('me', 'oh hi!! welcome to the book club', '6:03 PM'), M('them', 'thanks! what are we reading this month?', '6:03 PM'), M('me', 'something short, we all failed last month 😅', '6:05 PM')] }) },
+    { name: 'Missed call, then call back', desc: 'Plays the call screen in videos', make: () => ({ group: false, messages: [mkMsg({ type: 'date', text: 'Today' }), mkMsg({ from: 'them', type: 'call', call: 'missed-voice', time: '7:14 PM' }), M('them', 'call me when you can, it’s about Saturday', '7:15 PM'), M('me', 'sorry, was driving! calling now', '7:31 PM'), mkMsg({ from: 'me', type: 'call', call: 'voice', dur: '4 min', time: '7:32 PM' }), M('them', 'perfect, see you at 10 then 🙌', '7:37 PM')] }) },
+    { name: 'Voice notes', desc: 'Back-and-forth voice messages', make: () => ({ group: false, messages: [mkMsg({ type: 'date', text: 'Today' }), mkMsg({ from: 'them', type: 'voice', dur: '0:24', time: '11:20 AM' }), M('me', '😂😂 I can’t believe the cat did that', '11:21 AM'), mkMsg({ from: 'me', type: 'voice', dur: '0:09', time: '11:21 AM' }), M('them', 'he’s banned from the kitchen now', '11:23 AM')] }) },
+    { name: 'Oops, deleted', desc: 'A message deleted for everyone', make: () => ({ group: false, messages: [mkMsg({ type: 'date', text: 'Today' }), M('me', 'is the party still a surprise?', '3:40 PM'), M('me', 'wrong chat', '3:40 PM', { deleted: true }), M('them', 'what did you just delete 👀', '3:41 PM'), M('me', 'nothing!! absolutely nothing', '3:41 PM'), M('them', 'suspicious', '3:42 PM')] }) },
+    { name: 'Pinned plan', desc: 'Trip details pinned at the top', make: () => { const p = M('them', 'Train 9:15 from platform 4, meet at the café by the clock', '8:02 PM'); return { group: false, pinned: p.id, messages: [mkMsg({ type: 'date', text: 'Yesterday' }), p, M('me', 'pinning this so I don’t forget', '8:03 PM'), mkMsg({ type: 'date', text: 'Today' }), M('them', 'running 5 min late, grab me a coffee? ☕', '9:02 AM'), M('me', 'already got it', '9:03 AM')] }; } },
+  ];
+  if (snap) list.unshift({ name: 'Snaps and streak', desc: 'Snap cards, saved photo and a streak', make: () => ({ group: false, streak: '42', streakEnd: false, messages: [mkMsg({ type: 'date', text: 'Today' }), mkMsg({ from: 'them', type: 'snap', snapKind: 'photo', snapState: 'opened', time: '' }), mkMsg({ from: 'me', type: 'snap', snapKind: 'video', snapState: 'opened', time: '' }), M('them', 'the sunset tonight was unreal', ''), M('me', 'saving that one', ''), mkMsg({ from: 'me', type: 'snap', snapKind: 'photo', snapState: 'delivered', time: '' })] }) });
+  return list;
+}
+const TEMPLATES = (plat = st.platform) => [
   { name: 'Starter chat', make: () => ({ messages: sampleMessages() }) },
   { name: 'Group chat', make: () => ({ group: true, title: 'Roommates 🏠', subtitle: '', messages: groupSample() }) },
   { name: 'Typo & pause demo', make: () => ({ messages: [mkMsg({ type: 'date', text: 'Today' }), mkMsg({ text: 'Did it work?', time: '9:40' }), mkMsg({ from: 'me', text: 'Wait [1s] it actualy→actually worked!', time: '9:41' }), mkMsg({ from: 'them', text: '🎉🎉', time: '9:41' })] }) },
+  ...(CHAT.includes(plat) ? SCENES(plat).map((sc) => ({ name: sc.name, make: sc.make })) : []),
   ...Object.entries(SCRIPTS).flatMap(([g, list]) => list.map((sc, j) => ({ name: `${cap(g)}${list.length > 1 ? ' ' + (j + 1) : ''}`, make: () => ({ group: false, messages: scriptToMsgs(sc) }) }))),
 ];
 
@@ -5016,7 +5169,7 @@ function vidControls() {
   const vol = (k, label, on, v, test) => `<div class="vc-snd ${on ? '' : 'off'}"><label class="ap-tog"><span>${label}</span><input type="checkbox" data-k="video.audio.${k}" ${on ? 'checked' : ''}><i aria-hidden="true"></i></label><div class="vc-vol"><input type="range" min="0" max="100" data-k="video.audio.${k}Vol" data-num value="${v}" aria-label="${label} volume"><span>${v}%</span><button type="button" class="ap-ico" data-act="au-test" data-k="${test}" title="Preview sound" aria-label="Preview ${label}">${ICONS.play}</button></div></div>`;
   return `<div class="vc-acts"><button type="button" class="btn btn-primary" data-act="play">${ui.playing ? 'Pause' : 'Play'}</button><button type="button" class="btn" data-act="vid-end">Show end result</button><button type="button" class="btn" data-act="vid-restart">Restart from beginning</button><button type="button" class="btn" data-act="vid-full">Full screen</button></div>
     <p class="ap-lbl">Timing</p>
-    ${tog('video.typing', 'Show typing indicator', V.typing)}${tog('video.typeMine', 'Type my messages in the input bar', V.typeMine)}
+    ${tog('video.typing', 'Show typing indicator', V.typing)}${tog('video.calls', 'Play call screens', V.calls !== false)}${tog('video.typeMine', 'Type my messages in the input bar', V.typeMine)}
     <p class="ap-sub">Pause before typing</p>${segBtns('video.pause', V.pause || 'natural', [['instant', 'Instant'], ['quick', 'Quick'], ['natural', 'Natural'], ['deliberate', 'Deliberate'], ['custom', 'Custom']])}
     ${V.pause === 'custom' ? `<label class="f f-inline"><span>Pause (ms)</span><input type="number" min="0" max="10000" step="100" data-k="video.pauseMs" data-num value="${+V.pauseMs || 0}"></label>` : ''}
     <p class="ap-sub">Typing speed</p>${segBtns('video.speed', V.speed, [['0.5', '0.5×'], ['0.75', '0.75×'], ['1', '1×'], ['2', '2×']], true)}
@@ -5107,7 +5260,7 @@ async function shareLink(preview = false) {
   try {
     let dropped = false;
     const copy = JSON.parse(JSON.stringify(st), (key, v) => { if (typeof v === 'string' && v.startsWith('data:') && v.length > 40000) { dropped = true; return ''; } return v; });
-    const link = `${location.origin}${location.pathname}#${preview ? 'p' : 's'}=${await packState(copy)}`;
+    const link = `${location.origin}${APP ? location.pathname : '/app/'}#${preview ? 'p' : 's'}=${await packState(copy)}`;
     if (preview) window.open(link, '_blank', 'noopener');
     await navigator.clipboard.writeText(link);
     toast(`${preview ? 'Preview link copied and opened' : 'Share link copied'}${dropped ? ' (large photos left out)' : ''}`);
@@ -5501,6 +5654,16 @@ function qeAction(act, b) {
   return false;
 }
 /* swipe, drag or mouse-wheel on the phone preview scrolls a long chat */
+const LIST_CHAT = { iginbox: ['instagram', 'instagram-dm-generator'], wainbox: ['whatsapp', 'whatsapp-chat-generator'], imsginbox: ['imessage', 'imessage-generator'], snapinbox: ['snapchat', 'snapchat-chat-generator'], ttinbox: ['tiktokdm', 'tiktok-dm-generator'], msgrinbox: ['messenger', 'messenger-chat-generator'] };
+function openRowChat(i) {
+  const [plat, slug] = LIST_CHAT[st.platform] || [], r = (X(st).rows || [])[i]; if (!plat || !r) return;
+  const nm = String(r.name || '').trim() || 'Friend', next = { ...st, platform: plat, title: nm, avatar: r.avatar || '', group: false, chatScroll: 0 };
+  if (plat === 'snapchat') { next.streak = String(r.streak || '').trim(); next.streakEnd = !!r.streakEnd; }
+  next.subtitle = r.online ? (plat === 'whatsapp' ? 'online' : 'Active now') : (plat === 'snapchat' ? '' : st.subtitle);
+  stopPlay();
+  if (APP) { Object.assign(st, next); renderAll(); toast('Opened the chat with ' + nm); return; }
+  clearTimeout(saveT); LS.set('cs_state_v1', next); location.href = '/' + slug + '/';
+}
 function bindChatScroll(cv) {
   if (!cv || cv._scrollBound) return; cv._scrollBound = 1;
   cv.addEventListener('click', (e) => {
@@ -5510,6 +5673,7 @@ function bindChatScroll(cv) {
       if (h.id === 'end') endCall(); else if (h.id === 'mute') CALL.mute = !CALL.mute; else if (h.id === 'spk') CALL.spk = !CALL.spk;
       else if (h.id === 'cam') { if (CALL.kind === 'video') CALL.cam = !CALL.cam; else { CALL.kind = 'video'; CALL.cam = true; } } preview(); return; }
     if (h?.kind === 'call' && !root.querySelector('.ap.ap-viewonly')) { e.stopImmediatePropagation(); startCall(h.id); }
+    if (h?.kind === 'row' && LIST_CHAT[st.platform] && !root.querySelector('.ap.ap-viewonly')) { e.stopImmediatePropagation(); openRowChat(+h.id); }
   }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && CALL.on) endCall(); });
   let x0 = null, y0 = null, s0 = 0, mode = '', hitId = '', lp = 0;
@@ -5553,9 +5717,11 @@ function msgMenu(id, x, y) {
         msg.reaction = msg.reaction === v ? '' : v; renderBody(); preview(); schedule(); return; }
       const b = e.target.closest('[data-m]'); if (!b) return; m.hidden = true; const mid = m.dataset.id;
       if (b.dataset.m === 'reply') inlineReply(mid);
+      else if (b.dataset.m === 'pin') { st.pinned = st.pinned === mid ? '' : mid; renderBody(); preview(); schedule(); toast(st.pinned ? 'Message pinned' : 'Message unpinned'); }
+      else if (b.dataset.m === 'del') { const q = st.messages.find((x) => x.id === mid); if (q) { q.deleted = !q.deleted; if (st.pinned === mid) st.pinned = ''; renderBody(); preview(); schedule(); toast(q.deleted ? 'Shown as deleted' : 'Message restored'); } }
       else { const h = (canvas._hits || []).find((q) => q.kind === 'msg' && q.id === mid); if (h) qeOpen(h); } }); }
   const cur = st.messages.find((q) => q.id === id)?.reaction || '';
-  m.dataset.id = id; m.innerHTML = '<div class="pi-rx-row">' + ['❤️', '😂', '😮', '😢', '🙏', '👍'].map((e) => '<button type="button" data-r="' + e + '" class="' + (cur === e ? 'on' : '') + '" aria-label="React ' + e + '">' + e + '</button>').join('') + '<button type="button" data-r="+" class="pi-more" aria-label="Other emoji">+</button></div><button type="button" role="menuitem" data-m="reply">' + (ICONS.reply || '') + '<span>Reply</span></button><button type="button" role="menuitem" data-m="edit">' + (ICONS.pencil || '') + '<span>Edit message</span></button>';
+  m.dataset.id = id; m.innerHTML = '<div class="pi-rx-row">' + ['❤️', '😂', '😮', '😢', '🙏', '👍'].map((e) => '<button type="button" data-r="' + e + '" class="' + (cur === e ? 'on' : '') + '" aria-label="React ' + e + '">' + e + '</button>').join('') + '<button type="button" data-r="+" class="pi-more" aria-label="Other emoji">+</button></div><button type="button" role="menuitem" data-m="pin">📌<span>' + (st.pinned === id ? 'Unpin' : 'Pin') + '</span></button><button type="button" role="menuitem" data-m="del">⊘<span>' + (st.messages.find((q) => q.id === id)?.deleted ? 'Restore message' : ['instagram', 'messenger', 'imessage', 'threadsdm', 'xdm'].includes(PB(st)) ? 'Unsend' : 'Delete for everyone') + '</span></button><button type="button" role="menuitem" data-m="reply">' + (ICONS.reply || '') + '<span>Reply</span></button><button type="button" role="menuitem" data-m="edit">' + (ICONS.pencil || '') + '<span>Edit message</span></button>';
   m.hidden = false; const w = m.offsetWidth || 300, h = m.offsetHeight || 150;
   m.style.left = clamp(x - w / 2, 8, window.innerWidth - w - 8) + 'px'; m.style.top = (y - h - 14 > 8 ? y - h - 14 : Math.min(window.innerHeight - h - 8, y + 14)) + 'px';
 }

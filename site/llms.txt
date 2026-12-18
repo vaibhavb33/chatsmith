@@ -98,7 +98,7 @@ All chats, posts and videos made with DummyDetail are fictional mockups for ente
   - [TikTok Profile Mockup Generator](https://dummydetail.com/tiktok-profile-generator/): Make a TikTok profile mockup with photo, @username, following, followers and likes, bio and buttons. Free PNG for pitches and stories.
   - [Twitter Profile Mockup Maker](https://dummydetail.com/twitter-profile-generator/): Make an X (Twitter) profile mockup with header image, photo, name, handle, bio, joined date and follower counts. Free PNG.
   - [Facebook Profile Mockup Generator](https://dummydetail.com/facebook-profile-generator/): Make a Facebook profile mockup with cover photo, profile photo, name, counts, bio and buttons. Free PNG for stories and design.
-  - [Snapchat Profile Mockup Maker](https://dummydetail.com/snapchat-profile-generator/): Make a Snapchat profile mockup with the yellow header, avatar, name, username, bio and Public Stories. Free PNG for stories and design.
+  - [Snapchat Profile Mockup Maker](https://dummydetail.com/snapchat-profile-generator/): Make a Snapchat profile mockup with a coloured header, avatar or cartoon, name, Snap Score, streak, bio and Public Stories. Free PNG for stories and design.
   - [Discord Profile Mockup Editor](https://dummydetail.com/discord-profile-generator/): Make a Discord profile mockup with banner, avatar, display name, username, About Me and member since. Free PNG for servers and design.
 
 ## Guides

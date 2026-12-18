@@ -1134,3 +1134,22 @@ html.ap-darkui .qe-reply{background:#2E2546;border-color:#4C3B7A;color:#C4B5FD!i
 .toon-hair button.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
 .toon-go{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media (max-width:420px){.toon-body{grid-template-columns:1fr}.toon-pv{margin:auto}}
+/* emoji picker and hold-to-record in the phone's bar */
+.pi-emo{position:absolute;right:64px;top:0;bottom:0;width:40px;border:0;background:transparent;cursor:pointer}
+.pi-emoji{position:absolute;left:6px;right:6px;bottom:calc(100% + 6px);background:#fff;border-radius:18px;padding:8px;box-shadow:0 12px 32px rgba(30,16,70,.24),0 0 0 1px rgba(30,16,70,.06);animation:piUp .14s ease-out;z-index:2}
+.pi-emoji[hidden]{display:none}
+.pi-eg{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:168px;overflow:auto}
+.pi-eg button{border:0;background:transparent;font-size:22px;line-height:1;padding:6px 0;border-radius:10px;cursor:pointer}
+.pi-eg button:hover,.pi-eg button:focus-visible{background:#f3effc;outline:none}
+.pi-box.emo .pi-who,.pi-box.emo .pi-reply,.pi-box.rec .pi-who{display:none}
+.pi-rec{position:absolute;left:6px;right:6px;bottom:calc(100% + 6px);display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:16px;background:#1f1b2e;color:#fff;box-shadow:0 10px 26px rgba(30,16,70,.3);font:13px/1.2 system-ui,sans-serif;animation:piUp .12s ease-out}
+.pi-rec[hidden]{display:none}
+.pi-rec i{width:10px;height:10px;border-radius:50%;background:#ff3b5c;animation:piBlink 1s infinite}
+.pi-rec b{font-variant-numeric:tabular-nums;font-size:15px}
+.pi-rec span{opacity:.7;font-size:12px}
+@keyframes piBlink{50%{opacity:.25}}
+/* starting scenes */
+.scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.scenes button{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#e6e3ef);background:var(--card,#fff);cursor:pointer;font:inherit;color:inherit}
+.scenes button:hover,.scenes button:focus-visible{border-color:#7c3aed;background:#f7f4fe;outline:none}
+.scenes b{font-size:13.5px}.scenes span{font-size:12px;color:#6b6480;line-height:1.3}
