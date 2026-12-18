@@ -4379,7 +4379,7 @@ root.innerHTML = APP ? appShell() : `
         <button type="button" class="btn st-chat-only" data-act="zip-screens" title="Long chat? Save it as a series of phone screenshots in a ZIP">⬇ Screens ZIP</button>
         <button type="button" class="btn" data-act="share-link" title="Copy a link that opens this mockup in the studio. It lives in the link itself; nothing is uploaded.">🔗 Share link</button>
         <button type="button" class="btn" data-act="share-view" title="Copy a link that shows this mockup without the editor">👁 View-only link</button>
-        <a class="btn" data-ui="full" href="/app/">Open full editor</a>
+        <a class="btn" data-ui="full" href="/app/">Open studio</a>
       </div></details>
     </div>
     <p class="st-note">For entertainment purposes only · rendered on your device, nothing is uploaded · not affiliated with any app shown.</p>
@@ -6915,9 +6915,9 @@ if (!APP) {
     const pop = document.createElement('div');
     pop.className = 'cs-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-labelledby', 'cs-pop-t');
     const href = '/app/?platform=' + encodeURIComponent(st.platform) + '&from=embed';
-    pop.innerHTML = '<div class="cs-pop-card"><span class="cs-pop-ic">' + ICONS.pencil + '</span><b id="cs-pop-t">Edit this in the full editor</b>'
+    pop.innerHTML = '<div class="cs-pop-card"><span class="cs-pop-ic">' + ICONS.pencil + '</span><b id="cs-pop-t">Edit this in the studio</b>'
       + '<p>Tap any message, name, photo or time to change it, add messages and download the picture or video.</p>'
-      + '<a class="btn btn-primary cs-pop-go" href="' + href + '">Open full editor →</a><button type="button" class="cs-pop-x">Not now</button></div>';
+      + '<a class="btn btn-primary cs-pop-go" href="' + href + '">Open studio →</a><button type="button" class="cs-pop-x">Not now</button></div>';
     const close = () => { pop.remove(); document.removeEventListener('keydown', esc1); };
     const esc1 = (e) => { if (e.key === 'Escape') close(); };
     pop.addEventListener('click', (e) => { if (e.target === pop || e.target.closest('.cs-pop-x')) close(); });
