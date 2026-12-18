@@ -97,3 +97,40 @@ const b=e.target.closest('.app-more');if(!b)return;
 const on=b.closest('.app').classList.toggle('all');b.setAttribute('aria-expanded',on);b.textContent=on?'Show less':b.dataset.t||b.textContent;
 if(!b.dataset.t&&on)b.dataset.t='+' +(b.closest('.app').querySelectorAll('.app-links a').length - 3)+ ' more';
 });
+
+(()=>{
+const grid=document.querySelector('.apps');if(!grid)return;
+let open=null;
+const phone=matchMedia('(max-width:760px)');
+const place=(li,p)=>{
+p.style.top=p.style.left=p.style.right='';
+if(phone.matches){p.style.top=(li.offsetTop + li.offsetHeight + 10)+ 'px';return;}
+const g=grid.getBoundingClientRect(),r=li.getBoundingClientRect();
+if(r.left - g.left + 440>g.width){p.style.left='auto';p.style.right='0';}
+};
+const close=()=>{if(!open)return;open.p.hidden=true;open.a.setAttribute('aria-expanded','false');open.li.classList.remove('on');open=null;};
+grid.addEventListener('click',(e)=>{
+const x=e.target.closest('.pick-x');if(x){const a=open&&open.a;close();a&&a.focus();return;}
+const a=e.target.closest('[data-pick]');if(!a)return;
+e.preventDefault();
+const li=a.closest('.app'),p=document.getElementById(a.dataset.pick);
+if(open&&open.p===p){close();return;}
+close();p.hidden=false;a.setAttribute('aria-expanded','true');li.classList.add('on');open={a,p,li};place(li,p);
+const pr=p.getBoundingClientRect();if(pr.bottom>innerHeight)scrollBy({top:Math.min(pr.bottom - innerHeight + 16,pr.top - 80),behavior:'smooth'});
+});
+document.addEventListener('click',(e)=>{if(open&&!e.target.closest('.app'))close();});
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape'&&open){const a=open.a;close();a.focus();}});
+addEventListener('resize',()=>{if(open)place(open.li,open.p);});
+})();
+
+(()=>{
+const body=document.querySelector('.mega-body');if(!body)return;
+const home=body.querySelector('.mega-home');
+const show=(i)=>{home.hidden=i!=null;body.querySelectorAll('.mega-drill').forEach((d)=>(d.hidden=d.dataset.drillP!==String(i)));const f=i!=null?body.querySelector('.mega-drill:not([hidden]) .md-back'):body.querySelector(`[data-drill]`);f&&f.focus({preventScroll:true});};
+body.addEventListener('click',(e)=>{
+const t=e.target.closest('[data-drill]');if(t){e.stopPropagation();show(t.dataset.drill);return;}
+if(e.target.closest('.md-back')){e.stopPropagation();show(null);}
+});
+const dd=document.querySelector('.nav-dd');
+if(dd)new MutationObserver(()=>{if(!dd.classList.contains('open')){home.hidden=false;body.querySelectorAll('.mega-drill').forEach((d)=>(d.hidden=true));}}).observe(dd,{attributes:true,attributeFilter:['class']});
+})();
