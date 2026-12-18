@@ -126,6 +126,7 @@ Vol/KD are directional estimates (H/M/L). Validate in Ahrefs, Semrush or Google 
 | `/instagram-inbox-generator/` | **fake instagram inbox** | Transactional | n/a | n/a | fake instagram dm list, instagram inbox mockup | — |
 | `/whatsapp-chat-list-mockup/` | **whatsapp chat list mockup** | Transactional | none found | n/a | — | — |
 | `/imessage-list-mockup/` | **imessage list mockup** | Transactional | none found | n/a | — | — |
+| `/snapchat-chat-list-mockup/` | **snapchat chat list mockup** | Transactional | none found | n/a | — | — |
 | `/tiktok-inbox-mockup/` | **tiktok inbox mockup** | Transactional | none found | n/a | — | — |
 | `/messenger-chat-list-mockup/` | **messenger chat list mockup** | Transactional | none found | n/a | — | — |
 | `/instagram-notification-generator/` | **instagram notification generator** | Transactional | n/a | n/a | fake instagram notification generator, instagram notification maker, instagram follow notification generator | — |
@@ -237,6 +238,7 @@ Vol/KD are directional estimates (H/M/L). Validate in Ahrefs, Semrush or Google 
 | `/instagram-inbox-generator/` | 54 | 146 | Fake Instagram Inbox Generator |
 | `/whatsapp-chat-list-mockup/` | 39 | 90 | WhatsApp Chat List Mockup |
 | `/imessage-list-mockup/` | 47 | 149 | iMessage Conversation List Mockup |
+| `/snapchat-chat-list-mockup/` | 52 | 113 | Snapchat Chat List Mockup with Streaks |
 | `/tiktok-inbox-mockup/` | 33 | 63 | TikTok Inbox Mockup |
 | `/messenger-chat-list-mockup/` | 40 | 144 | Messenger Chat List Mockup |
 | `/instagram-notification-generator/` | 53 | 136 | Instagram Notification Generator |

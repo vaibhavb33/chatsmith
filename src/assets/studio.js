@@ -2024,12 +2024,12 @@ function drawPost(ctx, s) { if (XR[s.platform]) return XR[s.platform].draw(ctx, 
 /* ───────────────────────── extra formats (AI chat, email, screens, story, inbox, activity, feed, profile, more posts) ───────────────────────── */
 const KINDS = [
   ['chat', 'Chat', CHAT], ['aichat', 'AI Chat', ['aichat', 'aiclaude', 'aigemini', 'aigrok', 'aiperplexity']], ['email', 'Email', ['email', 'gmail', 'redactedmail', 'outlook']], ['screens', 'Screens', ['lockscreen', 'homescreen', 'callscreen']],
-  ['comments', 'Comments', COMMENTS], ['story', 'Story', ['igstory', 'wastatus', 'ttstory', 'snapstory']], ['post', 'Post', POST], ['inbox', 'Inbox', ['iginbox', 'wainbox', 'imsginbox', 'ttinbox', 'msgrinbox']],
+  ['comments', 'Comments', COMMENTS], ['story', 'Story', ['igstory', 'wastatus', 'ttstory', 'snapstory']], ['post', 'Post', POST], ['inbox', 'Inbox', ['iginbox', 'wainbox', 'imsginbox', 'snapinbox', 'ttinbox', 'msgrinbox']],
   ['activity', 'Activity', ['igactivity', 'ttactivity', 'xactivity', 'fbactivity', 'threadsactivity']], ['feed', 'Feed', ['ttfeed', 'igfeed', 'fbfeed']], ['profile', 'Profile', ['igprofile', 'waprofile', 'ttprofile', 'xprofile', 'fbprofile', 'snapprofile', 'discordprofile']],
 ];
 const CHIP = { igpost: 'Instagram', ttpost: 'TikTok', ytpost: 'YouTube', xpost: 'X', fbpost: 'Facebook', threadspost: 'Threads', redditpost: 'Reddit', lipost: 'LinkedIn', iginbox: 'Instagram', wainbox: 'WhatsApp', igcomments: 'Instagram', ttcomments: 'TikTok', ytcomments: 'YouTube', xreplies: 'X' };
-Object.assign(CHIP, { aichat: 'ChatGPT', aiclaude: 'Claude', aigemini: 'Gemini', aigrok: 'Grok', aiperplexity: 'Perplexity', email: 'Apple Mail', gmail: 'Gmail', redactedmail: 'Redacted Email', outlook: 'Outlook', lockscreen: 'Lock screen', homescreen: 'Home screen', callscreen: 'Call screen', igstory: 'Instagram', wastatus: 'WhatsApp', ttstory: 'TikTok', snapstory: 'Snapchat', imsginbox: 'iMessage', ttinbox: 'TikTok', msgrinbox: 'Messenger', igactivity: 'Instagram', ttactivity: 'TikTok', xactivity: 'X', fbactivity: 'Facebook', threadsactivity: 'Threads', ttfeed: 'TikTok', igfeed: 'Instagram', fbfeed: 'Facebook', igprofile: 'Instagram', waprofile: 'WhatsApp', ttprofile: 'TikTok', xprofile: 'X', fbprofile: 'Facebook', snapprofile: 'Snapchat', discordprofile: 'Discord', fbcomments: 'Facebook', threadsreplies: 'Threads', redditcomments: 'Reddit', licomments: 'LinkedIn', ttreply: 'TikTok reply' });
-Object.assign(LABELS, { aiclaude: 'Claude-style AI chat', aigemini: 'Gemini-style AI chat', aigrok: 'Grok-style AI chat', aiperplexity: 'Perplexity-style AI chat', gmail: 'Gmail email', redactedmail: 'Redacted email', outlook: 'Outlook email', homescreen: 'Home screen', wastatus: 'WhatsApp status', ttstory: 'TikTok story', snapstory: 'Snapchat story', imsginbox: 'iMessage list', ttinbox: 'TikTok inbox', msgrinbox: 'Messenger chats', ttactivity: 'TikTok activity', xactivity: 'X notifications', fbactivity: 'Facebook notifications', threadsactivity: 'Threads activity', igfeed: 'Instagram Reels', fbfeed: 'Facebook Reels', waprofile: 'WhatsApp contact info', ttprofile: 'TikTok profile', xprofile: 'X profile', fbprofile: 'Facebook profile', snapprofile: 'Snapchat profile', discordprofile: 'Discord profile', fbcomments: 'Facebook comments', threadsreplies: 'Threads replies', redditcomments: 'Reddit comments', licomments: 'LinkedIn comments', ttreply: 'TikTok comment reply' });
+Object.assign(CHIP, { aichat: 'ChatGPT', aiclaude: 'Claude', aigemini: 'Gemini', aigrok: 'Grok', aiperplexity: 'Perplexity', email: 'Apple Mail', gmail: 'Gmail', redactedmail: 'Redacted Email', outlook: 'Outlook', lockscreen: 'Lock screen', homescreen: 'Home screen', callscreen: 'Call screen', igstory: 'Instagram', wastatus: 'WhatsApp', ttstory: 'TikTok', snapstory: 'Snapchat', imsginbox: 'iMessage', snapinbox: 'Snapchat', ttinbox: 'TikTok', msgrinbox: 'Messenger', igactivity: 'Instagram', ttactivity: 'TikTok', xactivity: 'X', fbactivity: 'Facebook', threadsactivity: 'Threads', ttfeed: 'TikTok', igfeed: 'Instagram', fbfeed: 'Facebook', igprofile: 'Instagram', waprofile: 'WhatsApp', ttprofile: 'TikTok', xprofile: 'X', fbprofile: 'Facebook', snapprofile: 'Snapchat', discordprofile: 'Discord', fbcomments: 'Facebook', threadsreplies: 'Threads', redditcomments: 'Reddit', licomments: 'LinkedIn', ttreply: 'TikTok reply' });
+Object.assign(LABELS, { aiclaude: 'Claude-style AI chat', aigemini: 'Gemini-style AI chat', aigrok: 'Grok-style AI chat', aiperplexity: 'Perplexity-style AI chat', gmail: 'Gmail email', redactedmail: 'Redacted email', outlook: 'Outlook email', homescreen: 'Home screen', wastatus: 'WhatsApp status', ttstory: 'TikTok story', snapstory: 'Snapchat story', imsginbox: 'iMessage list', snapinbox: 'Snapchat chat list', ttinbox: 'TikTok inbox', msgrinbox: 'Messenger chats', ttactivity: 'TikTok activity', xactivity: 'X notifications', fbactivity: 'Facebook notifications', threadsactivity: 'Threads activity', igfeed: 'Instagram Reels', fbfeed: 'Facebook Reels', waprofile: 'WhatsApp contact info', ttprofile: 'TikTok profile', xprofile: 'X profile', fbprofile: 'Facebook profile', snapprofile: 'Snapchat profile', discordprofile: 'Discord profile', fbcomments: 'Facebook comments', threadsreplies: 'Threads replies', redditcomments: 'Reddit comments', licomments: 'LinkedIn comments', ttreply: 'TikTok comment reply' });
 const PASTEL = [['#C4B5FD', '#F9A8D4'], ['#93C5FD', '#A7F3D0'], ['#FDE68A', '#FCA5A5'], ['#A5B4FC', '#67E8F9'], ['#FBCFE8', '#FDBA74'], ['#86EFAC', '#93C5FD']];
 const XDEF = {
   aichat: () => ({ title: 'Assistant', model: 'Fast model', input: 'Ask anything', msgs: [
@@ -2096,7 +2096,17 @@ const XDEF = {
       { name: 'Mom', avatar: '', kind: 'person', text: 'Call me when you are free ❤️', time: 'Yesterday', unread: false },
       { name: 'Jordan', avatar: '', kind: 'person', text: 'Sent a photo', time: 'Monday', unread: false }] }),
 };
+XDEF.snapinbox = () => ({ chips: true, me: '', rows: [
+  { name: 'Jordan', avatar: '', state: 'new', kind: 'photo', time: '2m', streak: '128', streakEnd: false, story: 'new' },
+  { name: 'Priya', avatar: '', state: 'new', kind: 'chat', time: '14m', streak: '54', streakEnd: false, story: 'none' },
+  { name: 'Sam', avatar: '', state: 'received', kind: 'video', time: '1h', streak: '7', streakEnd: false, story: 'seen' },
+  { name: 'Mia', avatar: '', state: 'opened', kind: 'photo', time: '3h', streak: '212', streakEnd: true, story: 'none' },
+  { name: 'Leo', avatar: '', state: 'delivered', kind: 'photo', time: '5h', streak: '', streakEnd: false, story: 'none' },
+  { name: 'Noor', avatar: '', state: 'opened', kind: 'chat', time: '1d', streak: '31', streakEnd: false, story: 'new' },
+  { name: 'Ethan', avatar: '', state: 'screenshot', kind: 'photo', time: '2d', streak: '', streakEnd: false, story: 'none' },
+  { name: 'Ava', avatar: '', state: 'chat', kind: 'chat', time: '', streak: '', streakEnd: false, story: 'none' }] });
 const XNEW = {
+  'snapinbox.rows': () => ({ name: 'New friend', avatar: '', state: 'new', kind: 'photo', time: 'now', streak: '', streakEnd: false, story: 'none' }),
   'aichat.msgs': () => ({ role: 'user', text: 'New message', img: '' }),
   'lockscreen.notifs': () => ({ app: 'Messages', icon: '', color: '#34C759', sender: '', avatar: '', avatarColor: '#2EC4D6', title: 'New notification', text: 'Tap to edit', time: 'now' }),
   'iginbox.rows': () => ({ name: 'New chat', avatar: '', text: 'Sent a message', time: 'now', unread: true, online: false, ring: 'none' }),
@@ -2711,6 +2721,65 @@ function drawIMsgInbox(ctx, s) {
   }
   homeInd(ctx, s, fg);
 }
+function snapGlyph(ctx, x, y, kind, state, size = 1) {
+  const col = (SNAPK[kind] || SNAPK.photo)[1], mine = state === 'delivered' || state === 'opened', fill = state === 'new' || state === 'delivered';
+  ctx.save(); ctx.translate(x, y); ctx.scale(size, size); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (state === 'screenshot') { [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => stroke(ctx, [[a * 6.5, b * 2.5], [a * 6.5, b * 6.5], [a * 2.5, b * 6.5]], col, 2)); }
+  else if (state === 'replayed') { ctx.beginPath(); ctx.arc(0, 0, 6.5, -0.4 * Math.PI, 1.55 * Math.PI); ctx.stroke(); }
+  else if (state === 'chat') { ctx.strokeStyle = '#9A9AA0'; rr(ctx, -7, -6, 14, 11, 3.5); ctx.stroke(); }
+  else if (mine) { ctx.beginPath(); ctx.moveTo(-6.5, -7); ctx.lineTo(7, 0); ctx.lineTo(-6.5, 7); ctx.lineTo(-3.5, 0); ctx.closePath(); fill ? ctx.fill() : ctx.stroke(); }
+  else { rr(ctx, -6.5, -6.5, 13, 13, 2.5); fill ? ctx.fill() : ctx.stroke(); }
+  ctx.restore();
+}
+function drawSnapInbox(ctx, s) {
+  const I = X(s), d = s.dark, fg = d ? '#FFFFFF' : '#16191C', grey = d ? '#9A9AA0' : '#7B7E84', bg = d ? '#121212' : '#FFFFFF', soft = d ? '#2A2A2D' : '#F0F1F3', sep = d ? '#262628' : '#EDEDEF';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); statusBar(ctx, s, fg);
+  const top = SB, hy = top + 28;
+  // top bar: you, search, title, add friend, new chat
+  avatar(ctx, { name: 'Me', avatar: I.me || (toonActive(s) ? '' : s.meAvatar), color: '#FFD400' }, 14, hy - 19, 38);
+  ctx.fillStyle = soft; ctx.beginPath(); ctx.arc(76, hy, 19, 0, 7); ctx.fill();
+  ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(74.5, hy - 1.5, 6.5, 0, 7); ctx.stroke(); stroke(ctx, [[79.3, hy + 3.3], [83.5, hy + 7.5]], fg, 2.2);
+  txt(ctx, 'Chat', W / 2, hy + 1, `700 21px ${FONT}`, fg, 'center');
+  ctx.fillStyle = soft; ctx.beginPath(); ctx.arc(W - 70, hy, 19, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(W - 28, hy, 19, 0, 7); ctx.fill();
+  IX.user(ctx, W - 73, hy + 1, fg); stroke(ctx, [[W - 62, hy - 6], [W - 62, hy + 2]], fg, 2); stroke(ctx, [[W - 66, hy - 2], [W - 58, hy - 2]], fg, 2);
+  ctx.save(); ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(W - 27, hy - 9); ctx.lineTo(W - 35, hy - 9); ctx.quadraticCurveTo(W - 37, hy - 9, W - 37, hy - 7); ctx.lineTo(W - 37, hy + 7); ctx.quadraticCurveTo(W - 37, hy + 9, W - 35, hy + 9); ctx.lineTo(W - 21, hy + 9); ctx.quadraticCurveTo(W - 19, hy + 9, W - 19, hy + 7); ctx.lineTo(W - 19, hy + 0); ctx.stroke();
+  stroke(ctx, [[W - 30, hy + 2], [W - 18.5, hy - 9.5]], fg, 2); ctx.restore();
+  let y = top + 62;
+  if (I.chips !== false) {
+    let x = 14; ['All', 'Unread', 'Stories', 'Groups'].forEach((t, i) => { const f = `600 14px ${FONT}`, w = measure(f, t) + 26; ctx.fillStyle = i === 0 ? fg : soft; rr(ctx, x, y, w, 32, 16); ctx.fill(); txt(ctx, t, x + w / 2, y + 16.5, f, i === 0 ? bg : fg, 'center'); x += w + 8; });
+    y += 44;
+  }
+  const navTop = H - HOME - 52;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y, W, navTop - y); ctx.clip();
+  (I.rows || []).forEach((r) => { if (y > navTop + 10) return;
+    const cy = y + 36, ring = r.story === 'new' ? ['#A05DCD', '#0FADFF'] : r.story === 'seen' ? [d ? '#4A4A4E' : '#D3D4D8'] : null;
+    if (ring) { const g = ctx.createLinearGradient(14, cy - 28, 70, cy + 28); g.addColorStop(0, ring[0]); g.addColorStop(1, ring[1] || ring[0]); ctx.strokeStyle = g; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(42, cy, 27, 0, 7); ctx.stroke(); }
+    avatar(ctx, { name: r.name, avatar: r.avatar, color: ['#F59E0B', '#0EA5E9', '#A855F7', '#EF4444', '#10B981', '#6366F1'][[...String(r.name || '?')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 6] }, 20, cy - 22, 44);
+    const nf = `600 16.5px ${FONT}`; txt(ctx, fit(nf, r.name || '', W - 140), 78, cy - 10, nf, fg);
+    const st8 = r.state || 'opened', kind = r.kind || 'photo', isNew = st8 === 'new', col = (SNAPK[kind] || SNAPK.photo)[1];
+    const label = st8 === 'new' ? (kind === 'chat' ? 'New Chat' : 'New Snap') : st8 === 'chat' ? 'Tap to chat' : (SNAPS[st8] || 'Opened');
+    let x = 78; snapGlyph(ctx, x + 7, cy + 11, kind, st8, 0.92); x += 20;
+    const lf = isNew ? `700 13.5px ${FONT}` : `13.5px ${FONT}`; txt(ctx, label, x, cy + 11.5, lf, isNew ? col : grey); x += measure(lf, label);
+    const tail = [r.time].filter(Boolean).join(''); if (tail) { const tf = `13.5px ${FONT}`; txt(ctx, ' · ' + tail, x, cy + 11.5, tf, grey); x += measure(tf, ' · ' + tail); }
+    const sk = String(r.streak || '').trim(); if (sk) { const sf = `600 13.5px ${FONT}`; txt(ctx, ' · ', x, cy + 11.5, `13.5px ${FONT}`, grey); x += measure(`13.5px ${FONT}`, ' · '); txt(ctx, sk, x, cy + 11.5, sf, fg); x += measure(sf, sk) + 1; txt(ctx, '🔥', x, cy + 10.5, `13px ${FONT}`, '#000'); x += 17; if (r.streakEnd) txt(ctx, '⌛', x, cy + 10.5, `12px ${FONT}`, '#000'); }
+    // camera / reply at the right
+    const ix = W - 32; ctx.strokeStyle = grey; ctx.lineWidth = 1.8; rr(ctx, ix - 10, cy - 7, 20, 15, 4); ctx.stroke(); ctx.beginPath(); ctx.arc(ix, cy + 0.5, 3.8, 0, 7); ctx.stroke(); rr(ctx, ix - 4, cy - 10, 8, 3.5, 1.2); ctx.stroke();
+    ctx.fillStyle = sep; ctx.fillRect(78, y + 71.5, W - 78, 0.8);
+    y += 72; });
+  ctx.restore();
+  // bottom navigation (our own glyphs)
+  ctx.fillStyle = bg; ctx.fillRect(0, navTop, W, H - navTop); ctx.fillStyle = sep; ctx.fillRect(0, navTop, W, 0.8);
+  const ny = navTop + 26, xs = [39, 117, 195, 273, 351], ink = d ? '#C9C9CE' : '#3C3F44';
+  ctx.save(); ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = ink;
+  ctx.beginPath(); ctx.moveTo(xs[0], ny + 10); ctx.bezierCurveTo(xs[0] - 9, ny, xs[0] - 9, ny - 10, xs[0], ny - 10); ctx.bezierCurveTo(xs[0] + 9, ny - 10, xs[0] + 9, ny, xs[0], ny + 10); ctx.stroke(); ctx.beginPath(); ctx.arc(xs[0], ny - 3, 3, 0, 7); ctx.stroke();
+  ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(xs[1] - 10, ny - 9); ctx.lineTo(xs[1] + 10, ny - 9); ctx.quadraticCurveTo(xs[1] + 12, ny - 9, xs[1] + 12, ny - 7); ctx.lineTo(xs[1] + 12, ny + 4); ctx.quadraticCurveTo(xs[1] + 12, ny + 6, xs[1] + 10, ny + 6); ctx.lineTo(xs[1] - 3, ny + 6); ctx.lineTo(xs[1] - 9, ny + 11); ctx.lineTo(xs[1] - 9, ny + 6); ctx.quadraticCurveTo(xs[1] - 12, ny + 6, xs[1] - 12, ny + 4); ctx.lineTo(xs[1] - 12, ny - 7); ctx.quadraticCurveTo(xs[1] - 12, ny - 9, xs[1] - 10, ny - 9); ctx.fill();
+  const unread = (I.rows || []).filter((r) => r.state === 'new').length; if (unread) { ctx.fillStyle = '#F23C57'; ctx.beginPath(); ctx.arc(xs[1] + 13, ny - 10, 8, 0, 7); ctx.fill(); txt(ctx, String(unread), xs[1] + 13, ny - 9.5, `700 10.5px ${FONT}`, '#fff', 'center'); }
+  rr(ctx, xs[2] - 11, ny - 7, 22, 16, 4.5); ctx.stroke(); ctx.beginPath(); ctx.arc(xs[2], ny + 1, 4.2, 0, 7); ctx.stroke(); rr(ctx, xs[2] - 4.5, ny - 10.5, 9, 4, 1.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(xs[3] - 3, ny - 4, 4.5, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(xs[3] - 3, ny + 12, 9, 1.2 * Math.PI, 1.8 * Math.PI); ctx.stroke(); ctx.beginPath(); ctx.arc(xs[3] + 6, ny - 6, 3.5, -1.2, 1.9); ctx.stroke();
+  rr(ctx, xs[4] - 10, ny - 10, 20, 20, 5); ctx.stroke(); ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(xs[4] - 3, ny - 5); ctx.lineTo(xs[4] + 5, ny); ctx.lineTo(xs[4] - 3, ny + 5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  homeInd(ctx, s, fg);
+}
 function drawIGInbox(ctx, s) {
   const I = X(s), d = s.dark, fg = d ? '#F5F5F5' : '#000', grey = d ? '#A8A8A8' : '#737373', bg = d ? '#000' : '#fff', field = d ? '#262626' : '#EFEFEF';
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
@@ -3270,6 +3339,7 @@ const XR = {
 
 for (const [k, v] of Object.entries(XALIAS)) XR[k] ||= XR[v];
 XR.msgrinbox = XR.imsginbox = XR.iginbox;
+XR.snapinbox = fixedScreen(drawSnapInbox);
 
 /* ───────────────────────── render to canvas / blob ───────────────────────── */
 const isPost = (s) => !CHAT.includes(s.platform);
@@ -4121,6 +4191,16 @@ const XED = {
     <div class="sec"><h3>Chats <span class="pill">${I.rows.length}</span></h3>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Chat'),
       (r, q) => `<div class="row2">${fT(q + '.name', 'Name', r.name)}${fT(q + '.time', 'Time', r.time)}</div>${fT(q + '.text', 'Last message', r.text)}${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}${r.group ? fImg(q + '.avatar2', 'Second photo (group)', r.avatar2, { round: true, sm: true }) : ''}
         <div class="chk-row">${fC(q + '.group', 'Group chat', r.group, true)}${fC(q + '.unread', 'Unread', r.unread)}${fC(q + '.online', 'Online now', r.online)}${fC(q + '.seen', 'Seen (small photo)', r.seen)}</div>`, 'Add chat')}</div>`;
+  },
+  snapinbox() {
+    const I = X(st), p = 'x.snapinbox';
+    const states = [['new', 'New (unopened)'], ['received', 'Received (you opened)'], ['delivered', 'Delivered (yours)'], ['opened', 'Opened (they opened yours)'], ['screenshot', 'Screenshot'], ['replayed', 'Replayed'], ['chat', 'Tap to chat']];
+    return `<div class="sec"><h3>Snapchat chat list</h3>${darkRow()}${fC(p + '.chips', 'Filter chips (All, Unread…)', I.chips !== false)}${fImg(p + '.me', 'Your photo (top left)', I.me, { round: true, sm: true })}</div>
+    <div class="sec"><h3>Friends <span class="pill">${I.rows.length}</span></h3><p class="hint">Status colour: red = photo Snap, purple = video Snap, blue = chat. Filled = new or delivered, outline = opened.</p>${listEd(p + '.rows', I.rows, (r) => esc(r.name || 'Friend') + (r.streak ? ' · ' + esc(r.streak) + '🔥' : ''),
+      (r, q) => `<div class="row2">${fT(q + '.name', 'Name', r.name)}${fT(q + '.time', 'Time', r.time, 'e.g. 2m, 3h, 1d')}</div>
+        <div class="row2">${fS(q + '.state', 'Status', r.state || 'opened', states)}${fS(q + '.kind', 'Kind', r.kind || 'photo', Object.entries(SNAPK).map(([k, [l]]) => [k, l]))}</div>
+        <div class="row2">${fT(q + '.streak', 'Streak 🔥', r.streak || '', 'blank = none')}${fS(q + '.story', 'Story ring', r.story || 'none', [['none', 'None'], ['new', 'New story'], ['seen', 'Seen story']])}</div>
+        <div class="chk-row">${fC(q + '.streakEnd', 'Streak about to end ⌛', !!r.streakEnd)}</div>${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}`, 'Add friend')}</div>`;
   },
   imsginbox() {
     const I = X(st), p = 'x.imsginbox';
