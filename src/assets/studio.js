@@ -530,6 +530,26 @@ function statusPresets(s) {
 }
 function onlineWord(s) { return ['instagram', 'messenger'].includes(PB(s)) ? 'Active now' : 'online'; }
 /* ───────────────────────── chat layout ───────────────────────── */
+function toonPanel() {
+  if (st.group) return '';
+  const o = toonOf(st), sw = (k, list) => '<div class="toon-sw">' + list.map((v) => '<button type="button" data-act="toon" data-k="' + k + '" data-v="' + v + '" class="' + (o[k] === v ? 'on' : '') + '" style="--c:' + v + '" aria-label="' + k + ' ' + v + '"></button>').join('') + '</div>';
+  const open = ui.toonOpen;
+  let h = '<div class="toon"><button type="button" class="toon-head" data-act="toon-open" aria-expanded="' + !!open + '"><span class="toon-mini">' + (toonActive(st) ? '<img src="' + st.avatar + '" alt="">' : '🙂') + '</span><b>Cartoon avatar</b><small>' + (toonActive(st) ? 'In use for the contact' : 'Make a simple illustrated face') + '</small><i>' + (open ? '−' : '+') + '</i></button>';
+  if (open) {
+    h += '<div class="toon-body"><canvas class="toon-pv" width="160" height="160" aria-label="Cartoon avatar preview"></canvas><div class="toon-opts">'
+      + '<span>Skin</span>' + sw('skin', TOON.skin) + '<span>Hair</span><div class="toon-hair">' + TOON.hair.map(([k, l]) => '<button type="button" data-act="toon" data-k="hair" data-v="' + k + '" class="' + (o.hair === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>'
+      + '<span>Hair colour</span>' + sw('hairC', TOON.hairC) + '<span>Top</span>' + sw('top', TOON.top)
+      + '<div class="toon-hair"><button type="button" data-act="toon" data-k="glasses" data-v="' + (o.glasses ? '' : '1') + '" class="' + (o.glasses ? 'on' : '') + '">👓 Glasses</button></div></div>'
+      + '<div class="toon-go"><button type="button" class="btn btn-primary btn-sm" data-act="toon-use" data-v="contact">Use for ' + esc(st.title || 'contact') + '</button><button type="button" class="btn btn-sm" data-act="toon-use" data-v="me">Use for me</button>' + (toonActive(st) ? '<button type="button" class="link" data-act="toon-off">Remove</button>' : '') + '</div></div>';
+  }
+  return h + '</div>';
+}
+function toonPaint() { const pv = root.querySelector('.toon-pv'); if (!pv) return; const g = pv.getContext('2d'); g.clearRect(0, 0, 160, 160); g.fillStyle = '#E9E5FB'; g.beginPath(); g.arc(80, 80, 80, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(80, 80, 80, 0, 7); g.clip(); drawToon(g, toonOf(st), 0, 8, 160); g.restore(); }
+function toonApply() { if (toonActive(st) || st.toonOn) { const u = toonURL(toonOf(st)); st.avatar = u; st.toonOn = true; st.toonLen = u.length; } if (st.toonMe && st.meAvatar && st.meAvatar.length === st.toonMeLen) { st.meAvatar = toonURL(toonOf(st)); st.toonMeLen = st.meAvatar.length; } }
+function streakRow() {
+  if (st.platform !== 'snapchat' || st.group) return '';
+  return '<div class="row2">' + fT('streak', 'Streak 🔥', st.streak || '', 'e.g. 128 (blank = none)') + '<div class="chk-row" style="align-self:end">' + fC('streakEnd', 'About to end ⌛', !!st.streakEnd) + '</div></div>';
+}
 function statusChips() {
   return '<div class="sub-chips" role="group" aria-label="Quick status">' + statusPresets(st).map((v) => '<button type="button" data-act="sub-preset" data-v="' + esc(v) + '" class="' + (st.subtitle === v ? 'on' : '') + '">' + (v ? esc(v) : 'Hidden') + '</button>').join('') + '</div>';
 }
@@ -1352,15 +1372,59 @@ function drawIntro(ctx, s, c, y) {
   txt(ctx, handle, 16, y + 124, `500 15px ${FONT}`, c.sub);
   txt(ctx, fit(`14px ${FONT}`, `This is the beginning of your direct message history with ${s.title}.`, W - 32), 16, y + 148, `14px ${FONT}`, c.meta);
 }
+const TOON = {
+  skin: ['#FFDDB8', '#F2C190', '#DCA26A', '#BA7B4B', '#8E5A36', '#5F3B23'],
+  hairC: ['#1F1B18', '#5A3A22', '#C9962F', '#B4462B', '#A9A9AE', '#4C6EF5'],
+  top: ['#6D28D9', '#E11D48', '#16A34A', '#F59E0B', '#1F2937', '#0EA5E9'],
+  hair: [['short', 'Short'], ['long', 'Long'], ['bun', 'Bun'], ['curly', 'Curly'], ['buzz', 'Buzz'], ['none', 'None']],
+};
+const toonOf = (s) => ({ skin: TOON.skin[1], hairC: TOON.hairC[0], top: TOON.top[0], hair: 'short', glasses: false, ...(s.toon || {}) });
+function drawToon(g, o, x, y, size) {
+  g.save(); g.translate(x, y); g.scale(size / 100, size / 100); g.lineCap = 'round'; g.lineJoin = 'round';
+  const hc = o.hairC, sk = o.skin, dk = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.round(v * k)); return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; };
+  // hair behind the head
+  g.fillStyle = hc;
+  if (o.hair === 'long') { g.beginPath(); g.moveTo(26, 40); g.quadraticCurveTo(24, 78, 30, 92); g.lineTo(70, 92); g.quadraticCurveTo(76, 78, 74, 40); g.closePath(); g.fill(); }
+  if (o.hair === 'bun') { g.beginPath(); g.arc(50, 12, 10, 0, 7); g.fill(); }
+  if (o.hair === 'curly') for (let a = 0; a < 11; a++) { const q = Math.PI * (0.95 + a * 0.11); g.beginPath(); g.arc(50 + Math.cos(q) * 24, 42 + Math.sin(q) * 25, 8, 0, 7); g.fill(); }
+  // body and neck
+  g.fillStyle = o.top; g.beginPath(); g.ellipse(50, 112, 40, 32, 0, 0, 7); g.fill();
+  g.fillStyle = dk(sk, 0.88); g.fillRect(43, 64, 14, 18); g.beginPath(); g.ellipse(50, 82, 7, 4, 0, 0, 7); g.fill();
+  // ears + head
+  g.fillStyle = sk; [[28.5, 48], [71.5, 48]].forEach(([ex, ey]) => { g.beginPath(); g.ellipse(ex, ey, 4.5, 6, 0, 0, 7); g.fill(); });
+  g.beginPath(); g.ellipse(50, 45, 21.5, 25, 0, 0, 7); g.fill();
+  // face
+  g.fillStyle = 'rgba(244,114,128,.22)'; [[38, 56], [62, 56]].forEach(([cx, cy]) => { g.beginPath(); g.ellipse(cx, cy, 4.5, 2.8, 0, 0, 7); g.fill(); });
+  [[41.5, 47], [58.5, 47]].forEach(([ex, ey]) => { g.fillStyle = '#FFFFFF'; g.beginPath(); g.ellipse(ex, ey, 4.4, 5, 0, 0, 7); g.fill(); g.fillStyle = '#2B2118'; g.beginPath(); g.arc(ex + 0.4, ey + 0.6, 2.6, 0, 7); g.fill(); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(ex + 1.3, ey - 0.6, 0.9, 0, 7); g.fill(); });
+  g.strokeStyle = dk(hc === '#A9A9AE' ? '#8A8A90' : hc, 1); g.lineWidth = 1.8; [[36.5, 39.5, 46], [53.5, 39.5, 63.5]].forEach(([a, by, b]) => { g.beginPath(); g.moveTo(a, by + 0.6); g.quadraticCurveTo((a + b) / 2, by - 1.8, b, by + 0.6); g.stroke(); });
+  g.strokeStyle = dk(sk, 0.72); g.lineWidth = 1.5; g.beginPath(); g.moveTo(50, 50); g.quadraticCurveTo(48, 54.5, 51, 55); g.stroke();
+  g.fillStyle = '#8F2F2A'; g.beginPath(); g.moveTo(43.5, 59.5); g.quadraticCurveTo(50, 67, 56.5, 59.5); g.quadraticCurveTo(50, 61.5, 43.5, 59.5); g.fill();
+  g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(45, 60); g.quadraticCurveTo(50, 62, 55, 60); g.quadraticCurveTo(50, 63, 45, 60); g.fill();
+  // hair in front
+  g.fillStyle = hc;
+  if (o.hair === 'buzz') { g.globalAlpha = 0.8; g.beginPath(); g.ellipse(50, 33, 21, 14, 0, Math.PI, 0); g.lineTo(71, 36); g.quadraticCurveTo(50, 27, 29, 36); g.closePath(); g.fill(); g.globalAlpha = 1; }
+  else if (o.hair !== 'none') {
+    g.beginPath(); g.moveTo(27.5, 47); g.quadraticCurveTo(24, 18, 50, 17.5); g.quadraticCurveTo(77, 18, 72.5, 47);
+    g.quadraticCurveTo(70, 33, 62, 30); g.quadraticCurveTo(52, 37, 36, 33); g.quadraticCurveTo(30, 37, 27.5, 47); g.closePath(); g.fill();
+    if (o.hair === 'long') { g.beginPath(); g.moveTo(27, 44); g.quadraticCurveTo(25, 62, 31, 70); g.lineTo(31, 46); g.closePath(); g.fill(); g.beginPath(); g.moveTo(73, 44); g.quadraticCurveTo(75, 62, 69, 70); g.lineTo(69, 46); g.closePath(); g.fill(); }
+  }
+  if (o.glasses) { g.strokeStyle = '#1F2937'; g.lineWidth = 1.8; rr(g, 34.5, 41, 14, 11, 4); g.stroke(); rr(g, 51.5, 41, 14, 11, 4); g.stroke(); g.beginPath(); g.moveTo(48.5, 46); g.lineTo(51.5, 46); g.stroke(); }
+  g.restore();
+}
+function toonURL(o) { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.fillStyle = '#E9E5FB'; g.fillRect(0, 0, 256, 256); drawToon(g, o, 0, 12, 256); return cv.toDataURL('image/png'); }
+const toonActive = (s) => !!(s.toonOn && s.avatar && s.toonLen === s.avatar.length);
 function snapHead(ctx, s, c, hp, sub, hy, T) {
   const ink = s.dark ? '#FFFFFF' : '#2B2B2B';
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; stroke(ctx, [[29.5, hy - 9.5], [20.5, hy], [29.5, hy + 9.5]], s.dark ? '#FFFFFF' : '#3A3A3C', 1.9); ctx.restore();
   hitAdd(ctx, 'unread', '', 8, hy - 22, 36, 44);
-  avatar(ctx, hp, 52, hy - 23, 46);
+  if (toonActive(s)) { ctx.save(); ctx.beginPath(); ctx.rect(40, SB, 70, T.headerH - 0.5); ctx.clip(); drawToon(ctx, toonOf(s), 47, hy - 31, 58); ctx.restore(); } else avatar(ctx, hp, 52, hy - 23, 46);
   const nf = `600 16.5px ${FONT}`, sf = `13.5px ${FONT}`, nx = 109, maxW = 290 - nx;
   const ny = sub ? hy - 9 : hy;
-  txt(ctx, fit(nf, s.title, maxW - (s.verified ? 18 : 0)), nx, ny, nf, c.headerText);
-  if (s.verified) IC.badge(ctx, nx + measure(nf, fit(nf, s.title, maxW - 18)) + 10, ny, 6.5, '#0FADFF');
+  const stk = String(s.streak || '').trim(), stW = stk ? measure(`600 15px ${FONT}`, stk) + 26 + (s.streakEnd ? 20 : 0) : 0;
+  const shownNm = fit(nf, s.title, maxW - (s.verified ? 18 : 0) - stW); txt(ctx, shownNm, nx, ny, nf, c.headerText);
+  let ex = nx + measure(nf, shownNm);
+  if (s.verified) { IC.badge(ctx, ex + 10, ny, 6.5, '#0FADFF'); ex += 18; }
+  if (stk) { const sf2 = `600 15px ${FONT}`; txt(ctx, stk, ex + 7, ny + 0.5, sf2, c.headerText); ex += 7 + measure(sf2, stk); txt(ctx, '🔥', ex + 1, ny, `15px ${FONT}`, '#000'); ex += 20; if (s.streakEnd) txt(ctx, '⌛', ex, ny, `14px ${FONT}`, '#000'); }
   if (sub) txt(ctx, fit(sf, sub, maxW), nx, hy + 10, sf, '#0FADFF');
   // filled phone + video
   phoneIc(ctx, 314, hy, ink, 29, 0); callHit(ctx, 'phone', 314, hy);
@@ -3751,7 +3815,8 @@ function renderAll() {
   root.querySelectorAll('.st-chat-only').forEach((e) => (e.hidden = isPost(st)));
   renderBody(); schedule();
 }
-function renderBody() {
+function renderBody() { renderBody0(); toonPaint(); }
+function renderBody0() {
   const scroll = body.scrollTop;
   if (APP) { body.innerHTML = appPanel(); body.scrollTop = scroll; const ab = root.querySelector('.ap-shadd span'); if (ab) ab.textContent = ['text', 'sticker'].includes(ui.ctype) ? (ui.replyTo ? 'Add reply' : 'Add to chat') : 'Done'; return; }
   body.innerHTML = ({ Chat: panelChat, Style: panelStyle, Video: panelVideo, Library: panelLibrary, Script: panelScript, Post: panelPost }[ui.tab])() + (ui.tab === 'Post' ? `<div class="sec pv-ctl"><h3>Output size</h3>${previewControls(false)}</div>` : '');
@@ -3801,9 +3866,10 @@ function panelChat() {
       <button type="button" class="btn btn-sm" data-act="add-person">+ Add member</button></div>` : '';
   return `<div class="sec">
     <h3>${st.group ? 'Group' : 'Contact'}</h3>
+    <div class="grp-seg" role="group" aria-label="Chat type"><button type="button" data-act="set-group" data-v="0" class="${st.group ? '' : 'on'}" aria-pressed="${!st.group}">${ICONS.profile} Private</button><button type="button" data-act="set-group" data-v="1" class="${st.group ? 'on' : ''}" aria-pressed="${!!st.group}">${ICONS.library} Group</button></div>
     <div class="row2">${fT('title', st.group ? 'Group name' : 'Name', st.title)}${fT('subtitle', 'Status line', st.subtitle, st.group ? 'Auto: member names' : 'online / Active now / last seen…')}</div>${st.group ? '' : statusChips()}
-    ${fF('data-file="avatar"', 'Profile photo', st.avatar, 'avatar')}
-    <div class="row2">${fC('group', 'Group chat', st.group, true)}${fT('meName', 'Your name', st.meName, 'You')}</div>${st.platform === 'instagram' && !st.group ? `<div class="chk-row">${fC('profileCard', 'Profile card at the top', st.profileCard !== false)}</div>` : ''}${st.platform === 'instagram' && st.os !== 'android' ? igBtnPanel() : ''}
+    ${fF('data-file="avatar"', 'Profile photo', st.avatar, 'avatar')}${toonPanel()}${streakRow()}
+    <div class="row2">${fT('meName', 'Your name', st.meName, 'You')}</div>${st.platform === 'instagram' && !st.group ? `<div class="chk-row">${fC('profileCard', 'Profile card at the top', st.profileCard !== false)}</div>` : ''}${st.platform === 'instagram' && st.os !== 'android' ? igBtnPanel() : ''}
   </div>${people}
   <div class="sec"><h3>Messages <small>(${st.messages.length})</small></h3>
     <div class="msgs">${st.messages.map(msgRow).join('')}</div>
@@ -4322,6 +4388,11 @@ root.addEventListener('click', async (e) => {
     case 'dup': M.splice(i + 1, 0, { ...M[i], id: uid() }); renderBody(); break;
     case 'del': M.splice(i, 1); renderBody(); break;
     case 'clear': setP(st, b.dataset.key, ''); renderBody(); break;
+    case 'set-group': st.group = b.dataset.v === '1'; if (st.group && /^(online|Active now)$/i.test(st.subtitle)) st.subtitle = ''; if (!st.group && !st.subtitle) st.subtitle = onlineWord(st); renderBody(); break;
+    case 'toon-open': ui.toonOpen = !ui.toonOpen; renderBody(); break;
+    case 'toon': st.toon = { ...toonOf(st), [b.dataset.k]: b.dataset.v }; toonApply(); renderBody(); break;
+    case 'toon-use': if (b.dataset.v === 'me') { st.toonMe = true; st.meAvatar = toonURL(toonOf(st)); st.toonMeLen = st.meAvatar.length; toast('Cartoon set as your photo'); } else { st.toonOn = true; toonApply(); toast('Cartoon set as the contact photo'); } renderBody(); break;
+    case 'toon-off': st.toonOn = false; st.toonMe = false; st.avatar = ''; renderBody(); break;
     case 'sub-preset': st.subtitle = b.dataset.v; renderBody(); break;
     case 'add-person': st.people.push({ id: uid(), name: `Member ${st.people.length + 1}`, avatar: '', color: COLORS[st.people.length % COLORS.length] }); renderBody(); break;
     case 'del-person': { const pi = +b.closest('[data-pi]').dataset.pi; const id = st.people[pi].id; st.people.splice(pi, 1); M.forEach((m) => { if (m.pid === id) m.pid = st.people[0].id; }); renderBody(); break; }
@@ -4717,6 +4788,7 @@ function contactBody() {
         <div class="ci-row"><input type="text" data-k="subtitle" value="${esc(st.subtitle)}" placeholder="${st.group ? 'Auto: member names' : 'online, last seen…'}" aria-label="Status"><button type="button" class="ci-btn" data-view="library" title="Choose a saved contact" aria-label="Choose a saved contact">${ICONS.library}</button></div>
       </div>
     </div>
+    ${toonPanel()}${streakRow()}
     <div class="ci-line">${fC('verified', 'Verified badge', st.verified)}<button type="button" class="link" data-act="char-save">${ICONS.library}<span>Save as character</span></button></div>
     ${people}
     <div class="ci-me">${av('meAvatar', st.meAvatar, 'data-file="meAvatar"', 'mini-file', 'Upload your photo')}<input type="text" data-k="meName" value="${esc(st.meName)}" placeholder="Your name" aria-label="Your name"><small>Your photo</small></div>
