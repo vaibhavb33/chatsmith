@@ -1175,3 +1175,8 @@ html.ap-darkui .qe-reply{background:#2E2546;border-color:#4C3B7A;color:#C4B5FD!i
 .ex-card small{color:#6B7280}
 .ex-card .btn{align-self:flex-start;margin-top:4px}
 .ex-link{text-align:center;font-size:14px;margin:10px 0 0}
+.hd-lang{margin-left:auto;margin-right:10px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:999px;border:1px solid #E5E7EB}
+.hd-lang:hover{color:var(--ink,#111)}
+.hd-lang + .hd-cta{margin-left:0}
+@media (max-width:420px){.hd-lang{padding:4px 8px;margin-right:6px;font-size:13px}.hd-lang + .hd-cta{padding-left:12px;padding-right:12px;font-size:13px;white-space:nowrap}}
+@media (max-width:380px){.hd-lang{padding:4px 7px;margin-right:4px}.hd-lang + .hd-cta{padding-left:10px;padding-right:10px}}

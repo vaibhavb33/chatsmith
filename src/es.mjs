@@ -1,0 +1,85 @@
+// Spanish pages. Drafted from the English pages and NOT yet reviewed by a fluent speaker.
+// While `reviewed` is false a page is built for review only: noindex, left out of the sitemap,
+// no hreflang links and not linked from the English site. A fluent reviewer checks every line,
+// then sets `reviewed: true` (and the date) to publish it properly.
+
+export const ES_PAGES = [
+  {
+    lang: 'es',
+    slug: 'es/generador-de-chat-de-whatsapp',
+    en: 'whatsapp-chat-generator',
+    platform: 'whatsapp',
+    reviewed: false,
+    reviewedOn: '', // TODO(owner): date of the fluent review, e.g. 2027-01-10
+    title: 'Generador de chats falsos de WhatsApp, sin marca de agua | DummyDetail',
+    desc: 'Crea un chat falso de WhatsApp con ticks azules, notas de voz, fotos, llamadas, reacciones y grupos. Exporta en PNG o vídeo, gratis, sin marca de agua y sin registro.',
+    h1: 'Generador de chats falsos de WhatsApp',
+    lead: 'Recrea en segundos una conversación con el estilo de WhatsApp: elige el contacto, la foto de perfil y el estado «en línea», y añade mensajes, fotos, stickers, notas de voz, llamadas, reacciones y ticks azules.',
+    answerH: '¿Qué es un generador de chats falsos de WhatsApp?',
+    answer: 'Un generador de chats falsos de WhatsApp recrea el aspecto de una conversación de WhatsApp para que puedas hacer una captura o un vídeo de maqueta. En DummyDetail eliges el contacto, la foto y el estado, escribes los mensajes de los dos lados, eliges los ticks y las reacciones, y exportas un PNG o un vídeo. Es gratis, no tiene marca de agua y funciona en tu navegador.',
+    stepsH: 'Cómo hacer un chat falso de WhatsApp',
+    stepsSub: '4 pasos rápidos, sin descargas ni cuenta.',
+    steps: [
+      'Escribe el nombre del contacto y su estado, y sube una foto de perfil.',
+      'Añade tus mensajes («Yo») y los del contacto: texto, foto, sticker, nota de voz o llamada.',
+      'Ajusta las horas, los ticks (enviado, entregado, leído) y las reacciones con emoji.',
+      'Descarga un PNG en alta resolución, una captura larga o un vídeo animado.',
+    ],
+    featuresH: 'Funciones del generador de WhatsApp, todas gratis',
+    features: [
+      ['Ticks azules y horas', 'Un tick gris, dos ticks grises o ticks azules de leído, con la hora de cada mensaje dentro de la burbuja.'],
+      ['Notas de voz y llamadas', 'Notas de voz con su onda y duración, y llamadas de voz o videollamadas, perdidas o rechazadas.'],
+      ['Chats de grupo', 'Añade participantes con su propio nombre, color y avatar; los nombres aparecen dentro de las burbujas.'],
+      ['Modo claro y oscuro', 'Elige el fondo claro con dibujos o el modo oscuro, o sube tu propia imagen de fondo.'],
+      ['Fotos y stickers', 'Añade imágenes con pie de foto y stickers transparentes; los stickers guardados se pueden reutilizar.'],
+      ['Vídeo', 'Anima el chat con «escribiendo…» en la cabecera y expórtalo como vídeo MP4 o WebM.'],
+    ],
+    qa: [
+      ['¿Puedo hacer un chat falso de WhatsApp sin marca de agua?', 'Sí. Todos los PNG, capturas largas y vídeos que exportas desde DummyDetail salen sin marca de agua, y no hay ningún plan de pago para quitarla. Tampoco necesitas una cuenta: el chat se dibuja en tu dispositivo y se guarda en tu navegador, así que no se sube nada.'],
+      ['¿Se parece al WhatsApp actual de iPhone y Android?', 'Tiene un diseño para iPhone y otro para Android. El de iPhone usa las burbujas redondeadas más recientes, con la cola abajo, una cabecera flotante y un modo oscuro casi negro. El de Android mantiene las colas arriba, una cabecera de color sólido y el botón verde del micrófono. Cambia entre ellos en Estilo → Vista previa y salida → Sistema.'],
+    ],
+    usesH: '¿Para qué se usa un generador de chats falsos de WhatsApp?',
+    uses: ['Historias de mensajes para TikTok, Reels y Shorts', 'Maquetas de diseño de apps y de experiencia de usuario', 'Presentaciones y conceptos de marketing', 'Clases sobre seguridad en internet'],
+    spotH: '¿Cómo saber si una captura de WhatsApp es falsa?',
+    spotIntro: 'Es fácil hacer una captura, con esta herramienta o con cualquier editor de imágenes, así que una captura por sí sola no demuestra nada. Algunas comprobaciones ayudan:',
+    spot: [
+      'Los ticks solo se vuelven azules cuando el mensaje se ha leído y la confirmación de lectura está activada: comprueba que los ticks, las horas y el estado «en línea» encajan entre sí.',
+      'Un chat real se puede volver a abrir: pide verlo en la app, desplazándote por él, incluida la información del contacto con su número.',
+      'Fíjate en si la hora de la barra de estado es anterior al último mensaje, o en si las letras y las burbujas son de otra versión de WhatsApp.',
+    ],
+    okH: '¿Está bien hacer un chat falso de WhatsApp?',
+    ok: 'Sí, para entretenimiento, historias, parodias, diseño y enseñanza. Las maquetas de DummyDetail son ficticias: no presentes una como si fuera una conversación real, no uses el nombre ni la foto de personas reales sin su permiso y no la uses como prueba, para suplantar a alguien, ni para acosar o estafar a nadie. Si una maqueta pudiera confundirse con algo real, indica que es ficción.',
+    okMore: 'DummyDetail no está afiliado a WhatsApp ni a Meta, ni cuenta con su respaldo.',
+    faqH: 'Preguntas frecuentes',
+    faqs: [
+      ['¿Cómo hago un chat falso de WhatsApp?', 'En el editor de arriba, escribe el nombre del contacto, añade mensajes de cada lado y pulsa Descargar PNG. Se tarda menos de un minuto y no hace falta cuenta.'],
+      ['¿Puedo mostrar ticks azules y «en línea»?', 'Sí. Marca cada uno de tus mensajes como enviado, entregado o leído (ticks azules) y escribe el estado que quieras, como «en línea» o «últ. vez hoy a las 9:12».'],
+      ['¿Puedo hacer un chat de grupo de WhatsApp?', 'Sí. Activa Grupo, añade miembros y elige quién envía cada mensaje. El nombre de cada remitente aparece con su propio color.'],
+      ['¿Puedo responder citando un mensaje?', 'Sí. Haz que un mensaje responda a otro anterior y el nombre y el texto citados aparecerán dentro de la burbuja, como en WhatsApp.'],
+      ['¿Puedo hacer un vídeo del chat?', 'Sí. Abre la pestaña Vídeo y exporta. La cabecera muestra «escribiendo…» antes de cada respuesta.'],
+    ],
+  },
+];
+
+// Shared Spanish text for the page frame.
+export const ES_UI = {
+  skip: 'Saltar al contenido',
+  home: 'Página de inicio de DummyDetail',
+  openStudio: 'Abrir estudio',
+  english: 'English',
+  badges: ['Gratis', 'Sin marca de agua', 'Sin registro', 'No se sube nada'],
+  editor: 'Editor',
+  editorNote: 'El editor está en español. Algunas plantillas y textos de ejemplo siguen en inglés.',
+  fullStudio: 'Abrir en el estudio completo',
+  examples: 'Ver ejemplos',
+  ctaH: 'Haz tu primera maqueta en menos de un minuto',
+  ctaP: 'Sin cuenta, sin marca de agua y sin subir nada. Abre el editor y empieza a escribir.',
+  ctaBtn: 'Empezar gratis',
+  footerAbout: 'Capturas de chat, vídeos de chat y maquetas de publicaciones gratis. Privado por diseño: todo se crea en tu dispositivo.',
+  footerLinks: 'Más información (en inglés)',
+  disclaimerH: 'Aviso',
+  disclaimer: 'DummyDetail es solo para entretenimiento. Todos los chats, publicaciones, comentarios y vídeos creados con él son maquetas ficticias y no muestran conversaciones, personas ni hechos reales. No puedes usarlo para engañar, suplantar a nadie, acosar, estafar ni fabricar pruebas.',
+  rights: 'Solo para entretenimiento.',
+  contact: 'Contacto',
+  noscript: 'El editor de DummyDetail necesita JavaScript. Todo funciona en tu navegador.',
+};

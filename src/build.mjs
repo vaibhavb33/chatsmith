@@ -1,6 +1,7 @@
 ﻿// Static site generator for DummyDetail. Usage:  SITE_URL=https://your-domain.com node src/build.mjs
 import { mkdirSync, writeFileSync, copyFileSync, rmSync, readFileSync } from 'node:fs';
 import { minifyJS } from './minify.mjs';
+import { ES_PAGES, ES_UI } from './es.mjs';
 import { deflateSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -80,6 +81,10 @@ const megaHtml = () => `<div class="mega" id="mega"><div class="mega-in">
 </div></div>`;
 const NAV = [['generators', 'Generators'], ['chat-video-maker', 'Chat video'], ['texting-story-maker', 'Texting stories'], ['guides', 'Guides']];
 
+const studioLoader = () => `<script>/* load the editor when it is on screen or about to be; pages stay light until then */(function(){var d=document,w=window,on=0,el=d.getElementById("studio");function go(){if(on)return;on=1;var s=d.createElement("script");s.src="/assets/studio.js?v=${VER}";d.body.appendChild(s);}if(!el||el.getBoundingClientRect().top<innerHeight*1.5||location.hash){go();return;}if("IntersectionObserver" in w){new IntersectionObserver(function(e,o){if(e.some(function(x){return x.isIntersecting})){o.disconnect();go();}},{rootMargin:"900px 0px"}).observe(el);}["pointerdown","keydown","touchstart"].forEach(function(t){w.addEventListener(t,go,{once:true,passive:true});});w.addEventListener("load",function(){setTimeout(go,2500);});})();</script>`;
+// hreflang only between an English page and a Spanish page that a fluent speaker has reviewed
+const esFor = (slug) => ES_PAGES.find((e) => e.en === slug && e.reviewed);
+const altLinks = (enSlug, esSlug) => `<link rel="alternate" hreflang="en" href="${url(enSlug)}">\n<link rel="alternate" hreflang="es" href="${url(esSlug)}">\n<link rel="alternate" hreflang="x-default" href="${url(enSlug)}">`;
 function layout(p, main, nodes = []) {
   const canonical = url(p.slug);
   const t = trail(p);
@@ -91,7 +96,7 @@ function layout(p, main, nodes = []) {
     ...nodes,
   ];
   const crumbs = p.noindex ? '' : ld({ '@context': 'https://schema.org', '@graph': graph });
-  const extraHead = '';
+  const extraHead = esFor(p.slug) ? altLinks(p.slug, esFor(p.slug).slug) : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -151,7 +156,7 @@ ${main}
   <small>© ${new Date().getFullYear()} ${BRAND}. For entertainment purposes only.</small>
 </div></footer>
 <a class="m-cta" href="/app/?platform=whatsapp&amp;mode=chat" aria-hidden="true" tabindex="-1"><span>Make your own chat — free</span><b>Open studio →</b></a>
-${p.studio ? `<script>/* load the editor when it is on screen or about to be; pages stay light until then */(function(){var d=document,w=window,on=0,el=d.getElementById("studio");function go(){if(on)return;on=1;var s=d.createElement("script");s.src="/assets/studio.js?v=${VER}";d.body.appendChild(s);}if(!el||el.getBoundingClientRect().top<innerHeight*1.5||location.hash){go();return;}if("IntersectionObserver" in w){new IntersectionObserver(function(e,o){if(e.some(function(x){return x.isIntersecting})){o.disconnect();go();}},{rootMargin:"900px 0px"}).observe(el);}["pointerdown","keydown","touchstart"].forEach(function(t){w.addEventListener(t,go,{once:true,passive:true});});w.addEventListener("load",function(){setTimeout(go,2500);});})();</script>` : ''}
+${p.studio ? studioLoader() : ''}
 <script src="/assets/pwa.js?v=${VER}" defer></script>
 </body>
 </html>
@@ -418,12 +423,82 @@ function touchIcon(size = 180, pad = 1) {
 
 /* ── build ── */
 rmSync(OUT, { recursive: true, force: true });
+function esPage(p) {
+  const U = ES_UI, en = bySlug[p.en], canonical = url(p.slug), index = p.reviewed;
+  const faqs = p.faqs;
+  const ldGraph = index ? ld({ '@context': 'https://schema.org', '@graph': [
+    { '@type': 'WebPage', '@id': canonical + '#webpage', url: canonical, name: p.title, description: p.desc, inLanguage: 'es', isPartOf: { '@id': WEBSITE } },
+    { '@type': 'FAQPage', '@id': canonical + '#faq', inLanguage: 'es', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  ] }) : '';
+  const studioEl = `<div id="studio" data-platform="${p.platform}" data-lang="es" data-links="{}"><noscript><p>${esc(U.noscript)}</p></noscript></div>`;
+  const main = `<div class="wrap"><div class="hero"><h1>${esc(p.h1)}</h1><p class="lead">${esc(p.lead)}</p><ul class="badges">${U.badges.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>${studioEl}
+<p class="disclaimer">${esc(U.editorNote)} <a href="/app/?platform=${p.platform}&amp;mode=chat&amp;lang=es">${esc(U.fullStudio)}</a> · <a href="/examples/">${esc(U.examples)}</a></p></div>
+<section><div class="wrap narrow"><h2>${esc(p.answerH)}</h2><p class="answer">${esc(p.answer)}</p></div></section>
+<section><div class="wrap"><h2>${esc(p.stepsH)}</h2><p class="sub">${esc(p.stepsSub)}</p><ol class="steps">${p.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div></section>
+<section><div class="wrap"><h2>${esc(p.featuresH)}</h2><div class="grid">${p.features.map(([h, d]) => `<div class="card"><h3>${esc(h)}</h3><p>${esc(d)}</p></div>`).join('')}</div></div></section>
+${p.qa.map(([q, a]) => `<section><div class="wrap narrow"><h2>${esc(q)}</h2><p class="answer">${esc(a)}</p></div></section>`).join('')}
+<section><div class="wrap"><h2>${esc(p.usesH)}</h2><ul class="uses">${p.uses.map((u) => `<li>${esc(u)}</li>`).join('')}</ul></div></section>
+<section><div class="wrap narrow"><h2>${esc(p.spotH)}</h2><p>${esc(p.spotIntro)}</p><ul class="uses">${p.spot.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></section>
+<section><div class="wrap narrow"><h2>${esc(p.okH)}</h2><p class="answer">${esc(p.ok)}</p><p>${esc(p.okMore)} <a href="/acceptable-use/" hreflang="en">Acceptable use policy</a> (en inglés).</p></div></section>
+${faqHtml(faqs, esc(p.faqH))}
+<section><div class="wrap"><div class="ctaband"><h2>${esc(U.ctaH)}</h2><p>${esc(U.ctaP)}</p><a class="btn btn-primary btn-lg" href="#studio">${esc(U.ctaBtn)}</a></div></div></section>`;
+  return `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+${GTM}
+<title>${esc(p.title)}</title>
+<meta name="description" content="${esc(p.desc)}">
+<link rel="canonical" href="${canonical}">
+<meta name="robots" content="${index ? 'index,follow,max-image-preview:large,max-snippet:-1' : 'noindex,follow'}">
+${index ? altLinks(p.en, p.slug) : ''}
+<meta name="theme-color" content="#6D28D9">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="${BRAND}">
+<meta property="og:title" content="${esc(p.title)}">
+<meta property="og:description" content="${esc(p.desc)}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:image" content="${SITE}/${ogFor(en)}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="/assets/site.css?v=${VER}">
+${ldGraph}
+</head>
+<body>
+<a class="skip" href="#main">${esc(U.skip)}</a>
+<header class="hd"><div class="wrap">
+  <a class="logo" href="/" aria-label="${esc(U.home)}">${LOGO}${WORDMARK}</a>
+  <a class="hd-lang" href="${path(p.en)}" hreflang="en" lang="en">${esc(U.english)}</a>
+  <a class="hd-cta" href="/app/?platform=${p.platform}&amp;mode=chat&amp;lang=es">${esc(U.openStudio)}</a>
+</div></header>
+<main id="main">
+${main}
+</main>
+<footer class="ft"><div class="wrap">
+  <div class="cols">
+    <div><a class="logo" href="/">${LOGO}${WORDMARK}</a><p style="color:var(--muted);max-width:340px">${esc(U.footerAbout)}</p></div>
+    <div><h2 class="ft-h">${esc(U.footerLinks)}</h2><ul lang="en">${['about', 'acceptable-use', 'privacy', 'terms'].map((s) => `<li><a href="${path(s)}" hreflang="en">${bySlug[s].nav}</a></li>`).join('')}<li><a href="mailto:dummydetaills@gmail.com?subject=DummyDetail" lang="es">${esc(U.contact)}</a></li></ul></div>
+  </div>
+  <div class="ft-legal" role="note"><b>${esc(U.disclaimerH)}</b><p>${esc(U.disclaimer)}</p></div>
+  <small>© ${new Date().getFullYear()} ${BRAND}. ${esc(U.rights)}</small>
+</div></footer>
+${studioLoader()}
+<script src="/assets/pwa.js?v=${VER}" defer></script>
+</body>
+</html>
+`;
+}
 const write = (rel, content) => { const f = join(OUT, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, content); };
 
 for (const p of pages) {
   const html = p.type === 'home' ? homePage(p) : p.type === 'tool' ? toolPage(p) : p.type === 'hub' ? hubPage(p) : p.type === 'pricing' ? pricingPage(p) : p.type === 'app' ? appPage(p) : p.type === 'guides' ? guidesHub(p) : p.type === 'guide' ? guidePage(p) : p.type === 'typehub' ? typeHubPage(p) : p.type === 'plat' ? platPage(p) : plainPage(p);
   write(p.slug ? `${p.slug}/index.html` : 'index.html', html);
 }
+for (const p of ES_PAGES) write(`${p.slug}/index.html`, esPage(p));
 write('404.html', layout({ slug: '404', type: 'page', nav: 'Not found', title: `Page not found | ${BRAND}`, desc: 'This page does not exist.', noindex: true }, `<div class="wrap"><div class="hero"><h1>Page not found</h1><p class="lead">That page doesn't exist. Try one of our free generators instead.</p><a class="btn btn-primary btn-lg" href="/generators/">See all generators</a></div></div>`).replace(/<link rel="canonical"[^>]*>\n/, ''));
 
 mkdirSync(join(OUT, 'assets'), { recursive: true });
@@ -454,7 +529,7 @@ write('robots.txt', `# ${BRAND}: all public pages may be crawled, including by A
 write('llms.txt', `# ${BRAND}\n\n> ${ENTITY}\n\nAll chats, posts and videos made with ${BRAND} are fictional mockups for entertainment, storytelling, design and teaching. Using them to deceive, impersonate, harass or defraud is not allowed: ${url('acceptable-use')}\n\n## Key facts\n\n${FACTS.map((f) => `- ${f}`).join('\n')}\n\n## Generators\n\n${toolPages.map((t) => `- [${t.h1}](${url(t.slug)}): ${t.desc}`).join('\n')}\n\n## Generators by type\n\n${typePages.map((t) => `- [${t.h1}](${url(t.slug)}): ${t.desc}\n${TYPE_PLATS[t.key].map(pageFor).filter((x) => x && !x.noindex && x.type === 'plat').map((x) => `  - [${x.h1}](${url(x.slug)}): ${x.desc}`).join('\n')}`).join('\n')}\n\n## Guides\n\n${guidePages.map((g) => `- [${g.h1}](${url(g.slug)}): ${g.desc}`).join('\n')}\n\n## About\n\n- [About](${url('about')})\n- [Why it's free](${url('pricing')})\n- [Acceptable use](${url('acceptable-use')})\n- [Privacy](${url('privacy')})\n`);
 write(`${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
 const prio = (p) => (p.type === 'home' ? '1.0' : p.type === 'tool' ? '0.9' : p.type === 'hub' || p.type === 'guides' || p.type === 'typehub' || p.type === 'plat' ? '0.8' : p.type === 'guide' ? '0.7' : p.type === 'pricing' ? '0.6' : '0.3');
-write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.filter((p) => !p.noindex).map((p) => `  <url><loc>${url(p.slug)}</loc><lastmod>${p.updated || UPDATED}</lastmod><priority>${prio(p)}</priority></url>`).join('\n')}\n</urlset>\n`);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.filter((p) => !p.noindex).map((p) => `  <url><loc>${url(p.slug)}</loc><lastmod>${p.updated || UPDATED}</lastmod><priority>${prio(p)}</priority></url>`).join('\n')}${ES_PAGES.filter((p) => p.reviewed).map((p) => `\n  <url><loc>${url(p.slug)}</loc><lastmod>${p.reviewedOn || UPDATED}</lastmod><priority>0.6</priority></url>`).join('')}\n</urlset>\n`);
 // Netlify / Cloudflare Pages headers
 write('_headers', `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'\n\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/*.png\n  Cache-Control: public, max-age=604800\n\n/sw.js\n  Cache-Control: no-cache\n  Service-Worker-Allowed: /\n`);
 // Vercel equivalent
