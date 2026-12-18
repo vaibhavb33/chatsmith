@@ -4295,7 +4295,7 @@ i18n(root);
 }
 
 const KIND_OF=(p)=>(KINDS.find((k)=>k[2].includes(p))||['chat'])[0];
-const embedChips=()=>{const k=KIND_OF(PLATFORM);if(root.dataset.startTab||root.dataset.group==='1'||root.dataset.lang)return CHAT.includes(PLATFORM)?CHAT:[PLATFORM,...CHAT];if(['chat','post','comments'].includes(k)){const base=[...CORE_CHAT,...POST,...COMMENTS];return base.includes(PLATFORM)?base:[PLATFORM,...base];}return KINDS.find((x)=>x[0]===k)[2];};
+const embedChips=()=>{const k=KIND_OF(PLATFORM);if(root.dataset.startTab||root.dataset.group==='1'||root.dataset.lang)return CHAT.includes(PLATFORM)?CHAT:[PLATFORM,...CHAT];if(['chat','post','comments'].includes(k)){const base=k==='chat'?CORE_CHAT:k==='post'?POST:COMMENTS;return base.includes(PLATFORM)?base:[PLATFORM,...base];}return KINDS.find((x)=>x[0]===k)[2];};
 
 
 let LINKS={};try{LINKS=JSON.parse(root.dataset.links||'{}');}catch{}
@@ -4329,23 +4329,27 @@ root.querySelectorAll('canvas[data-ex]').forEach((cv)=>(io?io.observe(cv):draw(c
 root.addEventListener('click',(e)=>{const b=e.target.closest('[data-ex-open]');if(!b)return;const x=ex[+b.dataset.exOpen],st2=JSON.parse(JSON.stringify(x.s));st2.out.label=false;LS.set('cs_state_v1',st2);location.href=links[x.plat]||('/app/?platform=' + x.plat);});
 }
 root.innerHTML=APP?appShell():`
+${LS.get('cs_guide_done',false)?'':`<div class="st-guide" role="note"><b>New here? Three steps:</b><ol><li><span>1</span>Type in the phone’s message bar, or edit messages in the panel</li><li><span>2</span>Change the name, photo and look</li><li><span>3</span>Press <b>Download PNG</b> (or Play for a video)</li></ol><button type="button" class="btn btn-sm" data-act="guide-done">Got it</button></div>`}
 <div class="st"><h2 class="sr-only">Editor</h2>
   <div class="st-side">
-    <div class="st-plat" role="group" aria-label="App style">${embedChips().map((p)=>{const lb=KIND_OF(p)==='chat'||POST.includes(p)||COMMENTS.includes(p)?LABELS[p]:CHIP[p]||LABELS[p];const href=chipLink(p);return href?`<a href="${href}" data-plat="${p}">${lb}</a>`:`<button type="button" data-plat="${p}">${lb}</button>`;}).join('')}</div>
+    <div class="st-plat" role="group" aria-label="App style">${embedChips().map((p)=>{const lb=KIND_OF(p)==='chat'||POST.includes(p)||COMMENTS.includes(p)?LABELS[p]:CHIP[p]||LABELS[p];const href=chipLink(p);return href?`<a href="${href}" data-plat="${p}">${lb}</a>`:`<button type="button" data-plat="${p}">${lb}</button>`;}).join('')}${root.dataset.lang?'':`<a class="st-plat-all" href="${({chat:'/chat-generators/',post:'/post-generator/',comments:'/comment-generator/'})[KIND_OF(PLATFORM)]||'/generators/'}">All apps →</a>`}</div>
     <div class="st-tabs" role="tablist"></div>
     <div class="st-body"></div>
   </div>
   <div class="st-main">
     <div class="st-stage"><canvas class="st-canvas" role="img" tabindex="0" aria-label="Live mockup preview" aria-describedby="st-sr"></canvas><p id="st-sr" class="sr-only" aria-live="off"></p><p class="sr-only">Keyboard: focus the preview, use the up and down arrow keys to pick a message, Enter to open its menu, Page Up and Page Down to scroll.</p></div>
     <div class="st-bar">
-      <label class="st-scale">Size <select data-ui="scale"><option value="2">2× HD</option><option value="3" selected>3× Full HD</option><option value="4">4× Ultra</option><option value="1">1×</option></select></label>
-      <button type="button" class="btn btn-primary" data-act="png">⬇ Download PNG</button>
-      <button type="button" class="btn" data-act="copy">Copy</button>
-      <button type="button" class="btn st-chat-only" data-act="zip-screens" title="Long chat? Save it as a series of phone screenshots in a ZIP">⬇ Screens ZIP</button>
-      <button type="button" class="btn" data-act="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button><button type="button" class="btn" data-act="redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
-      <button type="button" class="btn" data-act="share-view" title="Copy a link that shows this mockup without the editor">👁 View-only link</button>
-      <button type="button" class="btn" data-act="share-link" title="Copy a link that opens this mockup in the studio. It lives in the link itself; nothing is uploaded.">🔗 Share link</button>
-      <button type="button" class="btn st-chat-only" data-act="play">▶ Play</button>
+      <button type="button" class="btn btn-primary st-dl" data-act="png">⬇ Download PNG</button>
+      <button type="button" class="btn st-chat-only" data-act="play" title="Play the chat as an animation">▶ Play</button>
+      <button type="button" class="btn st-ic" data-act="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button><button type="button" class="btn st-ic" data-act="redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
+      <details class="st-more"><summary class="btn">More ▾</summary><div class="st-more-menu">
+        <label class="st-scale">Image size <select data-ui="scale"><option value="2">2× HD</option><option value="3" selected>3× Full HD</option><option value="4">4× Ultra</option><option value="1">1×</option></select></label>
+        <button type="button" class="btn" data-act="copy">Copy image</button>
+        <button type="button" class="btn st-chat-only" data-act="zip-screens" title="Long chat? Save it as a series of phone screenshots in a ZIP">⬇ Screens ZIP</button>
+        <button type="button" class="btn" data-act="share-link" title="Copy a link that opens this mockup in the studio. It lives in the link itself; nothing is uploaded.">🔗 Share link</button>
+        <button type="button" class="btn" data-act="share-view" title="Copy a link that shows this mockup without the editor">👁 View-only link</button>
+        <a class="btn" data-ui="full" href="/app/">Open full editor</a>
+      </div></details>
     </div>
     <p class="st-note">For entertainment purposes only · rendered on your device, nothing is uploaded · not affiliated with any app shown.</p>
   </div>
@@ -4480,6 +4484,7 @@ el.innerHTML='<button type="button" class="pi-who" title="Switch who is sending"
 .map(([k,l,ic,col])=>'<button type="button" role="menuitem" data-pi="' + k + '"><i style="background:' + col + '">' +(ic||'')+ '</i><span>' + l + '</span></button>').join('')
 + '</div></div><input type="file" accept="image/*" multiple hidden data-pif="photo"><input type="file" accept="image/*" capture="environment" hidden data-pif="camera"><input type="file" accept="image/*" hidden data-pif="sticker">';
 const inp=el.querySelector('input');
+if(!LS.get('cs_guide_done',false)){el.classList.add('pi-hint');inp.addEventListener('focus',()=>el.classList.remove('pi-hint'),{once:true});}
 inp.addEventListener('focus',()=>inlineBlink(true));inp.addEventListener('blur',()=>inlineBlink(false));
 inp.addEventListener('input',()=>{if(INLINE.focus)INLINE.focus=performance.now();INLINE.text=inp.value;preview();if(inlineTyping())inlineAnim();});
 inp.addEventListener('keydown',(e)=>{
@@ -4715,21 +4720,25 @@ else if(m.type==='contact')b=`<div class="row2"><input type="text" data-mk="text
 else if(m.type==='link')b=`<textarea data-mk="text" rows="2" placeholder="Message with the link" aria-label="Message">${esc(m.text)}</textarea><div class="row2"><input type="text" data-mk="ltitle" value="${esc(m.ltitle||'')}" placeholder="Preview title" aria-label="Preview title"><input type="text" data-mk="url" value="${esc(m.url||'')}" placeholder="Site, e.g. example.com" aria-label="Site"></div><input type="text" data-mk="ldesc" value="${esc(m.ldesc||'')}" placeholder="Preview description (optional)" aria-label="Preview description">${fImg(`messages.${i}.img`,'Preview image (optional)',m.img,{attr:`data-mfile="${i}"`,sm:true})}`;
 else if(m.type==='call')b=`<div class="row2"><select data-mk="call" aria-label="Call type">${Object.entries(CALLS).map(([k,l])=>`<option value="${k}" ${m.call===k?'selected':''}>${PB(st)==='whatsapp'?({declined:'Declined (shows “No answer”)','no-answer':'No answer'}[k]||l):l}</option>`).join('')}</select><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Subtitle, e.g. 12 min"></div>`;
 else b=`<input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Today" aria-label="Date text">${st.group?groupEvtSel(m):''}`;
-if(m.type==='text')b +=`<details class="mr-more"${m.story||m.prev?' open':''}><summary>Story reply · earlier version</summary><div class="row2"><label class="chk"><input type="checkbox" data-mk="story" ${m.story?'checked':''}> Reply to a story</label><select data-mk="storyKind" aria-label="Story label"><option value="reply" ${m.storyKind!=='mention'?'selected':''}>Replied to story</option><option value="mention" ${m.storyKind==='mention'?'selected':''}>Mentioned in story</option></select></div>${m.story?fImg(`messages.${i}.img`,'Story photo',m.img,{attr:`data-mfile="${i}"`,sm:true}):''}<textarea data-mk="prev" rows="1" placeholder="Earlier version of this message (optional)" aria-label="Earlier version">${esc(m.prev||'')}</textarea><label class="chk"><input type="checkbox" data-mk="showPrev" ${m.showPrev?'checked':''}> Show the earlier version above it (iMessage style)</label>${tgCh(st)&&m.from!=='me'?`<input data-mk="views" value="${esc(m.views||'')}" placeholder="Views, e.g. 4.8K (blank = automatic)" aria-label="Views">`:''}</details>`;
+let storyRep='';
+if(m.type==='text')storyRep=`<details class="mr-more"${m.story||m.prev?' open':''}><summary>Story reply · earlier version</summary><div class="row2"><label class="chk"><input type="checkbox" data-mk="story" ${m.story?'checked':''}> Reply to a story</label><select data-mk="storyKind" aria-label="Story label"><option value="reply" ${m.storyKind!=='mention'?'selected':''}>Replied to story</option><option value="mention" ${m.storyKind==='mention'?'selected':''}>Mentioned in story</option></select></div>${m.story?fImg(`messages.${i}.img`,'Story photo',m.img,{attr:`data-mfile="${i}"`,sm:true}):''}<textarea data-mk="prev" rows="1" placeholder="Earlier version of this message (optional)" aria-label="Earlier version">${esc(m.prev||'')}</textarea><label class="chk"><input type="checkbox" data-mk="showPrev" ${m.showPrev?'checked':''}> Show the earlier version above it (iMessage style)</label>${tgCh(st)&&m.from!=='me'?`<input data-mk="views" value="${esc(m.views||'')}" placeholder="Views, e.g. 4.8K (blank = automatic)" aria-label="Views">`:''}</details>`;
 if(m.type==='image'&&st.platform==='snapchat')b +=`<label class="chk"><input type="checkbox" data-mk="saved" ${m.saved?'checked':''}> Saved in chat (grey panel + line)</label>`;
-const extra=isDate?'':`<input type="text" class="mr-cap" data-mk="caption" value="${esc(m.caption||'')}" placeholder="Video caption (optional)" aria-label="Video caption"><div class="mr-extra">
+const advOpen=!!(m.caption||m.delay||m.edited||m.hideTime||m.viewOnce||m.thread||m.replyTo||m.story||m.prev||m.fwd);
+const extra=isDate?'':`<div class="mr-extra">
     <input type="text" data-mk="time" value="${esc(m.time)}" placeholder="Time" title="Time" aria-label="Time">
     ${m.from==='me'?`<select data-mk="status" title="Receipt" aria-label="Receipt">${[['sent','Sent'],['delivered','Delivered'],['read','Read / Seen']].map(([k,l])=>`<option value="${k}" ${m.status===k?'selected':''}>${l}</option>`).join('')}</select>`:''}
     <input type="text" data-mk="reaction" value="${esc(m.reaction)}" placeholder="React 😂" title="Reaction emoji" aria-label="Reaction">
-    <input type="text" data-mk="delay" value="${esc(m.delay)}" placeholder="Delay s" title="Video: seconds before this message appears" aria-label="Video delay">
   </div>
+  <details class="mr-adv"${advOpen?' open':''}><summary>More options</summary>
+  <div class="row2"><input type="text" class="mr-cap" data-mk="caption" value="${esc(m.caption||'')}" placeholder="Video caption (optional)" aria-label="Video caption"><input type="text" data-mk="delay" value="${esc(m.delay)}" placeholder="Delay s" title="Video: seconds before this message appears" aria-label="Video delay"></div>
+  ${storyRep}
   <div class="mr-extra mr-extra2">
     <label class="mr-chk"><input type="checkbox" data-mk="edited" ${m.edited?'checked':''}> Edited</label>
     <label class="mr-chk"><input type="checkbox" data-mk="hideTime" ${m.hideTime?'checked':''}> Hide time</label>
     ${m.type==='image'?`<label class="mr-chk"><input type="checkbox" data-mk="viewOnce" ${m.viewOnce?'checked':''}> View once</label>`:''}${m.type==='image'&&m.viewOnce?`<label class="mr-chk"><input type="checkbox" data-mk="opened" ${m.opened?'checked':''}> Opened</label>`:''}
     ${TH(st).flat&&st.platform!=='snapchat'?`<input type="text" data-mk="thread" value="${esc(m.thread||'')}" placeholder="Thread: 3" title="Thread replies under this message (a number or your own text)" aria-label="Thread replies"><input type="text" data-mk="threadLast" value="${esc(m.threadLast||'')}" placeholder="Last reply 2m ago" aria-label="Thread last reply">`:`<select data-mk="fwd" aria-label="Forwarded"><option value="">Not forwarded</option><option value="once" ${m.fwd==='once'?'selected':''}>Forwarded</option><option value="many" ${m.fwd==='many'?'selected':''}>Forwarded many times</option></select>${PB(st)==='telegram'&&m.fwd?`<input type="text" data-mk="fwdFrom" value="${esc(m.fwdFrom||'')}" placeholder="From (channel or name)" aria-label="Forwarded from">`:''}`}
-    <select data-mk="replyTo" aria-label="Reply to"><option value="">Not a reply</option>${st.messages.filter((x)=>x.id!==m.id&&x.type!=='date').map((x)=>{const q=quoteOf(st,x.id);return `<option value="${x.id}" ${m.replyTo===x.id?'selected':''}>↩ ${esc(q.name)}: ${esc(q.snip.slice(0,28))}</option>`;}).join('')}</select>
-  </div>`;
+    <select data-mk="replyTo" aria-label="Reply to" title="Show a quoted reply above this message"><option value="">Not a reply</option>${st.messages.filter((x)=>x.id!==m.id&&x.type!=='date').map((x)=>{const q=quoteOf(st,x.id);return `<option value="${x.id}" ${m.replyTo===x.id?'selected':''}>↩ ${esc(q.name)}: ${esc(q.snip.slice(0,28))}</option>`;}).join('')}</select>
+  </div></details>`;
 return `<div class="mr ${m.from==='me'&&!isDate?'mr-me':''} ${isDate?'mr-date':''}" data-mi="${i}">
     <div class="mr-top">
       ${isDate?'<span class="mr-tag">Date line</span>':`<select data-mk="from" data-rebuild aria-label="Side"><option value="them" ${m.from!=='me'?'selected':''}>Them</option><option value="me" ${m.from==='me'?'selected':''}>Me</option></select>`}
@@ -5413,6 +5422,7 @@ case 'share-link':shareLink();break;
 case 'zip-screens':zipScreens();break;
 case 'share-view':shareLink(true);break;
 case 'all-apps':allAppsZip();break;
+case 'guide-done':{LS.set('cs_guide_done',true);root.querySelector('.st-guide')?.remove();root.querySelector('.pi-box')?.classList.remove('pi-hint');return;}
 case 'tpl-use':{const t=TEMPLATES()[+b.dataset.k];if(!t)break;if(st.messages.length>2&&!confirm('Replace the current chat with “' + t.name + '”?'))break;const o=t.make();st.pinned='';Object.assign(st,o);if(!o.group)st.group=false;st.chatScroll=0;ui.tab='Chat';renderAll();toast('Template loaded — edit anything');break;}
 case 'next-add':{const v=(body.querySelector('[data-ui="nextlink"]')||root.querySelector('[data-ui="nextlink"]'))?.value||'';const mm=v.match(/#[sp]=([A-Za-z0-9_-]+)/);if(!mm){toast('Paste a share link (it contains #s=)');break;}
 unpackState(mm[1]).then((o)=>{const n=o?.state||o;if(!n?.messages||isPost(n)){toast('That link is not a chat');return;}if(n.video)delete n.video.nextState;st.video.nextState=n;renderBody();if(APP)renderAll();schedule();toast('Next chat added');}).catch(()=>toast('Could not read that link'));break;}
@@ -6837,6 +6847,8 @@ unpackState(location.hash.slice(3)).then((s)=>{newDoc(s,'Shared chat');history.r
 }
 }
 if(!APP){
+{const more=$('.st-more');if(more){more.addEventListener('click',(e)=>{if(e.target.closest('.st-more-menu .btn'))setTimeout(()=>more.open=false,0);});document.addEventListener('pointerdown',(e)=>{if(more.open&&!more.contains(e.target))more.open=false;});}
+const full=$('[data-ui="full"]');if(full)full.addEventListener('click',()=>{LS.set('cs_import',JSON.parse(JSON.stringify(st)));full.href='/app/?platform=' + encodeURIComponent(st.platform)+ '&from=embed';});}
 if(uiLang!=='en'){let q=0;i18n(root);new MutationObserver(()=>{if(q)return;q=setTimeout(()=>{q=0;i18n(root);},0);}).observe(root,{childList:true,subtree:true});}
 canvas.style.cursor='pointer';
 bindChatScroll(canvas);
@@ -6853,9 +6865,9 @@ if(ui.playing||document.querySelector('.cs-pop'))return;
 const pop=document.createElement('div');
 pop.className='cs-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-modal','true');pop.setAttribute('aria-labelledby','cs-pop-t');
 const href='/app/?platform=' + encodeURIComponent(st.platform)+ '&from=embed';
-pop.innerHTML='<div class="cs-pop-card"><span class="cs-pop-ic">' + ICONS.pencil + '</span><b id="cs-pop-t">Edit this in the studio</b>'
+pop.innerHTML='<div class="cs-pop-card"><span class="cs-pop-ic">' + ICONS.pencil + '</span><b id="cs-pop-t">Edit this in the full editor</b>'
 + '<p>Tap any message, name, photo or time to change it, add messages and download the picture or video.</p>'
-+ '<a class="btn btn-primary cs-pop-go" href="' + href + '">Open studio →</a><button type="button" class="cs-pop-x">Not now</button></div>';
++ '<a class="btn btn-primary cs-pop-go" href="' + href + '">Open full editor →</a><button type="button" class="cs-pop-x">Not now</button></div>';
 const close=()=>{pop.remove();document.removeEventListener('keydown',esc1);};
 const esc1=(e)=>{if(e.key==='Escape')close();};
 pop.addEventListener('click',(e)=>{if(e.target===pop||e.target.closest('.cs-pop-x'))close();});

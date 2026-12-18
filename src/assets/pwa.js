@@ -56,3 +56,22 @@
   };
   addEventListener('online', upd); addEventListener('offline', upd); if (document.body) upd(); else addEventListener('DOMContentLoaded', upd);
 })();
+/* Generators menu search: type an app name, pick a generator. */
+(() => {
+  const inp = document.querySelector('[data-find]'), out = document.getElementById('mega-hits'); if (!inp || !out) return;
+  let list = null;
+  const load = () => list || (list = fetch('/assets/find.json').then((r) => r.json()).catch(() => []));
+  const norm = (x) => String(x).toLowerCase();
+  inp.addEventListener('focus', load);
+  inp.addEventListener('input', async () => {
+    const q = norm(inp.value).trim(), all = await load();
+    if (!q) { out.hidden = true; out.innerHTML = ''; return; }
+    const words = q.split(/\s+/);
+    const hits = all.map(([n, u, k]) => { const h = norm(n + ' ' + k); if (!words.every((w) => h.includes(w))) return null; return [norm(n).startsWith(q) ? 0 : norm(n).includes(q) ? 1 : 2, n, u]; })
+      .filter(Boolean).sort((a, b) => a[0] - b[0] || a[1].length - b[1].length).slice(0, 8);
+    out.innerHTML = hits.length ? hits.map(([, n, u]) => `<li><a href="${u}">${n.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</a></li>`).join('')
+      : '<li class="none">No match. <a href="/generators/">See all generators</a></li>';
+    out.hidden = false;
+  });
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = out.querySelector('a'); if (a) { e.preventDefault(); location.href = a.href; } } });
+})();

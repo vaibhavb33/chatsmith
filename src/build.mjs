@@ -75,11 +75,13 @@ const MEGA = [
   ['email', 'Emails', 'Apple Mail, Gmail and Outlook emails, plus redacted emails.', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>'],
 ];
 const megaHtml = () => `<div class="mega" id="mega"><div class="mega-in">
-  <div class="mega-lead"><b>Pick a format</b><p>11 mockup types and ${Object.values(TYPE_PLATS).flat().length} app styles, all in one free editor.</p><a href="/generators/">Browse all generators →</a>
+  <div class="mega-lead"><label class="mega-find"><span class="sr-only">Find a generator</span><input type="search" data-find placeholder="Find an app, e.g. Tinder" autocomplete="off" aria-controls="mega-hits"></label><ul class="mega-hits" id="mega-hits" hidden></ul><b>Pick a format</b><p>11 mockup types and ${Object.values(TYPE_PLATS).flat().length} app styles, all in one free editor.</p><a href="/generators/">Browse all generators →</a>
   <div class="mega-vid"><a href="/chat-video-maker/">${ICO('<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/>')}Chat video maker</a><a href="/texting-story-maker/">${ICO('<path d="M5 4h14v12H9l-4 4z"/><path d="M9 8h6M9 11h4"/>')}Texting story maker</a></div></div>
   <ul class="mega-grid">${MEGA.map(([k, t, d, ic]) => `<li><a href="/${TYPES[k].slug}/"><span class="mi">${ICO(ic)}</span><span><b>${t}</b><small>${d}</small></span><em>${TYPE_PLATS[k].length}</em></a></li>`).join('')}<li class="mega-all"><a href="/generators/"><b>Browse all generators →</b></a></li></ul>
 </div></div>`;
-const NAV = [['generators', 'Generators'], ['chat-video-maker', 'Chat video'], ['texting-story-maker', 'Texting stories'], ['guides', 'Guides']];
+const NAV = [['generators', 'Generators'], ['chat-video-maker', 'Chat video'], ['texting-story-maker', 'Texting stories'], ['examples', 'Examples'], ['guides', 'Guides']];
+// the full editor opens on the app of the page you are on
+const editorHref = (p) => (p && p.platform ? `/app/?platform=${p.platform}` : '/app/?platform=whatsapp&amp;mode=chat');
 
 const studioLoader = () => `<script>/* load the editor when it is on screen or about to be; pages stay light until then */(function(){var d=document,w=window,on=0,el=d.getElementById("studio");function go(){if(on)return;on=1;var s=d.createElement("script");s.src="/assets/studio.js?v=${VER}";d.body.appendChild(s);}if(!el||el.getBoundingClientRect().top<innerHeight*1.5||location.hash){go();return;}if("IntersectionObserver" in w){new IntersectionObserver(function(e,o){if(e.some(function(x){return x.isIntersecting})){o.disconnect();go();}},{rootMargin:"900px 0px"}).observe(el);}["pointerdown","keydown","touchstart"].forEach(function(t){w.addEventListener(t,go,{once:true,passive:true});});w.addEventListener("load",function(){setTimeout(go,2500);});})();</script>`;
 // hreflang only between an English page and a Spanish page that a fluent speaker has reviewed
@@ -137,9 +139,9 @@ ${extraHead}
 <a class="skip" href="#main">Skip to content</a>
 <header class="hd"><div class="wrap">
   <a class="logo" href="/" aria-label="${BRAND} home">${LOGO}${WORDMARK}</a>
-  <a class="hd-cta" href="/app/?platform=whatsapp&amp;mode=chat">Open studio</a>
+  <a class="hd-cta" href="${editorHref(p)}">Full editor</a>
   <button class="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="l1" d="M4 7h16"/><path class="l2" d="M4 12h16"/><path class="l3" d="M4 17h16"/></svg></button>
-  <nav class="nav" id="nav" aria-label="Main">${NAV.map(([s, l]) => s === 'generators' ? `<div class="nav-dd"><button type="button" class="dd-btn" aria-expanded="false" aria-controls="mega"${s === p.slug ? ' aria-current="page"' : ''}>${l}<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${megaHtml()}</div>` : `<a href="${path(s)}"${s === p.slug ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<button type="button" class="install-btn" data-install hidden>Install app</button><a class="cta" href="/app/?platform=whatsapp&amp;mode=chat">Open studio — free</a></nav>
+  <nav class="nav" id="nav" aria-label="Main">${NAV.map(([s, l]) => s === 'generators' ? `<div class="nav-dd"><button type="button" class="dd-btn" aria-expanded="false" aria-controls="mega"${s === p.slug ? ' aria-current="page"' : ''}>${l}<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${megaHtml()}</div>` : `<a href="${path(s)}"${s === p.slug ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<button type="button" class="install-btn" data-install hidden>Install app</button><a class="cta" href="${editorHref(p)}">Open full editor</a></nav>
 </div></header>
 <main id="main">
 ${main}
@@ -155,7 +157,7 @@ ${main}
   <div class="ft-legal" role="note"><b>Disclaimer</b><p>${BRAND} is provided for entertainment purposes only. All chats, posts, comments and videos created with it are fictional mockups and do not depict real conversations, people or events. You may not use ${BRAND} to deceive, defame, harass or impersonate anyone, or for fraud or any other unlawful purpose. You are solely responsible for the content you create and how you share it.</p><p>${BRAND} is an independent tool and is not affiliated with, endorsed by or sponsored by WhatsApp, Meta, Instagram, Apple, Telegram, Discord, X or any other company whose style it shows. All trademarks belong to their respective owners.</p></div>
   <small>© ${new Date().getFullYear()} ${BRAND}. For entertainment purposes only.</small>
 </div></footer>
-<a class="m-cta" href="/app/?platform=whatsapp&amp;mode=chat" aria-hidden="true" tabindex="-1"><span>Make your own chat — free</span><b>Open studio →</b></a>
+${p.studio ? `<a class="m-cta" href="#studio" aria-hidden="true" tabindex="-1"><span>The editor is on this page</span><b>Start editing ↑</b></a>` : `<a class="m-cta" href="${editorHref(p)}" aria-hidden="true" tabindex="-1"><span>Make your own chat — free</span><b>Open the editor →</b></a>`}
 ${p.studio ? studioLoader() : ''}
 <script src="/assets/pwa.js?v=${VER}" defer></script>
 </body>
@@ -522,6 +524,7 @@ write('site.webmanifest', JSON.stringify({
   icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }, { src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   shortcuts: [{ name: 'New chat', url: '/app/?platform=whatsapp&mode=chat', icons: [{ src: '/icon-192.png', sizes: '192x192' }] }, { name: 'Texting story', url: '/texting-story-maker/', icons: [{ src: '/icon-192.png', sizes: '192x192' }] }, { name: 'Post mockup', url: '/app/?platform=igpost&mode=post', icons: [{ src: '/icon-192.png', sizes: '192x192' }] }],
 }, null, 1));
+write('assets/find.json', JSON.stringify([...toolPages, ...platPages, ...typePages].filter((t) => t.slug).map((t) => [t.nav || t.h1, path(t.slug), (t.h1 || '') + ' ' + t.slug.replace(/-/g, ' ') + ' ' + (t.kw?.primary || '')])));
 write('assets/pwa.js', shrink(readFileSync(join(SRC, 'assets', 'pwa.js'), 'utf8')));
 write('sw.js', shrink(readFileSync(join(SRC, 'assets', 'sw.js'), 'utf8').replaceAll('__VER__', VER)));
 const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot'];
