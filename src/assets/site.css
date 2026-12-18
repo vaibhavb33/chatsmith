@@ -1158,3 +1158,20 @@ html.ap-darkui .qe-reply{background:#2E2546;border-color:#4C3B7A;color:#C4B5FD!i
 .st-canvas:focus{outline:none}
 .st-canvas:focus-visible{outline:3px solid #7C3AED;outline-offset:4px}
 .pi-ctx [role="menuitem"]:focus-visible,.pi-ctx [data-r]:focus-visible{outline:2px solid #7C3AED;outline-offset:-2px}
+.mr-cap{width:100%;margin-top:6px;font-size:13px}
+.vx .ap-sub{margin:12px 0 6px;font-weight:600;font-size:13px}
+.vx label.btn input[type=file]{display:none}
+.ap-tpl small{font-size:11px;color:#6B7280;margin-top:-4px}
+.ap-tpl[hidden]{display:none}
+.tpl-sec .ap-gal{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));max-height:520px;overflow:auto;padding:2px}
+.tpl-sec .ap-tpl{border:1px solid #E5E7EB;background:#F9FAFB}
+[data-ui="tplq"]{width:100%;margin:4px 0 10px;padding:9px 12px;border:1px solid #D1D5DB;border-radius:10px;font:inherit}
+.ap-dupas{display:flex;align-items:center;gap:10px;padding:10px 14px}.ap-dupas select{margin-left:auto;max-width:150px}
+.prose-wide{max-width:none}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;margin:20px 0}
+.ex-card{margin:0;border:1px solid #E5E7EB;border-radius:16px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.ex-card canvas{width:100%;height:auto;border-radius:12px;background:#F3F4F6;aspect-ratio:390/693}
+.ex-card figcaption{display:flex;flex-direction:column;gap:4px}
+.ex-card small{color:#6B7280}
+.ex-card .btn{align-self:flex-start;margin-top:4px}
+.ex-link{text-align:center;font-size:14px;margin:10px 0 0}

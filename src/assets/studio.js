@@ -32,7 +32,10 @@ const COMMENTS = ['igcomments', 'ttcomments', 'ytcomments', 'xreplies', 'fbcomme
 const LABELS = { tiktokdm: 'TikTok DM', xdm: 'X DM', ios6: 'iOS 6 (Classic)', snapchat: 'Snapchat', threadsdm: 'Threads DM', redditchat: 'Reddit chat', linkedin: 'LinkedIn', gmessages: 'Google Messages', signal: 'Signal', metabiz: 'Meta Business Suite', line: 'LINE', kakaotalk: 'KakaoTalk', tinder: 'Tinder', bumble: 'Bumble', grindr: 'Grindr', wechat: 'WeChat', slack: 'Slack', teams: 'Microsoft Teams', bluesky: 'Bluesky', viber: 'Viber', hinge: 'Hinge', androidold: 'Android Old', whatsapp: 'WhatsApp', imessage: 'iMessage', instagram: 'Instagram DM', messenger: 'Messenger', telegram: 'Telegram', discord: 'Discord', igpost: 'IG post', ttpost: 'TikTok post', ytpost: 'YouTube video', xpost: 'X post', fbpost: 'Facebook post', threadspost: 'Threads post', redditpost: 'Reddit post', lipost: 'LinkedIn post', aichat: 'AI chat', email: 'Email', lockscreen: 'Lock screen', callscreen: 'Call screen', igstory: 'IG story', iginbox: 'IG inbox', wainbox: 'WhatsApp chats', igactivity: 'IG activity', ttfeed: 'TikTok feed', igprofile: 'IG profile', igcomments: 'IG comments', ttcomments: 'TikTok comments', ytcomments: 'YouTube comments', xreplies: 'X replies' };
 const COLORS = ['#E5484D', '#0091FF', '#30A46C', '#F76B15', '#8E4EC6', '#D6409F', '#12A594', '#C29100'];
 const RTL = /[֐-ࣿיִ-ﻼ]/;
-const TYPES = [['text', 'Text'], ['image', 'Photo'], ['sticker', 'Sticker'], ['voice', 'Voice note'], ['call', 'Call'], ['snap', 'Snap status'], ['poll', 'Poll'], ['location', 'Location'], ['date', 'Date / system']];
+const TYPES = [['text', 'Text'], ['image', 'Photo'], ['sticker', 'Sticker'], ['voice', 'Voice note'], ['call', 'Call'], ['snap', 'Snap status'], ['poll', 'Poll'], ['location', 'Location'], ['file', 'File'], ['contact', 'Contact'], ['link', 'Link preview'], ['date', 'Date / system']];
+const CARD_T = new Set(['poll', 'location', 'file', 'contact', 'link']);
+function fwdArrow(ctx, x, y, c) { ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x + 1, y + 5); ctx.quadraticCurveTo(x + 1, y - 2, x + 8, y - 2); ctx.lineTo(x + 11, y - 2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 8, y - 5.5); ctx.lineTo(x + 11.5, y - 2); ctx.lineTo(x + 8, y + 1.5); ctx.stroke(); ctx.restore(); }
+const FWD = (m) => m.fwdFrom ? 'Forwarded from ' + m.fwdFrom : m.fwd === 'many' ? 'Forwarded many times' : 'Forwarded';
 const SNAPK = { photo: ['Photo Snap', '#F23C57'], video: ['Video Snap', '#A05DCD'], chat: ['Chat', '#0FADFF'] };
 const SNAPS = { opened: 'Opened', delivered: 'Delivered', new: 'New Snap', received: 'Received', screenshot: 'Screenshot', replayed: 'Replayed', saved: 'Saved' };
 const snapLabel = (m) => SNAPS[m.snapState || 'opened'] || 'Opened';
@@ -236,7 +239,7 @@ function wrap(text, maxW, firstIndent = 0) {
   return out;
 }
 // Inline formatting: *bold* _italic_ +underline+ ~strike~ `code`, links, "- " lists and "> " quotes.
-const FMT_RE = /\*([^*\n]+)\*|(^|[\s(])_([^_\n]+)_(?=$|[\s.,!?:;)])|\+([^+\n\s][^+\n]*)\+|~([^~\n]+)~|`([^`\n]+)`|(https?:\/\/[^\s]+|www\.[^\s]+\.[a-z]{2,}[^\s]*)/g;
+const FMT_RE = /\*([^*\n]+)\*|(^|[\s(])_([^_\n]+)_(?=$|[\s.,!?:;)])|\+([^+\n\s][^+\n]*)\+|~([^~\n]+)~|`([^`\n]+)`|(https?:\/\/[^\s]+|www\.[^\s]+\.[a-z]{2,}[^\s]*)|(?<=^|\s)(@[A-Za-z0-9_.\u00C0-\u024F]+[A-Za-z0-9_\u00C0-\u024F])/g;
 function parseFmt(text) {
   let plain = '', st = [], any = false;
   String(text ?? '').split('\n').forEach((line, li) => {
@@ -250,14 +253,14 @@ function parseFmt(text) {
     while ((m = FMT_RE.exec(line))) {
       put(line.slice(last, m.index), 0); any = true;
       if (m[1] != null) put(m[1], 1); else if (m[3] != null) { put(m[2], 0); put(m[3], 2); } else if (m[4] != null) put(m[4], 4);
-      else if (m[5] != null) put(m[5], 8); else if (m[6] != null) put(m[6], 16); else put(m[7], 32);
+      else if (m[5] != null) put(m[5], 8); else if (m[6] != null) put(m[6], 16); else if (m[7] != null) put(m[7], 32); else put(m[8], 256);
       last = m.index + m[0].length;
     }
     put(line.slice(last), 0);
   });
   return any ? { plain, st } : null;
 }
-const fmtFont = (f, fs, w = '') => f & 16 ? `${fs - 1}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` : `${f & 2 || f & 64 ? 'italic ' : ''}${f & 1 ? 700 : w} ${fs}px ${FONT}`.replace('  ', ' ').trim();
+const fmtFont = (f, fs, w = '') => (f & 256 && (f |= 1), f & 16) ? `${fs - 1}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` : `${f & 2 || f & 64 ? 'italic ' : ''}${f & 1 ? 700 : w} ${fs}px ${FONT}`.replace('  ', ' ').trim();
 function fmtRuns(fm, line, off) {
   const runs = []; let i = 0;
   while (i < line.length) { const f = fm.st[off + i] || 0; let j = i + 1; while (j < line.length && (fm.st[off + j] || 0) === f) j++; runs.push([line.slice(i, j), f]); i = j; }
@@ -267,7 +270,7 @@ function fmtOffsets(plain, lines) { const o = []; let cur = 0; for (const l of l
 const fmtWidth = (fm, line, off, fs) => fmtRuns(fm, line, off).reduce((a, [t, f]) => a + measure(fmtFont(f, fs), t), 0);
 function drawFmt(ctx, fm, line, off, x, y, fs, color, link) {
   for (const [t, f] of fmtRuns(fm, line, off)) {
-    const font = fmtFont(f, fs), w = measure(font, t), col = f & 32 ? link : f & 128 ? link : color;
+    const font = fmtFont(f, fs), w = measure(font, t), col = f & 32 || f & 128 || f & 256 ? link : color;
     if (f & 16) { ctx.fillStyle = 'rgba(127,127,127,.18)'; rr(ctx, x - 1, y - fs * 0.62, w + 2, fs * 1.24, 4); ctx.fill(); }
     ctx.globalAlpha = f & 64 && !(f & 128) ? 0.8 : 1;
     txt(ctx, t, x, y, font, col);
@@ -323,6 +326,7 @@ function loadImg(src) {
 }
 function allSrcs(s) {
   const out = [s.avatar, s.meAvatar, s.wallpaper, s.post?.avatar, ...(s.post?.images || []), ...(s.people || []).map((p) => p.avatar), ...(s.messages || []).map((m) => m.img), ...deepSrcs(s.x?.[s.platform]), ...Object.values(s.igIcons || {})];
+  if (s.video?.nextState) out.push(...allSrcs(s.video.nextState));
   return out.filter(Boolean);
 }
 const preload = (s) => Promise.all(allSrcs(s).map(loadImg));
@@ -574,7 +578,7 @@ function receiptText(s, m) {
 function quoteOf(s, id) {
   const q = s.messages.find((x) => x.id === id); if (!q || q.type === 'date') return null;
   const p = person(s, q), mine = q.from === 'me';
-  const snip = q.type === 'text' ? cleanText(q.text) : q.type === 'image' ? (q.viewOnce ? '① Photo' : `📷 ${cleanText(q.text) || 'Photo'}`) : q.type === 'sticker' ? '🙂 Sticker' : q.type === 'voice' ? `🎤 Voice message (${q.dur || '0:12'})` : `📞 ${CALLS[q.call] || 'Call'}`;
+  const snip = q.type === 'text' ? cleanText(q.text) : q.type === 'image' ? (q.viewOnce ? '① Photo' : `📷 ${cleanText(q.text) || 'Photo'}`) : q.type === 'sticker' ? '🙂 Sticker' : q.type === 'voice' ? `🎤 Voice message (${q.dur || '0:12'})` : q.type === 'poll' ? '📊 ' + (q.text || 'Poll') : q.type === 'location' ? '📍 ' + (q.text || 'Location') : q.type === 'file' ? '📄 ' + (q.text || 'Document') : q.type === 'contact' ? '👤 ' + (q.text || 'Contact') : q.type === 'link' ? cleanText(q.text || q.ltitle || 'Link') : `📞 ${CALLS[q.call] || 'Call'}`;
   return { name: mine ? 'You' : p.name, color: mine ? null : p.color, snip: snip.replace(/\s+/g, ' ') };
 }
 function chatLayout(s, n) {
@@ -624,6 +628,7 @@ function bubbleLayout(s, msgs, T) {
     const metaW = T.timeInside ? measure(`${T.metaFs || 11}px ${FONT}`, m.time) + (it.mine && T.ticks ? 19 : 0) + 10 : 0;
     let nameW = 0, nameH = 0;
     if (grpName && T.nameInside) { it.nameInside = true; nameW = measure(`600 13px ${FONT}`, person(s, m).name) + 4; nameH = 18; }
+    if (m.fwd && m.type !== 'sticker') { it.fwdTop = nameH; nameH += 19; nameW = Math.max(nameW, measure(`italic 13px ${FONT}`, FWD(m)) + 20); }
     if (m.quote && m.type !== 'sticker' && !(m.type === 'text' && T.jumbo && isJumbo(m.text))) {
       it.qTop = nameH; it.qh = 52; nameH += it.qh;
       nameW = Math.max(nameW, Math.min(maxB - px * 2, Math.max(measure(`600 13px ${FONT}`, m.quote.name), measure(`13px ${FONT}`, m.quote.snip)) + 26));
@@ -662,8 +667,8 @@ function bubbleLayout(s, msgs, T) {
       bw = Math.max(Math.min(250, maxB), Math.ceil(nameW) + px * 2); bh = 46 + nameH + (T.timeInside ? 12 : 0);
     } else if (m.type === 'call') {
       bw = Math.max(Math.min(236, maxB), Math.ceil(nameW) + px * 2); bh = 58 + nameH;
-    } else if (m.type === 'poll' || m.type === 'location') {
-      bw = Math.max(Math.min(m.type === 'poll' ? 272 : 252, maxB), Math.ceil(nameW) + px * 2); bh = cardH(s, m, bw, fs) + nameH + (T.timeInside ? 14 : 0);
+    } else if (CARD_T.has(m.type)) {
+      bw = Math.max(Math.min(m.type === 'poll' ? 272 : m.type === 'link' ? 280 : 252, maxB), Math.ceil(nameW) + px * 2); bh = cardH(s, m, bw, fs) + nameH + (T.timeInside ? 14 : 0);
     }
     if (m.story && m.type === 'text') { it.storyY = y; y += 158; }
     if (m.prev && m.showPrev && m.type === 'text') { mctx.font = `${fs}px ${FONT}`; it.prevLines = wrap(m.prev, maxText); it.prevY = y; y += it.prevLines.length * lh + py * 2 + 6; }
@@ -703,9 +708,10 @@ function flatLayout(s, msgs) {
       if (m.text) { it.capLines = wrap(m.text, maxT); it.capY = y; y += it.capLines.length * 20; }
     } else if (m.type === 'sticker') { it.by = y + 2; y += 128; }
     else if (m.type === 'snap') { it.by = y + 4; y += 54; }
-    else if (m.type === 'poll' || m.type === 'location') { it.by = y + 4; it.fh = cardH(s, m, 260, 15); y += it.fh + 8; }
+    else if (CARD_T.has(m.type)) { it.by = y + 4; it.fh = cardH(s, m, 260, 15); y += it.fh + 8; }
     else { it.by = y + 4; y += 56; }
     if (m.reaction) { it.reactY = y + 4; y += 30; }
+    if (m.thread) { it.threadY = y + 4; y += 30; }
     items.push(it);
   });
   return { items, total: y + 10, intro };
@@ -781,7 +787,35 @@ function swipeHint(ctx, it, d, c, s) {
 }
 const tgCh = (s) => PB(s) === 'telegram' && !!s.tgChannel && !s.group;
 const kNum = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
+const SCN = { key: null, notif: null, call: null };
+function sceneStates(s) {
+  if (SCN.key === s && SCN.len === s.messages.length && SCN.title === s.title) return SCN;
+  const m = s.messages.find((q) => q.from !== 'me' && q.type !== 'date');
+  const L = JSON.parse(JSON.stringify(s)); delete L.x; L.platform = 'lockscreen'; L.dark = false; const Lx = X(L); L.x.lockscreen = { ...Lx, stocks: false, notifs: m ? [notifFor(s, m)] : [] };
+  const C = JSON.parse(JSON.stringify(s)); delete C.x; C.platform = 'callscreen'; C.dark = false; X(C); C.x.callscreen = { ...C.x.callscreen, name: s.title || 'Alex', avatar: s.avatar || '', state: 'incoming', label: 'mobile' };
+  Object.assign(SCN, { key: s, len: s.messages.length, title: s.title, notif: L, notif0: { ...L, x: { ...L.x, lockscreen: { ...L.x.lockscreen, notifs: [] } } }, call: C });
+  return SCN;
+}
+function drawScene(ctx, s, sc, f) {
+  if (sc.kind === 'chatA') return drawChat0(ctx, s, sc.f);
+  if (sc.kind === 'chatB') return drawChat0(ctx, sc.f.sceneState, sc.f);
+  const S = sceneStates(s), st2 = sc.kind === 'notif' ? (sc.show ? S.notif : S.notif0) : S.call;
+  const hb = HIT; HIT = null; drawPost(ctx, st2); HIT = hb;
+  if (sc.kind === 'call') drawTapAt(ctx, s, f.tap);
+}
 function drawChat(ctx, s, f = {}) {
+  if (!f.scene && !f.sceneState && !f.slide) { drawChat0(ctx, s, f); if (f.tap) drawTapAt(ctx, s, f.tap); return; }
+  const cur = () => { if (f.scene) drawScene(ctx, s, f.scene, f); else drawChat0(ctx, f.sceneState || s, f); if (f.tap) drawTapAt(ctx, f.sceneState || s, f.tap); };
+  if (f.slide) { const e = 1 - Math.pow(1 - clamp(f.slide.p, 0, 1), 3); ctx.save(); ctx.translate(-W * e, 0); drawScene(ctx, s, f.slide.prev, {}); ctx.translate(W, 0); cur(); ctx.restore(); return; }
+  cur();
+}
+function drawTapAt(ctx, s, tap) {
+  if (!tap) return; const T = TH(s), p = clamp(tap.p, 0, 1);
+  const x = tap.kind === 'answer' ? W - 96 : W - 32, y = tap.kind === 'answer' ? H - 150 : H - HOME - (T.inputH || 56) / 2;
+  ctx.save(); ctx.globalAlpha = 0.55 * (1 - p); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 14 + 20 * p, 0, 7); ctx.fill();
+  ctx.globalAlpha = 0.9 * (1 - p * 0.7); ctx.fillStyle = 'rgba(120,120,128,.55)'; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+}
+function drawChat0(ctx, s, f = {}) {
   if (tgCh(s) && !s._tg) s = { ...s, _tg: 1, subtitle: (s.tgSubs ?? '12,480') + ' subscribers', status: '' };
   ANIM_T = f.t != null ? f.t : performance.now();
   const T = TH(s), c = PAL(s), bare = !!f.bare;
@@ -950,11 +984,47 @@ function mapPin(ctx, cx, cy, live, s, p) {
   ctx.fillStyle = '#7A1A12'; ctx.beginPath(); ctx.arc(cx, cy - 18, 4.5, 0, 7); ctx.fill();
 }
 /* a poll or location card at (x, y) of width w: used by bubble and flat layouts */
+const FILE_C = { pdf: '#E5252A', doc: '#2B579A', docx: '#2B579A', xls: '#1D6F42', xlsx: '#1D6F42', csv: '#1D6F42', ppt: '#D24726', pptx: '#D24726', zip: '#6B7280', txt: '#6B7280', mp3: '#7C3AED', mp4: '#7C3AED', apk: '#16A34A' };
+const fileExt = (m) => (String(m.text || 'Document.pdf').match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'file').toLowerCase();
+function linkLines(m, w, fs) { mctx.font = `${fs}px ${FONT}`; return m.text ? wrap(m.text, w - 24) : []; }
 function cardH(s, m, w, fs = 15.5) {
+  if (m.type === 'file') return 70;
+  if (m.type === 'contact') return 108;
+  if (m.type === 'link') { const tl = linkLines(m, w, fs).length; return (m.img ? 150 : 0) + 70 + (tl ? tl * Math.round(fs * 1.3) + 14 : 0); }
   if (m.type === 'location') return 126 + (m.addr || m.live ? 50 : 34);
   mctx.font = `600 ${fs}px ${FONT}`; const q = wrap(m.text || 'Poll', w - 28); return 14 + q.length * Math.round(fs * 1.3) + 24 + pollOpts(m).length * 46 + 40;
 }
 function drawCard(ctx, s, m, x, y, w, ink, sub, acc, fs = 15.5, r = 12) {
+  const shade = (a) => { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = sub; return () => ctx.restore(); };
+  if (m.type === 'file') {
+    let done = shade(0.14); rr(ctx, x + 6, y + 6, w - 12, 58, 8); ctx.fill(); done();
+    const ext = fileExt(m), col = FILE_C[ext] || '#6B7280';
+    ctx.fillStyle = col; rr(ctx, x + 14, y + 14, 32, 42, 4); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(x + 36, y + 14); ctx.lineTo(x + 46, y + 24); ctx.lineTo(x + 36, y + 24); ctx.closePath(); ctx.fill();
+    txt(ctx, ext.toUpperCase().slice(0, 4), x + 30, y + 44, `800 ${ext.length > 3 ? 8 : 9.5}px ${FONT}`, '#fff', 'center');
+    txt(ctx, fit(`500 ${fs - 1}px ${FONT}`, m.text || 'Document.pdf', w - 74), x + 56, y + 27, `500 ${fs - 1}px ${FONT}`, ink);
+    const meta = [m.fpages, ext.toUpperCase(), m.fsize || '1.2 MB'].filter(Boolean).join(' · ');
+    txt(ctx, fit(`12.5px ${FONT}`, meta, w - 74), x + 56, y + 46, `12.5px ${FONT}`, sub);
+    return;
+  }
+  if (m.type === 'contact') {
+    avatar(ctx, { name: m.text || 'Contact', avatar: m.img || '', color: COLORS[hash(m.text || 'c') % COLORS.length] }, x + 12, y + 12, 44);
+    txt(ctx, fit(`600 ${fs}px ${FONT}`, m.text || 'Contact', w - 76), x + 66, y + 34, `600 ${fs}px ${FONT}`, ink);
+    if (m.csub) txt(ctx, fit(`12.5px ${FONT}`, m.csub, w - 76), x + 66, y + 52, `12.5px ${FONT}`, sub);
+    let done = shade(0.25); ctx.fillRect(x, y + 68, w, 1); ctx.fillRect(x + w / 2, y + 68, 1, 40); done();
+    txt(ctx, 'Message', x + w / 4, y + 88, `600 14px ${FONT}`, acc, 'center'); txt(ctx, m.from === 'me' ? 'View' : 'Add contact', x + (w * 3) / 4, y + 88, `600 14px ${FONT}`, acc, 'center');
+    return;
+  }
+  if (m.type === 'link') {
+    let yy = y;
+    if (m.img) { const im = getImg(m.img); ctx.save(); rr(ctx, x, y, w, 150, [r, r, 0, 0]); ctx.clip(); if (im) cover(ctx, gifFrame(m.img) || im, x, y, w, 150); else { ctx.fillStyle = PASTEL[0]; ctx.fillRect(x, y, w, 150); } ctx.restore(); yy += 150; }
+    let done = shade(0.12); rr(ctx, x + 4, yy + 4, w - 8, 62, m.img ? [0, 0, 8, 8] : 8); ctx.fill(); done();
+    txt(ctx, fit(`600 14px ${FONT}`, m.ltitle || 'Link title', w - 28), x + 14, yy + 20, `600 14px ${FONT}`, ink);
+    if (m.ldesc) txt(ctx, fit(`12.5px ${FONT}`, m.ldesc, w - 28), x + 14, yy + 38, `12.5px ${FONT}`, sub);
+    txt(ctx, fit(`12px ${FONT}`, (m.url || 'example.com').replace(/^https?:\/\//, '').replace(/\/.*$/, ''), w - 28), x + 14, yy + 55, `12px ${FONT}`, sub);
+    yy += 74; const lh = Math.round(fs * 1.3);
+    linkLines(m, w, fs).forEach((l, k) => { const fm = parseFmt(l); if (fm) drawFmt(ctx, fm, fm.plain, 0, x + 12, yy + k * lh + lh / 2, fs, ink, acc); else txt(ctx, l, x + 12, yy + k * lh + lh / 2, `${fs}px ${FONT}`, ink); });
+    return;
+  }
   if (m.type === 'location') {
     ctx.save(); rr(ctx, x, y, w, 126, [r, r, 0, 0]); ctx.clip(); mapTile(ctx, x, y, w, 126, s.dark, hash(m.id)); ctx.restore();
     mapPin(ctx, x + w / 2, y + 66, !!m.live, s, m.from === 'me' ? { name: 'Me', avatar: s.meAvatar, color: '#7C3AED' } : { name: s.title, avatar: s.avatar, color: s.people?.[0]?.color });
@@ -1016,7 +1086,8 @@ function drawItem(ctx, s, it, T, c, grad) {
     ctx.fillStyle = mine ? (typeof (grad || c.out) === 'string' ? c.out : c.out) : c.in; rr(ctx, px0, it.prevY, pw, ph, Math.min(T.radius, ph / 2)); ctx.fill();
     it.prevLines.forEach((l, k) => txt(ctx, l, px0 + T.px, it.prevY + T.py + (k + 0.5) * Math.round(T.fs * (T.lhK || 1.3)), `${T.fs}px ${FONT}`, textC)); ctx.restore(); }
   if (!it.bubbleless) bubble(ctx, it, T, mine ? grad || c.out : c.in);
-  let cy = by + (it.nameInside ? 18 : 0) + (it.qh || 0);
+  let cy = by + (it.nameInside ? 18 : 0) + (it.qh || 0) + (it.fwdTop != null ? 19 : 0);
+  if (it.fwdTop != null) { const fy = by + it.fwdTop + T.py + 8, fc = mine && lightInk(textC) ? textC : metaC; ctx.save(); ctx.globalAlpha = mine && lightInk(textC) ? 0.8 : 1; fwdArrow(ctx, bx + T.px, fy, fc); if (m.fwd === 'many') fwdArrow(ctx, bx + T.px + 9, fy, fc); txt(ctx, fit(`italic 13px ${FONT}`, FWD(m), bw - T.px * 2 - 22), bx + T.px + (m.fwd === 'many' ? 26 : 16), fy, `italic 13px ${FONT}`, fc); ctx.restore(); }
   if (it.nameInside) txt(ctx, fit(`600 13px ${FONT}`, p.name, bw - T.px * 2), bx + T.px, by + T.py + 7, `600 13px ${FONT}`, p.color || c.accent);
   if (it.qh) drawQuote(ctx, s, m.quote, bx + 4, by + it.qTop + 4, bw - 8, it.qh - 6, textC, c, mine ? c.quoteOut : c.quoteIn);
   if (it.editedY) txt(ctx, 'Edited', mine ? bx + bw - 4 : bx + 4, it.editedY + (m.reaction && !T.reactTop ? 0 : 0), `${PB(s) === 'imessage' ? 500 : 400} 11.5px ${FONT}`, PB(s) === 'imessage' ? c.accent : c.meta, mine ? 'right' : 'left');
@@ -1039,9 +1110,10 @@ function drawItem(ctx, s, it, T, c, grad) {
     meta(bx + bw - 7, by + bh - 10);
   } else if (it.viewOnce) {
     const iy = cy + 21, col = mine ? textC : c.accent || textC;
-    ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash([3, 2.4]); ctx.beginPath(); ctx.arc(bx + 22, iy, 10, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    if (m.opened) { ctx.strokeStyle = metaC; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(bx + 22, iy, 10, 0, 7); ctx.stroke(); txt(ctx, '1', bx + 22, iy + 0.5, `700 11px ${FONT}`, metaC, 'center'); txt(ctx, 'Opened', bx + 40, iy, `italic ${T.fs - 1}px ${FONT}`, metaC); }
+    else { ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash([3, 2.4]); ctx.beginPath(); ctx.arc(bx + 22, iy, 10, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     txt(ctx, '1', bx + 22, iy + 0.5, `700 11px ${FONT}`, col, 'center');
-    txt(ctx, 'Photo', bx + 40, iy, `500 ${T.fs - 1}px ${FONT}`, textC);
+    txt(ctx, 'Photo', bx + 40, iy, `500 ${T.fs - 1}px ${FONT}`, textC); }
     meta(bx + bw - 7, by + bh - 10);
   } else if (m.type === 'image') {
     const pad = it.pad, ix = bx + pad, iy = cy + pad, r = Math.max(4, T.radius - pad);
@@ -1071,7 +1143,7 @@ function drawItem(ctx, s, it, T, c, grad) {
     ctx.globalAlpha = 1;
     if (T.timeInside) { txt(ctx, m.dur || '0:12', x0, by + bh - 10, `11px ${FONT}`, metaC); meta(bx + bw - 7, by + bh - 10); }
     else txt(ctx, m.dur || '0:12', bx + bw - 14, midY, `13px ${FONT}`, col, 'right');
-  } else if (m.type === 'poll' || m.type === 'location') {
+  } else if (CARD_T.has(m.type)) {
     const acc = mine ? textC : (c.accent || '#1D9BF0');
     drawCard(ctx, s, m, bx, cy, bw, textC, metaC, acc, fs, Math.min(T.radius, 16));
     if (T.timeInside) meta(bx + bw - 9, by + bh - 9);
@@ -1160,7 +1232,7 @@ function drawFlatItem(ctx, s, it, c) {
     const im = getImg(m.img);
     if (im) contain(ctx, im, 72, it.by, 120, 120); else txt(ctx, m.text || '🙂', 132, it.by + 62, `84px ${FONT}`, '#000', 'center');
   } else {
-    if (m.type === 'poll' || m.type === 'location') { ctx.fillStyle = c.field; rr(ctx, 72, it.by, 260, it.fh, 10); ctx.fill(); drawCard(ctx, s, m, 72, it.by, 260, c.inText, c.meta, c.accent || '#5865F2', 15, 10); }
+    if (CARD_T.has(m.type)) { ctx.fillStyle = c.field; rr(ctx, 72, it.by, 260, it.fh, 10); ctx.fill(); drawCard(ctx, s, m, 72, it.by, 260, c.inText, c.meta, c.accent || '#5865F2', 15, 10); }
     else {
     ctx.fillStyle = c.field; rr(ctx, 72, it.by, 240, 48, 8); ctx.fill();
     if (m.type === 'voice') {
@@ -1183,6 +1255,10 @@ function drawFlatItem(ctx, s, it, c) {
     txt(ctx, m.reaction, 80, it.reactY + 12.5, `14px ${FONT}`, '#000');
     txt(ctx, '1', 72 + w - 9, it.reactY + 12.5, `600 12px ${FONT}`, c.inText, 'right');
   }
+  if (m.thread) { const ty = it.threadY + 11, who = (s.people || []).slice(0, 3);
+    who.forEach((p, k) => avatar(ctx, { name: p.name, avatar: p.avatar, color: p.color }, 72 + k * 16, ty - 10, 20));
+    const tx = 72 + Math.max(1, who.length) * 16 + 10, lbl = /^\d+$/.test(String(m.thread).trim()) ? m.thread + (m.thread == 1 ? ' reply' : ' replies') : m.thread;
+    txt(ctx, lbl, tx, ty, `600 13.5px ${FONT}`, c.link || c.accent || '#1264A3'); if (m.threadLast) txt(ctx, m.threadLast, tx + measure(`600 13.5px ${FONT}`, lbl) + 8, ty, `13px ${FONT}`, c.meta); }
 }
 // Network: 'auto' | 'wifi' | '5G' | 'LTE' | '4G' | '3G' | 'none'. Signal 0–100 lights 0–4 bars.
 function netState(s) {
@@ -2258,12 +2334,13 @@ function drawPost(ctx, s) { if (XR[s.platform]) return XR[s.platform].draw(ctx, 
 
 /* ───────────────────────── extra formats (AI chat, email, screens, story, inbox, activity, feed, profile, more posts) ───────────────────────── */
 const KINDS = [
-  ['chat', 'Chat', CHAT], ['aichat', 'AI Chat', ['aichat', 'aiclaude', 'aigemini', 'aigrok', 'aiperplexity']], ['email', 'Email', ['email', 'gmail', 'redactedmail', 'outlook']], ['screens', 'Screens', ['lockscreen', 'homescreen', 'callscreen']],
+  ['chat', 'Chat', CHAT], ['aichat', 'AI Chat', ['aichat', 'aiclaude', 'aigemini', 'aigrok', 'aiperplexity']], ['email', 'Email', ['email', 'gmail', 'redactedmail', 'outlook']], ['screens', 'Screens', ['lockscreen', 'homescreen', 'callscreen', 'recents', 'androidshade', 'datematch']],
   ['comments', 'Comments', COMMENTS], ['story', 'Story', ['igstory', 'wastatus', 'ttstory', 'snapstory']], ['post', 'Post', POST], ['inbox', 'Inbox', ['iginbox', 'wainbox', 'imsginbox', 'snapinbox', 'ttinbox', 'msgrinbox']],
   ['activity', 'Activity', ['igactivity', 'ttactivity', 'xactivity', 'fbactivity', 'threadsactivity']], ['feed', 'Feed', ['ttfeed', 'igfeed', 'fbfeed']], ['profile', 'Profile', ['igprofile', 'waprofile', 'ttprofile', 'xprofile', 'fbprofile', 'snapprofile', 'discordprofile']],
 ];
 const CHIP = { igpost: 'Instagram', ttpost: 'TikTok', ytpost: 'YouTube', xpost: 'X', fbpost: 'Facebook', threadspost: 'Threads', redditpost: 'Reddit', lipost: 'LinkedIn', iginbox: 'Instagram', wainbox: 'WhatsApp', igcomments: 'Instagram', ttcomments: 'TikTok', ytcomments: 'YouTube', xreplies: 'X' };
 Object.assign(CHIP, { aichat: 'ChatGPT', aiclaude: 'Claude', aigemini: 'Gemini', aigrok: 'Grok', aiperplexity: 'Perplexity', email: 'Apple Mail', gmail: 'Gmail', redactedmail: 'Redacted Email', outlook: 'Outlook', lockscreen: 'Lock screen', homescreen: 'Home screen', callscreen: 'Call screen', igstory: 'Instagram', wastatus: 'WhatsApp', ttstory: 'TikTok', snapstory: 'Snapchat', imsginbox: 'iMessage', snapinbox: 'Snapchat', ttinbox: 'TikTok', msgrinbox: 'Messenger', igactivity: 'Instagram', ttactivity: 'TikTok', xactivity: 'X', fbactivity: 'Facebook', threadsactivity: 'Threads', ttfeed: 'TikTok', igfeed: 'Instagram', fbfeed: 'Facebook', igprofile: 'Instagram', waprofile: 'WhatsApp', ttprofile: 'TikTok', xprofile: 'X', fbprofile: 'Facebook', snapprofile: 'Snapchat', discordprofile: 'Discord', fbcomments: 'Facebook', threadsreplies: 'Threads', redditcomments: 'Reddit', licomments: 'LinkedIn', ttreply: 'TikTok reply' });
+Object.assign(LABELS, { recents: 'Missed calls', androidshade: 'Android notifications', datematch: 'Dating match' });
 Object.assign(LABELS, { aiclaude: 'Claude-style AI chat', aigemini: 'Gemini-style AI chat', aigrok: 'Grok-style AI chat', aiperplexity: 'Perplexity-style AI chat', gmail: 'Gmail email', redactedmail: 'Redacted email', outlook: 'Outlook email', homescreen: 'Home screen', wastatus: 'WhatsApp status', ttstory: 'TikTok story', snapstory: 'Snapchat story', imsginbox: 'iMessage list', snapinbox: 'Snapchat chat list', ttinbox: 'TikTok inbox', msgrinbox: 'Messenger chats', ttactivity: 'TikTok activity', xactivity: 'X notifications', fbactivity: 'Facebook notifications', threadsactivity: 'Threads activity', igfeed: 'Instagram Reels', fbfeed: 'Facebook Reels', waprofile: 'WhatsApp contact info', ttprofile: 'TikTok profile', xprofile: 'X profile', fbprofile: 'Facebook profile', snapprofile: 'Snapchat profile', discordprofile: 'Discord profile', fbcomments: 'Facebook comments', threadsreplies: 'Threads replies', redditcomments: 'Reddit comments', licomments: 'LinkedIn comments', ttreply: 'TikTok comment reply' });
 const PASTEL = [['#C4B5FD', '#F9A8D4'], ['#93C5FD', '#A7F3D0'], ['#FDE68A', '#FCA5A5'], ['#A5B4FC', '#67E8F9'], ['#FBCFE8', '#FDBA74'], ['#86EFAC', '#93C5FD']];
 const XDEF = {
@@ -2279,6 +2356,22 @@ const XDEF = {
     { app: 'Telegram', icon: '', color: '#1C1C1E', sender: 'Design Crew', avatar: '', avatarColor: '#2EC4D6', title: 'Design Crew → mira', text: 'Sam: 🔥😳', time: 'now' },
     { app: 'Messages', icon: '', color: '#34C759', sender: 'Alex', avatar: '', avatarColor: '#8E8E93', title: 'Alex', text: 'are you awake?? check the group chat 👀', time: '3m ago' }
   ] }),
+  recents: () => ({ style: 'ios', filter: 'all', rows: [
+    { name: 'Mom', label: 'mobile', time: '9:38', kind: 'missed', count: '3', day: 'Today' },
+    { name: 'Jordan', label: 'mobile', time: '9:12', kind: 'out', count: '', day: 'Today' },
+    { name: 'Book club', label: 'FaceTime Audio', time: '8:05', kind: 'in', count: '', day: 'Today' },
+    { name: 'Unknown', label: 'unknown', time: 'Yesterday', kind: 'missed', count: '', day: 'Yesterday' },
+    { name: 'Alex', label: 'mobile', time: 'Yesterday', kind: 'in', count: '2', day: 'Yesterday' },
+    { name: 'Dentist', label: 'work', time: 'Monday', kind: 'out', count: '', day: 'Monday' }] }),
+  androidshade: () => ({ clock: '9:41', date: 'Tue, 9 Dec', dark: true, tiles: 'Internet*, Bluetooth*, Do Not Disturb, Flashlight, Auto-rotate*, Battery Saver', brightness: 60, notifs: [
+    { app: 'Messages', color: '#1A73E8', title: 'Alex', text: 'are you awake? check the group chat 👀', time: 'now', avatar: '' },
+    { app: 'Messages', color: '#1A73E8', title: 'Mom', text: 'Call me when you can', time: '5m', avatar: '' },
+    { app: 'Calendar', color: '#0F9D58', title: 'Book club', text: 'Today at 19:00 · Riverside Café', time: '1h', avatar: '' },
+    { app: 'Weather', color: '#F4B400', title: 'Rain expected', text: 'Light rain from 15:00, take an umbrella', time: '2h', avatar: '' }] }),
+  datematch: () => ({ view: 'match', name: 'Riley', photo: '', mePhoto: '', title: 'You matched!', sub: 'You and Riley liked each other.', c1: '#FF5F6D', c2: '#FFC371', field: 'Say something nice…', newMatches: 'Sam, Jordan, Casey, Morgan, Robin', rows: [
+    { name: 'Riley', avatar: '', text: 'haha that hike looks amazing', time: '2m', unread: true },
+    { name: 'Sam', avatar: '', text: 'You: what are you up to this weekend?', time: '1h', unread: false },
+    { name: 'Casey', avatar: '', text: 'Sent a GIF', time: 'Yesterday', unread: false }] }),
   callscreen: () => ({ name: 'Mom ❤️', label: 'mobile', avatar: '', wallpaper: '', state: 'incoming', duration: '02:14' }),
   homescreen: () => ({ wallpaper: '', widget: true, city: 'San Francisco', temp: '21°', cond: 'Mostly sunny', range: 'H:24°  L:15°', apps: 'FaceTime, Calendar, Photos, Camera, Mail, Clock, Maps, Weather, Notes, Reminders, Stocks, Books, App Store, Podcasts, TV, Health', dock: 'Phone, Safari, Messages, Music', badges: 'Messages:3, Mail:12, App Store:2' }),
   igstory: () => ({ name: 'novastudio', avatar: '', time: '2h', image: '', text: 'new drop this friday 👀', textStyle: 'pill', segs: 4, seg: 2, music: '', link: '', reply: 'Send message', liked: false }),
@@ -2349,6 +2442,9 @@ XDEF.snapinbox = () => ({ chips: true, me: '', rows: [
 const XNEW = {
   'snapinbox.rows': () => ({ name: 'New friend', avatar: '', state: 'new', kind: 'photo', time: 'now', streak: '', streakEnd: false, story: 'none' }),
   'aichat.msgs': () => ({ role: 'user', text: 'New message', img: '' }),
+  'recents.rows': () => ({ name: 'New contact', label: 'mobile', time: 'now', kind: 'missed', count: '', day: 'Today' }),
+  'androidshade.notifs': () => ({ app: 'Messages', color: '#1A73E8', title: 'New message', text: 'Tap to edit', time: 'now', avatar: '' }),
+  'datematch.rows': () => ({ name: 'New match', avatar: '', text: 'Say hi 👋', time: 'now', unread: true }),
   'lockscreen.notifs': () => ({ app: 'Messages', icon: '', color: '#34C759', sender: '', avatar: '', avatarColor: '#2EC4D6', title: 'New notification', text: 'Tap to edit', time: 'now' }),
   'iginbox.rows': () => ({ name: 'New chat', avatar: '', text: 'Sent a message', time: 'now', unread: true, online: false, ring: 'none' }),
   'msgrinbox.notes': () => ({ name: 'Friend', avatar: '', online: true }),
@@ -2721,6 +2817,129 @@ function drawLock(ctx, s) {
         o.beginPath(); o.arc(x, cy2 + 3.2, 1.4, 0, 7); o.fill(); }
     }, true);
     ctx.restore(); });
+  homeInd(ctx, s, '#fff');
+}
+/* Missed calls / Recents list, drawn by us in an iPhone or Android style */
+function callGlyph(ctx, x, y, kind, c) { ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 1.7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const out = kind === 'out';
+  ctx.beginPath(); if (out) { ctx.moveTo(x - 4, y + 4); ctx.lineTo(x + 4, y - 4); ctx.moveTo(x - 1, y - 4); ctx.lineTo(x + 4, y - 4); ctx.lineTo(x + 4, y + 1); } else { ctx.moveTo(x + 4, y - 4); ctx.lineTo(x - 4, y + 4); ctx.moveTo(x - 4, y - 1); ctx.lineTo(x - 4, y + 4); ctx.lineTo(x + 1, y + 4); } ctx.stroke(); ctx.restore(); }
+function drawRecents(ctx, s) {
+  const Rc = X(s), d = s.dark, rows = (Rc.rows || []).filter((r) => Rc.filter !== 'missed' || r.kind === 'missed');
+  if (Rc.style === 'android') {
+    const bg = d ? '#111318' : '#F8F9FF', fg = d ? '#E2E2E9' : '#191C20', grey = d ? '#C4C6D0' : '#44474F', card = d ? '#1D2024' : '#FFFFFF', acc = d ? '#A8C7FA' : '#0B57D0';
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); statusBarAndroid ? statusBarAndroid(ctx, s, fg) : statusBar(ctx, s, fg);
+    ctx.fillStyle = d ? '#282A2F' : '#E9EEF6'; rr(ctx, 16, SB + 10, W - 32, 52, 26); ctx.fill(); IX.search(ctx, 42, SB + 36, grey, 1); txt(ctx, 'Search contacts', 64, SB + 36, `16px ${FONT}`, grey);
+    let y = SB + 84, day = null; const tabY = H - 84;
+    rows.forEach((r, i) => { if (y > tabY - 70) return;
+      if (r.day && r.day !== day) { day = r.day; txt(ctx, day, 20, y + 12, `600 14px ${FONT}`, grey); y += 28; }
+      ctx.fillStyle = card; rr(ctx, 12, y, W - 24, 68, 18); ctx.fill();
+      avatar(ctx, { name: r.name, avatar: r.avatar || '', color: COLORS[(r.name || '').length % COLORS.length] }, 26, y + 12, 44);
+      const miss = r.kind === 'missed', nm = (r.name || 'Unknown') + (r.count ? ' (' + r.count + ')' : '');
+      txt(ctx, fit(`500 16px ${FONT}`, nm, W - 170), 84, y + 25, `500 16px ${FONT}`, miss ? (d ? '#FFB4AB' : '#B3261E') : fg);
+      callGlyph(ctx, 90, y + 47, r.kind, miss ? (d ? '#FFB4AB' : '#B3261E') : r.kind === 'out' ? acc : (d ? '#6DD58C' : '#146C2E'));
+      txt(ctx, fit(`14px ${FONT}`, [r.label ? r.label[0].toUpperCase() + r.label.slice(1) : '', r.time].filter(Boolean).join(' • '), W - 180), 102, y + 47, `14px ${FONT}`, grey);
+      phoneIc(ctx, W - 44, y + 34, fg, 20); y += 76; });
+    ctx.fillStyle = d ? '#1D2024' : '#F0F4F9'; ctx.fillRect(0, tabY, W, H - tabY);
+    [['Favourites', 'star'], ['Recents', 'clock'], ['Contacts', 'people'], ['Keypad', 'grid']].forEach(([t, k], i) => { const cx = W / 8 + (i * W) / 4, on = k === 'clock', c = on ? fg : grey;
+      if (on) { ctx.fillStyle = d ? '#004A77' : '#C2E7FF'; rr(ctx, cx - 30, tabY + 8, 60, 30, 15); ctx.fill(); }
+      if (k === 'people') IX.people(ctx, cx, tabY + 23, c); else if (k === 'grid') { ctx.fillStyle = c; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { ctx.beginPath(); ctx.arc(cx - 6 + a * 6, tabY + 17 + b * 6, 1.6, 0, 7); ctx.fill(); } }
+      else if (k === 'clock') { ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(cx, tabY + 23, 8, 0, 7); ctx.stroke(); stroke(ctx, [[cx, tabY + 18], [cx, tabY + 23], [cx + 4, tabY + 25]], c, 1.8); }
+      else { ctx.strokeStyle = c; ctx.lineWidth = 1.7; ctx.beginPath(); for (let p = 0; p < 10; p++) { const a = -Math.PI / 2 + p * Math.PI / 5, rr2 = p % 2 ? 3.6 : 8.5; ctx.lineTo(cx + Math.cos(a) * rr2, tabY + 24 + Math.sin(a) * rr2); } ctx.closePath(); ctx.stroke(); }
+      txt(ctx, t, cx, tabY + 54, `${on ? 600 : 500} 12px ${FONT}`, c, 'center'); });
+    homeInd(ctx, s, fg); return;
+  }
+  const bg = d ? '#000' : '#fff', fg = d ? '#fff' : '#000', grey = d ? '#8E8E93' : '#8A8A8E', line = d ? '#38383A' : '#E5E5EA', blue = d ? '#0A84FF' : '#007AFF', red = d ? '#FF453A' : '#FF3B30';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); statusBar(ctx, s, fg);
+  txt(ctx, 'Edit', 16, SB + 22, `17px ${FONT}`, blue);
+  const segW = 180, sx = (W - segW) / 2; ctx.fillStyle = d ? '#1C1C1E' : '#EEEEF0'; rr(ctx, sx, SB + 8, segW, 30, 9); ctx.fill();
+  const allOn = Rc.filter !== 'missed'; ctx.fillStyle = d ? '#636366' : '#FFFFFF'; rr(ctx, sx + (allOn ? 2 : segW / 2), SB + 10, segW / 2 - 2, 26, 7); ctx.fill();
+  txt(ctx, 'All', sx + segW / 4, SB + 23, `${allOn ? 600 : 400} 14px ${FONT}`, fg, 'center'); txt(ctx, 'Missed', sx + (segW * 3) / 4, SB + 23, `${allOn ? 400 : 600} 14px ${FONT}`, fg, 'center');
+  txt(ctx, 'Recents', 16, SB + 76, `700 34px ${FONT}`, fg);
+  let y = SB + 104; const tabY = H - 83;
+  rows.forEach((r) => { if (y > tabY - 60) return; const miss = r.kind === 'missed';
+    if (r.kind === 'out') { ctx.save(); ctx.translate(20, y + 39); phoneIc(ctx, 0, 0, grey, 12); ctx.restore(); }
+    const nm = (r.name || 'Unknown') + (r.count ? ' (' + r.count + ')' : '');
+    txt(ctx, fit(`600 17px ${FONT}`, nm, W - 170), 38, y + 20, `600 17px ${FONT}`, miss ? red : fg);
+    txt(ctx, fit(`15px ${FONT}`, r.label || 'mobile', W - 170), 38, y + 41, `15px ${FONT}`, grey);
+    txt(ctx, r.time || '', W - 50, y + 30, `15px ${FONT}`, grey, 'right');
+    ctx.strokeStyle = blue; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(W - 26, y + 30, 10, 0, 7); ctx.stroke(); txt(ctx, 'i', W - 26, y + 31, `600 italic 13px Georgia, serif`, blue, 'center');
+    ctx.fillStyle = line; ctx.fillRect(38, y + 60, W - 38, 0.7); y += 60; });
+  ctx.fillStyle = d ? 'rgba(22,22,24,.94)' : 'rgba(249,249,249,.94)'; ctx.fillRect(0, tabY, W, H - tabY); ctx.fillStyle = line; ctx.fillRect(0, tabY, W, 0.6);
+  ['Favourites', 'Recents', 'Contacts', 'Keypad', 'Voicemail'].forEach((t, i) => { const cx = W / 10 + (i * W) / 5, on = i === 1, c = on ? blue : grey;
+    if (i === 1) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx, tabY + 18, 10, 0, 7); ctx.fill(); stroke(ctx, [[cx, tabY + 12], [cx, tabY + 18], [cx + 4, tabY + 21]], bg, 1.8); }
+    else if (i === 2) IX.user(ctx, cx, tabY + 18, c); else if (i === 3) { ctx.fillStyle = c; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { ctx.beginPath(); ctx.arc(cx - 7 + a * 7, tabY + 11 + b * 7, 2.2, 0, 7); ctx.fill(); } }
+    else if (i === 4) { ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(cx - 7, tabY + 18, 5, 0, 7); ctx.arc(cx + 7, tabY + 18, 5, 0, 7); ctx.stroke(); ctx.fillStyle = c; ctx.fillRect(cx - 7, tabY + 22, 14, 1.8); }
+    else { ctx.fillStyle = c; ctx.beginPath(); for (let p = 0; p < 10; p++) { const a = -Math.PI / 2 + p * Math.PI / 5, r2 = p % 2 ? 4 : 10; ctx.lineTo(cx + Math.cos(a) * r2, tabY + 19 + Math.sin(a) * r2); } ctx.closePath(); ctx.fill(); }
+    txt(ctx, t, cx, tabY + 40, `500 10px ${FONT}`, c, 'center'); });
+  homeInd(ctx, s, fg);
+}
+/* Android notification shade (our own Material-style drawing) */
+function drawShade(ctx, s) {
+  const A = X(s), d = A.dark !== false, bg = d ? '#121316' : '#F1F3F8', fg = d ? '#E3E2E6' : '#1B1B1F', grey = d ? '#C5C6D0' : '#44464F', card = d ? '#24262B' : '#FFFFFF', onT = d ? '#D3E3FD' : '#0B57D0', offT = d ? '#33353A' : '#E1E3EA';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  txt(ctx, A.clock || '9:41', 22, SB + 24, `400 44px ${FONT}`, fg); txt(ctx, A.date || '', 24, SB + 60, `500 15px ${FONT}`, grey);
+  txt(ctx, (s.battery ?? 82) + '%', W - 22, SB - 14, `500 13px ${FONT}`, fg, 'right');
+  const tiles = String(A.tiles || '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 6); let y = SB + 86;
+  tiles.forEach((t, i) => { const on = t.endsWith('*'), name = t.replace(/\*$/, ''), col = i % 2, row = Math.floor(i / 2), x = 16 + col * ((W - 40) / 2 + 8), ty = y + row * 58, w = (W - 40) / 2;
+    ctx.fillStyle = on ? onT : offT; rr(ctx, x, ty, w, 52, 20); ctx.fill(); const tc = on ? (d ? '#062E6F' : '#FFFFFF') : fg;
+    ctx.fillStyle = on ? (d ? 'rgba(6,46,111,.18)' : 'rgba(255,255,255,.2)') : (d ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)'); ctx.beginPath(); ctx.arc(x + 27, ty + 26, 16, 0, 7); ctx.fill();
+    const k = name.toLowerCase(); ctx.save(); ctx.strokeStyle = tc; ctx.fillStyle = tc; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; const cx = x + 27, cy = ty + 26;
+    if (/wi-?fi|internet/.test(k)) { [9, 5.5].forEach((r) => { ctx.beginPath(); ctx.arc(cx, cy + 5, r, -Math.PI * 0.78, -Math.PI * 0.22); ctx.stroke(); }); ctx.beginPath(); ctx.arc(cx, cy + 5, 1.6, 0, 7); ctx.fill(); }
+    else if (/bluetooth/.test(k)) stroke(ctx, [[cx - 4, cy - 4], [cx + 4, cy + 4], [cx, cy + 8], [cx, cy - 8], [cx + 4, cy - 4], [cx - 4, cy + 4]], tc, 1.8);
+    else if (/disturb/.test(k)) { ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.stroke(); ctx.fillRect(cx - 4.5, cy - 0.9, 9, 1.8); }
+    else if (/flash/.test(k)) stroke(ctx, [[cx - 4, cy - 8], [cx + 4, cy - 8], [cx + 2, cy - 1], [cx + 2, cy + 8], [cx - 2, cy + 8], [cx - 2, cy - 1], [cx - 4, cy - 8]], tc, 1.6);
+    else if (/rotate/.test(k)) { ctx.beginPath(); ctx.arc(cx, cy, 7.5, 0.3, Math.PI * 1.7); ctx.stroke(); stroke(ctx, [[cx + 7, cy - 6], [cx + 7.5, cy - 1.5], [cx + 3, cy - 2]], tc, 1.6); }
+    else { rr(ctx, cx - 5, cy - 8, 10, 16, 2.5); ctx.stroke(); ctx.fillRect(cx - 2, cy - 10, 4, 2); }
+    ctx.restore(); txt(ctx, fit(`600 14px ${FONT}`, name, w - 64), x + 52, ty + 19, `600 14px ${FONT}`, tc); txt(ctx, on ? 'On' : 'Off', x + 52, ty + 36, `13px ${FONT}`, on ? tc : grey); });
+  y += Math.ceil(tiles.length / 2) * 58 + 4;
+  const bwid = W - 32, bv = clamp(+(A.brightness ?? 60), 0, 100) / 100; ctx.fillStyle = offT; rr(ctx, 16, y, bwid, 34, 17); ctx.fill(); ctx.fillStyle = onT; rr(ctx, 16, y, Math.max(34, bwid * bv), 34, 17); ctx.fill(); y -= 3;
+  ctx.save(); ctx.strokeStyle = d ? '#062E6F' : '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(36, y + 20, 4, 0, 7); ctx.stroke(); for (let a = 0; a < 8; a++) { const q = a * Math.PI / 4; ctx.beginPath(); ctx.moveTo(36 + Math.cos(q) * 6.5, y + 20 + Math.sin(q) * 6.5); ctx.lineTo(36 + Math.cos(q) * 8.5, y + 20 + Math.sin(q) * 8.5); ctx.stroke(); } ctx.restore();
+  y += 56;
+  (A.notifs || []).forEach((n, i, arr) => { mctx.font = `14px ${FONT}`; const ls = wrap(n.text || '', W - 104 - (n.avatar ? 50 : 0)).slice(0, 2), h = 58 + ls.length * 18; if (y + h > H - 64) return;
+    const firstOfApp = !i || arr[i - 1].app !== n.app, lastOfApp = i === arr.length - 1 || arr[i + 1].app !== n.app, r1 = firstOfApp ? 24 : 6, r2 = lastOfApp ? 24 : 6;
+    ctx.fillStyle = card; rr(ctx, 12, y, W - 24, h, [r1, r1, r2, r2]); ctx.fill();
+    ctx.fillStyle = n.color || '#1A73E8'; ctx.beginPath(); ctx.arc(40, y + 26, 14, 0, 7); ctx.fill(); txt(ctx, (n.app || 'A')[0].toUpperCase(), 40, y + 26.5, `700 13px ${FONT}`, '#fff', 'center');
+    txt(ctx, fit(`500 12.5px ${FONT}`, (n.app || '') + ' • ' + (n.time || ''), W - 140), 64, y + 20, `500 12.5px ${FONT}`, grey);
+    txt(ctx, fit(`600 15px ${FONT}`, n.title || '', W - 120 - (n.avatar ? 50 : 0)), 64, y + 40, `600 15px ${FONT}`, fg);
+    ls.forEach((l, k) => txt(ctx, l, 64, y + 58 + k * 18, `14px ${FONT}`, grey));
+    if (n.avatar) avatar(ctx, { name: n.title, avatar: n.avatar, color: '#8E8E93' }, W - 66, y + 18, 38);
+    y += h + (lastOfApp ? 10 : 3); });
+  const cw = measure(`600 14px ${FONT}`, 'Clear all') + 32; ctx.fillStyle = offT; rr(ctx, W - 16 - cw, Math.min(y + 4, H - 74), cw, 36, 18); ctx.fill(); txt(ctx, 'Clear all', W - 16 - cw / 2, Math.min(y + 4, H - 74) + 18, `600 14px ${FONT}`, fg, 'center');
+  ctx.fillStyle = grey; rr(ctx, W / 2 - 18, H - 22, 36, 4, 2); ctx.fill();
+}
+/* dating match screen and matches list (our own design, not any app's) */
+function drawMatch(ctx, s) {
+  const D = X(s), me = { name: 'You', avatar: D.mePhoto || s.meAvatar || '', color: '#7C3AED' }, them = { name: D.name || 'Riley', avatar: D.photo || '', color: '#F97316' };
+  if (D.view === 'list') {
+    const d = s.dark, bg = d ? '#0F0F12' : '#FFFFFF', fg = d ? '#F5F5F7' : '#111114', grey = d ? '#9A9AA3' : '#6B6B76', acc = D.c1 || '#FF5F6D';
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); statusBar(ctx, s, fg);
+    txt(ctx, 'Matches', 18, SB + 34, `800 28px ${FONT}`, fg); IX.search(ctx, W - 30, SB + 34, fg, 1.1);
+    txt(ctx, 'New matches', 18, SB + 78, `700 16px ${FONT}`, fg);
+    String(D.newMatches || '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 5).forEach((n, i) => { const x = 18 + i * 76; if (x > W - 60) return;
+      const g = ctx.createLinearGradient(x, SB + 96, x + 66, SB + 162); g.addColorStop(0, D.c1 || '#FF5F6D'); g.addColorStop(1, D.c2 || '#FFC371'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + 33, SB + 129, 33, 0, 7); ctx.fill();
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x + 33, SB + 129, 30, 0, 7); ctx.fill(); avatar(ctx, { name: n, avatar: '', color: COLORS[n.length % COLORS.length] }, x + 5, SB + 101, 56);
+      txt(ctx, fit(`500 13px ${FONT}`, n, 70), x + 33, SB + 178, `500 13px ${FONT}`, fg, 'center'); });
+    txt(ctx, 'Messages', 18, SB + 218, `700 16px ${FONT}`, fg);
+    let y = SB + 236; const tabY = H - 80;
+    (D.rows || []).forEach((r, ri) => { if (y > tabY - 70) return; if (HIT) rowMark(ctx, ri, y);
+      avatar(ctx, { name: r.name, avatar: r.avatar, color: COLORS[(r.name || '').length % COLORS.length] }, 18, y + 8, 60);
+      txt(ctx, fit(`700 17px ${FONT}`, r.name, W - 170), 92, y + 28, `700 17px ${FONT}`, fg); txt(ctx, r.time || '', W - 18, y + 28, `13px ${FONT}`, grey, 'right');
+      txt(ctx, fit(`${r.unread ? 600 : 400} 15px ${FONT}`, r.text, W - 140), 92, y + 52, `${r.unread ? 600 : 400} 15px ${FONT}`, r.unread ? fg : grey);
+      if (r.unread) { ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(W - 26, y + 52, 5.5, 0, 7); ctx.fill(); }
+      y += 78; });
+    ctx.fillStyle = bg; ctx.fillRect(0, tabY, W, H - tabY); ctx.fillStyle = d ? '#26262B' : '#ECECF0'; ctx.fillRect(0, tabY, W, 0.8);
+    ['home', 'people', 'chat', 'user'].forEach((k, i) => { const cx = W / 8 + (i * W) / 4, c = k === 'chat' ? acc : grey; if (k === 'home') IX.home(ctx, cx, tabY + 26, c); else if (k === 'people') IX.people(ctx, cx, tabY + 26, c); else if (k === 'chat') IC.comment(ctx, cx, tabY + 26, c); else IX.user(ctx, cx, tabY + 26, c); });
+    homeInd(ctx, s, fg); return;
+  }
+  const g = ctx.createLinearGradient(0, 0, W * 0.4, H); g.addColorStop(0, D.c1 || '#FF5F6D'); g.addColorStop(1, D.c2 || '#FFC371'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(0, 0, W, H); statusBar(ctx, s, '#fff');
+  txt(ctx, fit(`800 40px ${FONT}`, D.title || 'You matched!', W - 40), W / 2, SB + 112, `800 40px ${FONT}`, '#fff', 'center');
+  if (D.sub) txt(ctx, fit(`16px ${FONT}`, D.sub, W - 50), W / 2, SB + 152, `16px ${FONT}`, 'rgba(255,255,255,.92)', 'center');
+  const cy = SB + 300, ph = (p, x, a) => { ctx.save(); ctx.translate(x, cy); ctx.rotate(a); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 24; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 82, 0, 7); ctx.fill(); ctx.shadowColor = 'transparent'; avatar(ctx, p, -76, -76, 152); ctx.restore(); };
+  ph(me, W / 2 - 62, -0.12); ph(them, W / 2 + 62, 0.12);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W / 2, cy + 70, 24, 0, 7); ctx.fill(); ctx.fillStyle = D.c1 || '#FF5F6D'; ctx.save(); ctx.translate(W / 2, cy + 72); ctx.beginPath(); ctx.moveTo(0, 9); ctx.bezierCurveTo(-16, -2, -9, -15, 0, -7); ctx.bezierCurveTo(9, -15, 16, -2, 0, 9); ctx.fill(); ctx.restore();
+  const fy = H - 196; ctx.fillStyle = 'rgba(255,255,255,.95)'; rr(ctx, 24, fy, W - 48, 52, 26); ctx.fill(); txt(ctx, fit(`16px ${FONT}`, D.field || 'Say something nice…', W - 130), 46, fy + 26, `16px ${FONT}`, '#8A8A93');
+  ctx.fillStyle = D.c1 || '#FF5F6D'; ctx.beginPath(); ctx.arc(W - 50, fy + 26, 18, 0, 7); ctx.fill(); stroke(ctx, [[W - 57, fy + 26], [W - 43, fy + 26]], '#fff', 2.2); stroke(ctx, [[W - 49, fy + 20], [W - 43, fy + 26], [W - 49, fy + 32]], '#fff', 2.2);
+  ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 2; rr(ctx, 24, fy + 70, W - 48, 50, 25); ctx.stroke(); txt(ctx, 'Keep browsing', W / 2, fy + 95, `700 16px ${FONT}`, '#fff', 'center');
   homeInd(ctx, s, '#fff');
 }
 function drawCall(ctx, s) {
@@ -3710,7 +3929,7 @@ function drawProfile2(ctx, s) {
 const XR = {
   aichat: fixedScreen(drawAIChat), email: fixedScreen(drawEmail), lockscreen: fixedScreen(drawLock), callscreen: fixedScreen(drawCall), igstory: fixedScreen(drawStory),
   iginbox: fixedScreen((ctx, s) => ({ iginbox: drawIGInbox2, msgrinbox: drawMsgrInbox, imsginbox: drawIMsgInbox }[s.platform] || drawIGInbox)(ctx, s)), wainbox: fixedScreen(drawWAInbox), igactivity: fixedScreen(drawActivity), ttfeed: fixedScreen(drawFeed), igprofile: fixedScreen(drawProfile),
-  homescreen: fixedScreen(drawHome), waprofile: fixedScreen(drawProfile2), ttprofile: fixedScreen(drawProfile2), xprofile: fixedScreen(drawProfile2), fbprofile: fixedScreen(drawProfile2), snapprofile: fixedScreen(drawProfile2), discordprofile: fixedScreen(drawProfile2),
+  homescreen: fixedScreen(drawHome), recents: fixedScreen(drawRecents), androidshade: fixedScreen(drawShade), datematch: fixedScreen(drawMatch), waprofile: fixedScreen(drawProfile2), ttprofile: fixedScreen(drawProfile2), xprofile: fixedScreen(drawProfile2), fbprofile: fixedScreen(drawProfile2), snapprofile: fixedScreen(drawProfile2), discordprofile: fixedScreen(drawProfile2),
   ttpost: fixedScreen(drawTTPost), ytpost: flowPost(390, drawYT), fbpost: flowPost(500, drawFB), threadspost: flowPost(500, drawThreads), redditpost: flowPost(500, drawReddit), lipost: flowPost(500, drawLI),
 };
 
@@ -3745,6 +3964,10 @@ function socialFrame(ctx, cw, ch, s, f) {
   drawContent(ctx, s, f);
   ctx.restore();
 }
+function fictionLabel(ctx, w, h, s, k = 1) {
+  const t = (s.out.labelText || 'Fictional mockup').slice(0, 40), f = `600 ${12 * k}px ${FONT}`, tw = measure(f, t) + 20 * k, th = 24 * k, x = w - tw - 12 * k, y = h - th - (isPost(s) || s.show?.messagesOnly ? 12 : 104) * k;
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; rr(ctx, x, y, tw, th, th / 2); ctx.fill(); txt(ctx, t, x + tw / 2, y + th / 2 + 0.5, f, '#fff', 'center'); ctx.restore();
+}
 function renderTo(canvas, s, scale, f = {}) {
   useScreen(s);
   f = { ...f, bare: !isPost(s) && !!s.show?.messagesOnly };
@@ -3755,6 +3978,7 @@ function renderTo(canvas, s, scale, f = {}) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   if (social) socialFrame(ctx, w, h, s, f); else drawContent(ctx, s, f);
+  if (s.out?.label) { ctx.setTransform(scale, 0, 0, scale, 0, 0); fictionLabel(ctx, w, h, s, social ? 1.2 : 1); }
   return { w, h, social };
 }
 async function toBlob(s, scale, extra = {}) {
@@ -3782,6 +4006,36 @@ async function zipScreens() {
   for (let i = 0; i < offs.length; i++) { const c2 = document.createElement('canvas'); renderTo(c2, { ...s, chatScroll: offs[i] }, +ui.scale || 3, {}); const b = await new Promise((r) => c2.toBlob(r, 'image/png')); files.push({ name: `screen-${String(i + 1).padStart(2, '0')}.png`, data: await blobBytes(b) }); }
   download(makeZip(files), `${fileBase(s)}-screens.zip`); toast(files.length === 1 ? 'The chat fits on one screen' : `${files.length} screens in the ZIP`);
 }
+const ALL_APPS = ['whatsapp', 'imessage', 'instagram', 'messenger', 'telegram', 'snapchat', 'xdm', 'discord'];
+async function allAppsZip() {
+  if (isPost(st)) return; toast('Drawing the chat in ' + ALL_APPS.length + ' apps…'); await preload(st);
+  const files = [];
+  for (const p of ALL_APPS) { const s2 = merge({ ...JSON.parse(JSON.stringify(st)), platform: p, chatScroll: 0 }, p); s2.platform = p; await preload(s2); const cv = document.createElement('canvas'); renderTo(cv, s2, +ui.scale || 2, { long: st.longShot }); const bl = await new Promise((r) => cv.toBlob(r, 'image/png')); files.push({ name: (LABELS[p] || p).replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.png', data: await blobBytes(bl) }); }
+  download(makeZip(files), `${fileBase(st)}-all-apps.zip`); toast(files.length + ' PNGs in the ZIP');
+}
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; continue; }
+    if (c === '"') q = true; else if (c === ',' || c === ';' || c === '\t') { row.push(cur); cur = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.some((v) => v.trim())) rows.push(row); row = []; } else cur += c; }
+  row.push(cur); if (row.some((v) => v.trim())) rows.push(row); return rows;
+}
+async function csvBatch(file) {
+  const rows = parseCSV(await file.text()); if (rows.length < 2) { toast('The CSV needs a header row and at least one data row'); return; }
+  const head = rows[0].map((h) => h.trim()), data = rows.slice(1, 201), used = head.filter((h) => JSON.stringify(st).includes('{' + h + '}'));
+  if (!used.length) { toast('None of the columns (' + head.slice(0, 4).join(', ') + '…) appear as {placeholders} in the chat'); return; }
+  await preload(st); const files = [], seen = {};
+  for (let r = 0; r < data.length; r++) {
+    const val = Object.fromEntries(head.map((h, k) => [h, (data[r][k] || '').trim()]));
+    const sub = (v) => typeof v === 'string' && !v.startsWith('data:') ? v.replace(/\{([^{}]+)\}/g, (m, k) => (k.trim() in val ? val[k.trim()] : m)) : v;
+    const s2 = JSON.parse(JSON.stringify(st), (k, v) => sub(v)); s2.chatScroll = 0;
+    const cv = document.createElement('canvas'); renderTo(cv, s2, +ui.scale || 2, { long: st.longShot }); const bl = await new Promise((res) => cv.toBlob(res, 'image/png'));
+    let nm = String(val[used[0]] || 'row').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40).toLowerCase() || 'row'; seen[nm] = (seen[nm] || 0) + 1; if (seen[nm] > 1) nm += '-' + seen[nm];
+    files.push({ name: String(r + 1).padStart(3, '0') + '-' + nm + '.png', data: await blobBytes(bl) });
+    if (r % 10 === 9) await new Promise((res) => setTimeout(res));
+  }
+  download(makeZip(files), `${fileBase(st)}-batch.zip`); toast(files.length + ' PNGs made' + (rows.length - 1 > 200 ? ' (first 200 rows)' : ''));
+}
 function makeZip(files) {
   const enc = new TextEncoder(), parts = [], central = []; let off = 0;
   for (const f of files) {
@@ -3804,7 +4058,19 @@ function makeZip(files) {
 const blobBytes = async (b) => new Uint8Array(await b.arrayBuffer());
 
 /* ───────────────────────── video ───────────────────────── */
+/* video scenes: optional lock-screen intro, a second chat from a share link, and an incoming-call ending */
+const SC_SLIDE = 380;
 function timeline(s) {
+  const V = s.video || {}, base = chatTimeline(s);
+  const firstIn = s.messages.find((m) => m.from !== 'me' && m.type !== 'date');
+  const intro = V.intro === 'notif' && firstIn ? 2800 : 0;
+  const nx = V.nextState && !isPost(V.nextState) ? V.nextState : null, ntl = nx ? chatTimeline(nx) : null;
+  const outro = V.outro === 'call' ? 4200 : 0;
+  const seg = base.seg.map((g) => ({ ...g, start: g.start + intro, show: g.show + intro }));
+  const aEnd = intro + base.total, nEnd = aEnd + (ntl ? ntl.total : 0);
+  return { seg, total: nEnd + outro, intro, aEnd, nEnd, outro, nx, ntl, firstIn };
+}
+function chatTimeline(s) {
   const sp = +s.video.speed || 1, seg = []; let t = 700 / sp;
   const gap = { instant: 0, quick: 300, natural: 800, deliberate: 1600 }[s.video.pause] ?? (s.video.pause === 'custom' ? Math.max(0, +s.video.pauseMs || 0) : 0);
   s.messages.forEach((m, i) => {
@@ -3829,6 +4095,22 @@ function timeline(s) {
   return { seg, total: t + 1500 };
 }
 function frameAt(s, tl, t) {
+  if (tl.intro != null) {
+    const slide = (prev, at) => (t - at < SC_SLIDE && at > 0 ? { prev, p: (t - at) / SC_SLIDE } : null);
+    if (t < tl.intro) return { n: 0, t, scene: { kind: 'notif', show: t > 700, m: tl.firstIn } };
+    if (tl.nx && t >= tl.aEnd && t < tl.nEnd) { const f = chatFrame(tl.nx, tl.ntl, t - tl.aEnd); f.t = t; f.sceneState = tl.nx; f.slide = slide({ kind: 'chatA', f: chatFrame(s, tl, tl.aEnd - 1) }, tl.aEnd); return withTap(tl.nx, tl.ntl, t - tl.aEnd, f); }
+    if (tl.outro && t >= tl.nEnd) return { n: 0, t, scene: { kind: 'call', el: (t - tl.nEnd) / 1000 }, slide: slide(tl.nx ? { kind: 'chatB', f: { ...chatFrame(tl.nx, tl.ntl, tl.ntl.total - 1), sceneState: tl.nx } } : { kind: 'chatA', f: chatFrame(s, tl, tl.aEnd - 1) }, tl.nEnd) };
+    const f = chatFrame(s, tl, t); f.slide = tl.intro ? slide({ kind: 'notif', show: true, m: tl.firstIn }, tl.intro) : null; return withTap(s, tl, t, f);
+  }
+  return chatFrame(s, tl, t);
+}
+function withTap(s, tl, t, f) {
+  if (!s.video?.taps) return f;
+  for (const g of tl.seg) { if (g.kind === 'input' && t >= g.show - 160 && t <= g.show + 320) { f.tap = { kind: 'send', p: (t - g.show + 160) / 480 }; break; }
+    if (g.kind === 'call' && g.inc && g.ans) { const at = g.start + 2200 / (+s.video.speed || 1); if (t >= at - 160 && t <= at + 320) { f.tap = { kind: 'answer', p: (t - at + 160) / 480 }; break; } } }
+  return f;
+}
+function chatFrame(s, tl, t) {
   const f = { n: 0, typing: false, input: '', appear: 1, t };
   for (const sg of tl.seg) {
     if (t >= sg.show) { f.n = sg.i + 1; f.appear = Math.min(1, (t - sg.show) / 240); f.shownAt = sg.show; continue; }
@@ -3854,13 +4136,14 @@ function videoFrame(ctx, cw, ch, s, f) {
   useScreen(s);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = s.video.bg; ctx.fillRect(0, 0, cw, ch);
-  if (s.video.format === 'phone') { const k = cw / W; ctx.setTransform(k, 0, 0, k, 0, 0); drawChat(ctx, s, f); return; }
-  const k = Math.min((cw * 0.9) / W, (ch * 0.92) / H);
-  const ox = (cw - W * k) / 2, oy = (ch - H * k) / 2;
+  if (s.video.format === 'phone') { const k = cw / W; ctx.setTransform(k, 0, 0, k, 0, 0); drawChat(ctx, s, f); ctx.setTransform(1, 0, 0, 1, 0, 0); drawOverlays(ctx, cw, ch, s, f); return; }
+  const top = s.video.title ? ch * 0.14 : 0, k = Math.min((cw * 0.9) / W, ((ch - top) * 0.92) / H);
+  const ox = (cw - W * k) / 2, oy = top + (ch - top - H * k) / 2;
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40 * k; ctx.shadowOffsetY = 12 * k;
   ctx.fillStyle = '#000'; rr(ctx, ox, oy, W * k, H * k, 46 * k); ctx.fill(); ctx.restore();
   ctx.save(); rr(ctx, ox, oy, W * k, H * k, 46 * k); ctx.clip();
   ctx.setTransform(k, 0, 0, k, ox, oy); drawChat(ctx, s, f); ctx.restore();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); drawOverlays(ctx, cw, ch, s, f);
 }
 /* small GIF89a encoder: one shared 256-colour palette built from the frames, LZW-compressed */
 function gifPalette(frames) {
@@ -3908,6 +4191,7 @@ async function exportGif() {
     const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const ctx = cv.getContext('2d', { willReadFrequently: true });
     const fps = 12, len = Math.min(tl.total, 30000), n = Math.ceil(len / (1000 / fps)), frames = [], delays = []; let last = '';
     for (let i = 0; i <= n; i++) {
+      if (MEDIA.face) { const fv = MEDIA.face; fv.currentTime = ((i / fps) % (fv.duration || 1)); await new Promise((r) => { const to = setTimeout(r, 300); fv.addEventListener('seeked', () => { clearTimeout(to); r(); }, { once: true }); }); }
       videoFrame(ctx, cw, ch, s, frameAt(s, tl, Math.min(i * 1000 / fps, len)));
       const img = ctx.getImageData(0, 0, cw, ch), sig = img.data.length + ':' + crc32(img.data.subarray(0, img.data.length));
       if (sig === last && frames.length) delays[delays.length - 1] += Math.round(100 / fps); else { frames.push(img); delays.push(Math.round(100 / fps)); last = sig; }
@@ -4026,6 +4310,33 @@ const embedChips = () => { const k = KIND_OF(PLATFORM); if (root.dataset.startTa
 let LINKS = {}; try { LINKS = JSON.parse(root.dataset.links || '{}'); } catch {}
 const chipLink = (p) => (!APP && LINKS[p] && LINKS[p] !== location.pathname ? LINKS[p] + (KEEP_TABS.includes(root.dataset.startTab) ? `?tab=${root.dataset.startTab}` : '') : '');
 const DPR = Math.min(2, window.devicePixelRatio || 1) * 1.25;
+if (root.dataset.layout === 'examples') { renderExamples(); return; }
+/* examples gallery: our own sample scenes drawn live, each clearly labelled as fictional */
+function exampleStates() {
+  const ex = [], add = (title, plat, o = {}, mut) => { const b = merge({ ...defaultState(plat), ...o, platform: plat }, plat); b.platform = plat; b.out = { ...(b.out || {}), label: true, labelText: 'Fictional example' }; if (mut) mut(b); ex.push({ title, plat, s: b }); };
+  const sc = (plat, i) => SCENES(plat)[i].make();
+  add('Snaps and a 42-day streak', 'snapchat', sc('snapchat', 0));
+  add('A first hello, encrypted', 'whatsapp', sc('whatsapp', 0));
+  add('Missed call, then call back', 'imessage', sc('imessage', 1));
+  add('Voice notes back and forth', 'telegram', sc('telegram', 2));
+  add('Oops, deleted', 'instagram', sc('instagram', 3));
+  add('Pinned trip plan', 'messenger', sc('messenger', 4));
+  add('Book club poll', 'whatsapp', { group: true, title: 'Book club 📚', subtitle: '' }, (b) => { b.messages = [mkMsg({ type: 'date', text: 'Today' }), mkMsg({ from: 'them', pid: b.people[0]?.id, type: 'poll', text: 'Next month’s book?', optsText: 'The mystery one = 4\n*The space one = 6\nThe cookbook = 1', time: '18:02' }), mkMsg({ from: 'me', text: 'space one or nothing 🚀', time: '18:05' })]; });
+  add('Discord thread with @mentions', 'discord', {}, (b) => { b.messages = [mkMsg({ from: 'them', text: 'who is free for game night @Sam?', time: '7:58 PM', thread: '4', threadLast: 'Last reply 2m ago' }), mkMsg({ from: 'me', text: 'me! bringing snacks', time: '8:01 PM' })]; });
+  add('Lock screen notifications', 'lockscreen');
+  add('Missed calls from Mom', 'recents');
+  add('Android notification shade', 'androidshade');
+  add('Dating match screen', 'datematch');
+  return ex;
+}
+function renderExamples() {
+  const links = (() => { try { return JSON.parse(root.dataset.links || '{}'); } catch { return {}; } })(), ex = exampleStates();
+  root.innerHTML = '<div class="ex-grid">' + ex.map((e, i) => '<figure class="ex-card"><canvas data-ex="' + i + '" role="img" aria-label="' + esc(e.title) + ', ' + esc(LABELS[e.plat] || e.plat) + ' style, fictional example"></canvas><figcaption><b>' + esc(e.title) + '</b><small>' + esc(LABELS[e.plat] || e.plat) + '</small><button type="button" class="btn btn-sm" data-ex-open="' + i + '">Open in the editor</button></figcaption></figure>').join('') + '</div>';
+  const draw = async (cv) => { const e = ex[+cv.dataset.ex]; await preload(e.s); renderTo(cv, e.s, 1.2, {}); };
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { io.unobserve(x.target); draw(x.target); } }), { rootMargin: '300px' }) : null;
+  root.querySelectorAll('canvas[data-ex]').forEach((cv) => (io ? io.observe(cv) : draw(cv)));
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-ex-open]'); if (!b) return; const x = ex[+b.dataset.exOpen], st2 = JSON.parse(JSON.stringify(x.s)); st2.out.label = false; LS.set('cs_state_v1', st2); location.href = links[x.plat] || ('/app/?platform=' + x.plat); });
+}
 root.innerHTML = APP ? appShell() : `
 <div class="st"><h2 class="sr-only">Editor</h2>
   <div class="st-side">
@@ -4041,6 +4352,7 @@ root.innerHTML = APP ? appShell() : `
       <button type="button" class="btn" data-act="copy">Copy</button>
       <button type="button" class="btn st-chat-only" data-act="zip-screens" title="Long chat? Save it as a series of phone screenshots in a ZIP">⬇ Screens ZIP</button>
       <button type="button" class="btn" data-act="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button><button type="button" class="btn" data-act="redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
+      <button type="button" class="btn" data-act="share-view" title="Copy a link that shows this mockup without the editor">👁 View-only link</button>
       <button type="button" class="btn" data-act="share-link" title="Copy a link that opens this mockup in the studio. It lives in the link itself; nothing is uploaded.">🔗 Share link</button>
       <button type="button" class="btn st-chat-only" data-act="play">▶ Play</button>
     </div>
@@ -4173,7 +4485,7 @@ function placeInline() {
     el.innerHTML = '<button type="button" class="pi-who" title="Switch who is sending"><span>Sending as</span><b>You</b><i aria-hidden="true">⇄</i></button><input type="text" enterkeyhint="send" autocomplete="off" aria-label="Type a message in the phone" placeholder="Type here, press Enter"><button type="button" class="pi-att" aria-label="Add a photo or more" title="Photo, voice note, call…"></button><button type="button" class="pi-send" aria-label="Add message (hold for a voice note)"></button><button type="button" class="pi-emo" aria-label="Emoji" title="Emoji"></button><div class="pi-rec" hidden><i></i><b>0:00</b><span>Release to add the voice note · move away to cancel</span></div><div class="pi-emoji" hidden role="dialog" aria-label="Emoji"><div class="pi-eg">' + PI_EMOJI.map((e) => '<button type="button" data-e="' + e + '">' + e + '</button>').join('') + '</div></div><div class="pi-reply" hidden><div><b></b><span></span></div><button type="button" class="pi-rx" aria-label="Cancel reply">×</button></div>'
       + '<div class="pi-menu" hidden role="menu"><p class="pi-mh">Send as <b>You</b></p><div class="pi-grid">'
       + [['photo', 'Photos', ICONS.image, '#7C3AED'], ['camera', 'Camera', ICONS.camera, '#E11D48'], ['sticker', 'Sticker', ICONS.smile, '#F59E0B'], ['voice', 'Voice note', ICONS.play, '#0EA5E9'],
-        ['voice-call', 'Voice call', ICONS.signal, '#16A34A'], ['video', 'Video call', ICONS.film, '#2563EB'], ['missed-voice', 'Missed call', ICONS.x, '#DC2626'], ['date', 'Date line', ICONS.cal, '#64748B'], ['snap', 'Snap status', ICONS.camera, '#F23C57'], ['snapsaved', 'Saved line', ICONS.image, '#8E8E93'], ['e2e', 'Encryption note', ICONS.eye, '#0F766E'], ['disappear', 'Disappearing', ICONS.clock, '#7C3AED'], ['poll', 'Poll', ICONS.list || ICONS.cal, '#0891B2'], ['location', 'Location', ICONS.pin || ICONS.globe || ICONS.eye, '#DC2626']]
+        ['voice-call', 'Voice call', ICONS.signal, '#16A34A'], ['video', 'Video call', ICONS.film, '#2563EB'], ['missed-voice', 'Missed call', ICONS.x, '#DC2626'], ['file', 'Document', ICONS.post, '#E5252A'], ['contact', 'Contact', ICONS.user || ICONS.smile, '#0EA5E9'], ['link', 'Link', ICONS.link || ICONS.share || ICONS.post, '#64748B'], ['date', 'Date line', ICONS.cal, '#64748B'], ['snap', 'Snap status', ICONS.camera, '#F23C57'], ['snapsaved', 'Saved line', ICONS.image, '#8E8E93'], ['e2e', 'Encryption note', ICONS.eye, '#0F766E'], ['disappear', 'Disappearing', ICONS.clock, '#7C3AED'], ['poll', 'Poll', ICONS.list || ICONS.cal, '#0891B2'], ['location', 'Location', ICONS.pin || ICONS.globe || ICONS.eye, '#DC2626']]
         .map(([k, l, ic, col]) => '<button type="button" role="menuitem" data-pi="' + k + '"><i style="background:' + col + '">' + (ic || '') + '</i><span>' + l + '</span></button>').join('')
       + '</div></div><input type="file" accept="image/*" multiple hidden data-pif="photo"><input type="file" accept="image/*" capture="environment" hidden data-pif="camera"><input type="file" accept="image/*" hidden data-pif="sticker">';
     const inp = el.querySelector('input');
@@ -4217,6 +4529,9 @@ function placeInline() {
       if (k === 'photo' || k === 'camera' || k === 'sticker') { el.querySelector('[data-pif="' + k + '"]').click(); return; }
       if (k === 'date') { st.chatScroll = 0; st.messages.push(mkMsg({ type: 'date', text: 'Today' })); inlineDone('Date line added'); return; }
       if (k === 'poll') { inlinePush({ type: 'poll', text: 'Where should we eat?', optsText: 'Pizza = 3\n*Tacos = 5\nSushi = 2' }); inlineDone('Poll added — edit it in Messages'); return; }
+      if (k === 'file') { inlinePush({ type: 'file', text: 'Trip plan.pdf', fsize: '1.8 MB', fpages: '6 pages' }); inlineDone('Document added — rename it in Messages'); return; }
+      if (k === 'contact') { inlinePush({ type: 'contact', text: 'Jamie Rivera', csub: '' }); inlineDone('Contact card added'); return; }
+      if (k === 'link') { inlinePush({ type: 'link', text: 'this looks fun https://example.com/events', ltitle: 'Weekend events near you', ldesc: 'Markets, gigs and free things to do', url: 'example.com' }); inlineDone('Link preview added'); return; }
       if (k === 'location') { inlinePush({ type: 'location', text: 'Riverside Park', addr: '12 Garden Lane', live: false }); inlineDone('Location added'); return; }
       if (k === 'e2e' || k === 'disappear') { const wa = PB(st) === 'whatsapp';
         const text = k === 'e2e' ? (wa ? '🔒 Messages are end-to-end encrypted. No one outside of this chat can read or listen to them.' : '🔒 Messages are end-to-end encrypted') : (wa ? '⏱ Disappearing messages are on. New messages will disappear from this chat 24 hours after they are sent.' : '⏱ Disappearing messages turned on');
@@ -4386,6 +4701,11 @@ function renderBody0() {
   body.scrollTop = scroll;
 }
 
+function groupEvtSel(m) {
+  const P = st.people || [], a = (P[0]?.name || 'Sam').split(' ')[0], b2 = (P[1]?.name || 'Priya').split(' ')[0];
+  const ev = [a + ' added ' + b2, a + ' added you', 'You added ' + b2, b2 + ' left', a + ' removed ' + b2, a + ' changed the group name to “' + (st.title || 'Friends') + '”', a + ' changed the group photo', 'You created group “' + (st.title || 'Friends') + '”', b2 + ' joined using this group’s invite link', a + ' is now an admin'];
+  return '<select data-mk="text" aria-label="Group event"><option value="' + esc(m.text) + '" selected>Quick group event…</option>' + ev.map((e) => '<option value="' + esc(e) + '">' + esc(e) + '</option>').join('') + '</select>';
+}
 function msgRow(m, i) {
   const isDate = m.type === 'date';
   const ppl = st.group && m.from !== 'me' && !isDate ? `<select data-mk="pid" aria-label="Sender">${st.people.map((p) => `<option value="${p.id}" ${p.id === m.pid ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : '';
@@ -4399,11 +4719,14 @@ function msgRow(m, i) {
   else if (m.type === 'snap') b = `<div class="row2"><select data-mk="snapKind" aria-label="Snap kind">${Object.entries(SNAPK).map(([k, [l]]) => `<option value="${k}" ${(m.snapKind || 'photo') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><select data-mk="snapState" aria-label="Snap status">${Object.entries(SNAPS).map(([k, l]) => `<option value="${k}" ${(m.snapState || 'opened') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Optional note on the right, e.g. 2h">`;
   else if (m.type === 'poll') b = `<input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Question" aria-label="Poll question"><textarea data-mk="optsText" rows="4" aria-label="Poll options" placeholder="One option per line: Pizza = 3 · start with * for your vote">${esc(m.optsText ?? 'Pizza = 3\n*Tacos = 5\nSushi = 2')}</textarea><label class="chk"><input type="checkbox" data-mk="multi" ${m.multi ? 'checked' : ''}> Allow several answers</label>`;
   else if (m.type === 'location') b = `<div class="row2"><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Place name" aria-label="Place name"><input type="text" data-mk="addr" value="${esc(m.addr || '')}" placeholder="Address (optional)" aria-label="Address"></div><div class="row2"><label class="chk"><input type="checkbox" data-mk="live" ${m.live ? 'checked' : ''}> Live location</label><input type="text" data-mk="until" value="${esc(m.until || '')}" placeholder="Live until… e.g. 10:45 PM" aria-label="Live until"></div>`;
+  else if (m.type === 'file') b = `<div class="row2"><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="File name, e.g. Trip plan.pdf" aria-label="File name"><input type="text" data-mk="fsize" value="${esc(m.fsize || '')}" placeholder="Size, e.g. 2.4 MB" aria-label="File size"></div><input type="text" data-mk="fpages" value="${esc(m.fpages || '')}" placeholder="Pages, e.g. 12 pages (optional)" aria-label="Pages">`;
+  else if (m.type === 'contact') b = `<div class="row2"><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Contact name" aria-label="Contact name"><input type="text" data-mk="csub" value="${esc(m.csub || '')}" placeholder="Second line (optional)" aria-label="Second line"></div>${fImg(`messages.${i}.img`, 'Contact photo', m.img, { attr: `data-mfile="${i}"`, sm: true, round: true })}`;
+  else if (m.type === 'link') b = `<textarea data-mk="text" rows="2" placeholder="Message with the link" aria-label="Message">${esc(m.text)}</textarea><div class="row2"><input type="text" data-mk="ltitle" value="${esc(m.ltitle || '')}" placeholder="Preview title" aria-label="Preview title"><input type="text" data-mk="url" value="${esc(m.url || '')}" placeholder="Site, e.g. example.com" aria-label="Site"></div><input type="text" data-mk="ldesc" value="${esc(m.ldesc || '')}" placeholder="Preview description (optional)" aria-label="Preview description">${fImg(`messages.${i}.img`, 'Preview image (optional)', m.img, { attr: `data-mfile="${i}"`, sm: true })}`;
   else if (m.type === 'call') b = `<div class="row2"><select data-mk="call" aria-label="Call type">${Object.entries(CALLS).map(([k, l]) => `<option value="${k}" ${m.call === k ? 'selected' : ''}>${l}</option>`).join('')}</select><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Subtitle, e.g. 12 min"></div>`;
-  else b = `<input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Today" aria-label="Date text">`;
+  else b = `<input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Today" aria-label="Date text">${st.group ? groupEvtSel(m) : ''}`;
   if (m.type === 'text') b += `<details class="mr-more"${m.story || m.prev ? ' open' : ''}><summary>Story reply · earlier version</summary><div class="row2"><label class="chk"><input type="checkbox" data-mk="story" ${m.story ? 'checked' : ''}> Reply to a story</label><select data-mk="storyKind" aria-label="Story label"><option value="reply" ${m.storyKind !== 'mention' ? 'selected' : ''}>Replied to story</option><option value="mention" ${m.storyKind === 'mention' ? 'selected' : ''}>Mentioned in story</option></select></div>${m.story ? fImg(`messages.${i}.img`, 'Story photo', m.img, { attr: `data-mfile="${i}"`, sm: true }) : ''}<textarea data-mk="prev" rows="1" placeholder="Earlier version of this message (optional)" aria-label="Earlier version">${esc(m.prev || '')}</textarea><label class="chk"><input type="checkbox" data-mk="showPrev" ${m.showPrev ? 'checked' : ''}> Show the earlier version above it (iMessage style)</label>${tgCh(st) && m.from !== 'me' ? `<input data-mk="views" value="${esc(m.views || '')}" placeholder="Views, e.g. 4.8K (blank = automatic)" aria-label="Views">` : ''}</details>`;
   if (m.type === 'image' && st.platform === 'snapchat') b += `<label class="chk"><input type="checkbox" data-mk="saved" ${m.saved ? 'checked' : ''}> Saved in chat (grey panel + line)</label>`;
-  const extra = isDate ? '' : `<div class="mr-extra">
+  const extra = isDate ? '' : `<input type="text" class="mr-cap" data-mk="caption" value="${esc(m.caption || '')}" placeholder="Video caption (optional)" aria-label="Video caption"><div class="mr-extra">
     <input type="text" data-mk="time" value="${esc(m.time)}" placeholder="Time" title="Time" aria-label="Time">
     ${m.from === 'me' ? `<select data-mk="status" title="Receipt" aria-label="Receipt">${[['sent', 'Sent'], ['delivered', 'Delivered'], ['read', 'Read / Seen']].map(([k, l]) => `<option value="${k}" ${m.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}
     <input type="text" data-mk="reaction" value="${esc(m.reaction)}" placeholder="React 😂" title="Reaction emoji" aria-label="Reaction">
@@ -4412,7 +4735,8 @@ function msgRow(m, i) {
   <div class="mr-extra mr-extra2">
     <label class="mr-chk"><input type="checkbox" data-mk="edited" ${m.edited ? 'checked' : ''}> Edited</label>
     <label class="mr-chk"><input type="checkbox" data-mk="hideTime" ${m.hideTime ? 'checked' : ''}> Hide time</label>
-    ${m.type === 'image' ? `<label class="mr-chk"><input type="checkbox" data-mk="viewOnce" ${m.viewOnce ? 'checked' : ''}> View once</label>` : ''}
+    ${m.type === 'image' ? `<label class="mr-chk"><input type="checkbox" data-mk="viewOnce" ${m.viewOnce ? 'checked' : ''}> View once</label>` : ''}${m.type === 'image' && m.viewOnce ? `<label class="mr-chk"><input type="checkbox" data-mk="opened" ${m.opened ? 'checked' : ''}> Opened</label>` : ''}
+    ${TH(st).flat && st.platform !== 'snapchat' ? `<input type="text" data-mk="thread" value="${esc(m.thread || '')}" placeholder="Thread: 3" title="Thread replies under this message (a number or your own text)" aria-label="Thread replies"><input type="text" data-mk="threadLast" value="${esc(m.threadLast || '')}" placeholder="Last reply 2m ago" aria-label="Thread last reply">` : `<select data-mk="fwd" aria-label="Forwarded"><option value="">Not forwarded</option><option value="once" ${m.fwd === 'once' ? 'selected' : ''}>Forwarded</option><option value="many" ${m.fwd === 'many' ? 'selected' : ''}>Forwarded many times</option></select>${PB(st) === 'telegram' && m.fwd ? `<input type="text" data-mk="fwdFrom" value="${esc(m.fwdFrom || '')}" placeholder="From (channel or name)" aria-label="Forwarded from">` : ''}`}
     <select data-mk="replyTo" aria-label="Reply to"><option value="">Not a reply</option>${st.messages.filter((x) => x.id !== m.id && x.type !== 'date').map((x) => { const q = quoteOf(st, x.id); return `<option value="${x.id}" ${m.replyTo === x.id ? 'selected' : ''}>↩ ${esc(q.name)}: ${esc(q.snip.slice(0, 28))}</option>`; }).join('')}</select>
   </div>`;
   return `<div class="mr ${m.from === 'me' && !isDate ? 'mr-me' : ''} ${isDate ? 'mr-date' : ''}" data-mi="${i}">
@@ -4453,6 +4777,24 @@ function panelStyle() {
   <div class="sec"><h3>Date, clock & phone status</h3>${phoneSettings()}</div>
   <div class="sec"><h3>Tips</h3><ul class="tips"><li>Messages made only of 1–3 emoji render large, without a bubble.</li><li>Arabic, Hebrew and Persian text renders right-to-left automatically.</li><li>Switch app style at the top — your conversation is kept.</li></ul></div>`;
 }
+function videoExtras() {
+  const V = st.video, nx = V.nextState;
+  return `<div class="sec vx"><h3>Scenes, captions & extras</h3>
+    <div class="row2">${fS('video.intro', 'Start with', V.intro || 'none', [['none', 'The chat'], ['notif', 'Lock-screen notification']])}${fS('video.outro', 'End with', V.outro || 'none', [['none', 'The chat'], ['call', 'Incoming call screen']])}</div>
+    <p class="ap-sub">Then show another chat</p>
+    ${nx ? `<p class="hint">Next: <b>${esc(nx.title || 'Chat')}</b> (${esc(LABELS[nx.platform] || nx.platform)}, ${nx.messages.length} messages) <button type="button" class="link" data-act="next-clear">Remove</button></p>` : `<div class="row2"><input type="url" data-ui="nextlink" placeholder="Paste a DummyDetail share link" aria-label="Share link of the next chat"><button type="button" class="btn btn-sm" data-act="next-add">Add chat</button></div><p class="hint">Make the second chat, press “Share link”, then paste the link here. Scenes slide from one to the next.</p>`}
+    ${fC('video.taps', 'Show finger taps (send button, answering calls)', !!V.taps)}
+    ${fT('video.title', 'Title at the top', V.title || '', 'e.g. When your group chat finds out…')}
+    <p class="hint">For captions under the phone, write one in a message’s “Caption” field (Video section of each message). It stays until the next caption.</p>
+    <p class="ap-sub">Background music</p>
+    <div class="row2"><label class="btn btn-sm">${MEDIA.music ? '♪ ' + esc(fit(`13px ${FONT}`, MEDIA.musicName, 150)) : 'Choose audio file'}<input type="file" accept="audio/*" data-media="music" hidden></label>${MEDIA.music ? '<button type="button" class="link" data-act="media-clear" data-k="music">Remove</button>' : ''}</div>
+    ${MEDIA.music ? `<label class="f f-inline"><span>Music volume</span><input type="range" min="0" max="100" data-k="video.musicVol" data-num value="${V.musicVol ?? 50}"></label>` : ''}
+    <p class="ap-sub">Your face in a corner</p>
+    <div class="row2"><label class="btn btn-sm">${MEDIA.face ? '🎥 ' + esc(fit(`13px ${FONT}`, MEDIA.faceName, 150)) : 'Choose a video of you'}<input type="file" accept="video/*" data-media="face" hidden></label>${MEDIA.face ? '<button type="button" class="link" data-act="media-clear" data-k="face">Remove</button>' : ''}</div>
+    ${MEDIA.face ? segBtns('video.facePos', V.facePos || 'tr', [['tl', '↖ Top left'], ['tr', '↗ Top right'], ['bl', '↙ Bottom left'], ['br', '↘ Bottom right']]) : ''}
+    <p class="hint">Music and your video stay in this tab only; nothing is uploaded or saved. Use music you have the rights to. Your clip plays muted and loops.</p>
+  </div>`;
+}
 function panelVideo() {
   const mime = pickMime();
   const [vw, vh] = videoDims(st);
@@ -4465,6 +4807,7 @@ function panelVideo() {
     ${fC('video.calls', 'Play the call screen before call messages', st.video.calls !== false)}
     ${fC('video.typeMine', 'Type out my messages in the input bar', st.video.typeMine)}
     <label class="f f-inline"><span>Background</span><input type="color" data-k="video.bg" value="${esc(st.video.bg)}"></label>
+  </div>${videoExtras()}<div class="sec">
     <p class="hint">Output ${vw}×${vh}. Length ≈ ${Math.round(timeline(st).total / 1000)} s. Set “Delay s” on any message for dramatic pauses.</p>
     <div class="add-row"><button type="button" class="btn" data-act="play">${ui.playing ? '■ Stop' : '▶ Preview'}</button><button type="button" class="btn btn-primary" data-act="video" ${mime ? '' : 'disabled'}>⬇ Export video</button><button type="button" class="btn" data-act="gif" title="Short looping GIF, up to 30 seconds">⬇ GIF</button></div>
     <div class="progress" hidden><div></div></div><p class="hint vstatus">${mime ? `Exports as ${mime.startsWith('video/mp4') ? 'MP4' : 'WebM'} — free, no watermark.` : 'Your browser can\'t record video. Try Chrome, Edge or Safari.'}</p>
@@ -4495,9 +4838,25 @@ function charApply(c) {
   if ('streak' in P && c.streak) P.streak = c.streak;
   if (/story/.test(st.platform) && c.toonOn && c.avatar) P.toon = true;
 }
+const tplKind = (t, i) => i < 3 ? 'Starter' : SCENES(st.platform).some((x) => x.name === t.name) ? 'Everyday scene' : 'Story script';
+function tplSec(useAct) {
+  const T = isPost(st) ? [] : TEMPLATES(); if (!T.length) return '';
+  return `<div class="sec tpl-sec"><h3>Templates <span class="pill">${T.length}</span></h3><input type="search" data-ui="tplq" placeholder="Search templates, e.g. party, landlord, group" aria-label="Search templates">
+    <div class="ap-gal">${T.map((t, i) => `<button type="button" class="ap-tpl" data-act="${useAct}" data-k="${i}" data-q="${esc((t.name + ' ' + tplKind(t, i)).toLowerCase())}"><canvas data-tpl="${i}" aria-hidden="true"></canvas><span>${esc(t.name)}</span><small>${tplKind(t, i)}</small></button>`).join('')}</div><p class="hint tpl-none" hidden>No templates match.</p></div>`;
+}
+function batchSec() {
+  if (isPost(st)) return '';
+  return `<div class="sec"><h3>Batch & copies</h3>
+    <p class="hint">Download this chat drawn in other chat apps, one PNG per app, in a ZIP.</p>
+    <button type="button" class="btn btn-sm" data-act="all-apps">⬇ This chat in ${ALL_APPS.length} apps (ZIP)</button>
+    <p class="hint" style="margin-top:12px">Many versions from a spreadsheet: write placeholders like <code>{name}</code> or <code>{time}</code> in the contact name and messages, then choose a CSV file whose first row has the same column names. You get one PNG per row (up to 200) in a ZIP.</p>
+    <label class="btn btn-sm">Choose CSV file<input type="file" accept=".csv,text/csv" data-csv hidden></label>
+  </div>`;
+}
 function panelLibrary() {
+  setTimeout(drawThumbs, 0);
   const chars = LS.get('cs_chars', []), stickers = LS.get('cs_stickers', []), projects = LS.get('cs_projects', []);
-  return `${CHAT.includes(st.platform) ? `<div class="sec"><h3>Starting scenes</h3><p class="hint">Everyday example chats to start from. Picking one replaces the current messages; your contact name and photo stay.</p><div class="scenes">${SCENES(st.platform).map((sc, k) => `<button type="button" data-act="scene" data-k="${k}"><b>${esc(sc.name)}</b><span>${esc(sc.desc)}</span></button>`).join('')}</div></div>` : ''}<div class="sec"><h3>Characters</h3>
+  return `${tplSec('tpl-use')}${batchSec()}${CHAT.includes(st.platform) ? `<div class="sec"><h3>Starting scenes</h3><p class="hint">Everyday example chats to start from. Picking one replaces the current messages; your contact name and photo stay.</p><div class="scenes">${SCENES(st.platform).map((sc, k) => `<button type="button" data-act="scene" data-k="${k}"><b>${esc(sc.name)}</b><span>${esc(sc.desc)}</span></button>`).join('')}</div></div>` : ''}<div class="sec"><h3>Characters</h3>
     <p class="hint">Save the current person (name, photo, cartoon, streak, badge) and reuse them on any screen: chats, profiles, stories, posts and chat lists.</p>
     <div class="chips">${chars.map((c, k) => `<span class="chip"><button type="button" data-act="char-apply" data-k="${k}">${c.avatar ? `<img src="${c.avatar}" alt="">` : ''}${esc(c.name)}</button><button type="button" class="x" data-act="char-del" data-k="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="hint">No characters yet.</span>'}</div>
     <button type="button" class="btn btn-sm" data-act="char-save">+ Save current person</button></div>
@@ -4686,6 +5045,22 @@ const XED = {
       (n, q) => `<div class="row2">${fT(q + '.app', 'App name', n.app)}${fColor(q + '.color', 'Icon colour', n.color)}</div>${fImg(q + '.icon', 'App icon (optional)', n.icon, { sm: true })}
         <div class="row2">${fT(q + '.sender', 'Contact (shows a photo circle)', n.sender, 'optional')}${fColor(q + '.avatarColor', 'Circle colour', n.avatarColor || '#2EC4D6')}</div>${fImg(q + '.avatar', 'Contact photo (optional)', n.avatar, { sm: true, round: true })}
         <div class="row2">${fT(q + '.title', 'Title', n.title)}${fT(q + '.time', 'Time', n.time)}</div>${fA(q + '.text', 'Text', n.text)}`, 'Add notification')}</div>`;
+  },
+  recents() {
+    const Rc = X(st), p = 'x.recents';
+    return `<div class="sec"><h3>Missed calls list</h3>${segBtns(p + '.style', Rc.style || 'ios', [['ios', 'iPhone style'], ['android', 'Android style']])}${segBtns(p + '.filter', Rc.filter || 'all', [['all', 'All calls'], ['missed', 'Missed only']])}${darkRow()}</div>
+    <div class="sec"><h3>Calls <span class="pill">${Rc.rows.length}</span></h3>${listEd(p + '.rows', Rc.rows, (r) => esc(r.name || 'Call'), (r, q) => `<div class="row2">${fT(q + '.name', 'Name', r.name)}${fS(q + '.kind', 'Call', r.kind, [['missed', 'Missed (red)'], ['in', 'Incoming'], ['out', 'Outgoing']], true)}</div><div class="row2">${fT(q + '.label', 'Label', r.label, 'mobile')}${fT(q + '.time', 'Time', r.time)}</div><div class="row2">${fT(q + '.count', 'How many times', r.count, 'e.g. 3 (blank = 1)')}${fT(q + '.day', 'Day heading (Android)', r.day, 'Today')}</div>`, 'Add call')}</div>`;
+  },
+  androidshade() {
+    const A = X(st), p = 'x.androidshade';
+    return `<div class="sec"><h3>Android notification shade</h3><div class="row2">${fT(p + '.clock', 'Clock', A.clock)}${fT(p + '.date', 'Date', A.date)}</div>${fC(p + '.dark', 'Dark theme', A.dark !== false)}${fT(p + '.tiles', 'Quick settings (comma separated, * = on)', A.tiles)}<label class="f f-inline"><span>Brightness</span><input type="range" min="0" max="100" data-k="${p}.brightness" data-num value="${A.brightness ?? 60}"></label></div>
+    <div class="sec"><h3>Notifications <span class="pill">${A.notifs.length}</span></h3><p class="hint">Notifications next to each other from the same app are grouped into one card.</p>${listEd(p + '.notifs', A.notifs, (n) => esc(n.app + ' · ' + (n.title || '')), (n, q) => `<div class="row2">${fT(q + '.app', 'App name', n.app)}<label class="f f-inline"><span>Icon colour</span><input type="color" data-k="${q}.color" value="${esc(n.color || '#1A73E8')}"></label></div><div class="row2">${fT(q + '.title', 'Title', n.title)}${fT(q + '.time', 'Time', n.time)}</div>${fT(q + '.text', 'Text', n.text)}${fImg(q + '.avatar', 'Photo (optional)', n.avatar, { round: true, sm: true })}`, 'Add notification')}</div>`;
+  },
+  datematch() {
+    const D = X(st), p = 'x.datematch';
+    const head = `<div class="sec"><h3>Dating screens</h3>${segBtns(p + '.view', D.view || 'match', [['match', 'Match screen'], ['list', 'Matches list']])}<div class="row2"><label class="f f-inline"><span>Colour 1</span><input type="color" data-k="${p}.c1" value="${esc(D.c1 || '#FF5F6D')}"></label><label class="f f-inline"><span>Colour 2</span><input type="color" data-k="${p}.c2" value="${esc(D.c2 || '#FFC371')}"></label></div></div>`;
+    if (D.view === 'list') return head + `<div class="sec">${darkRow()}${fT(p + '.newMatches', 'New matches (comma separated)', D.newMatches)}</div><div class="sec"><h3>Messages <span class="pill">${D.rows.length}</span></h3>${listEd(p + '.rows', D.rows, (r) => esc(r.name || 'Match'), (r, q) => `<div class="row2">${fT(q + '.name', 'Name', r.name)}${fT(q + '.time', 'Time', r.time)}</div>${fT(q + '.text', 'Last message', r.text)}${fC(q + '.unread', 'Unread', r.unread)}${fImg(q + '.avatar', 'Photo', r.avatar, { round: true, sm: true })}`, 'Add match')}</div>`;
+    return head + `<div class="sec"><div class="row2">${fT(p + '.name', 'Their name', D.name)}${fT(p + '.title', 'Headline', D.title)}</div>${fT(p + '.sub', 'Line under it', D.sub)}${fT(p + '.field', 'Message field text', D.field)}<div class="row2">${fImg(p + '.photo', 'Their photo', D.photo, { round: true, sm: true })}${fImg(p + '.mePhoto', 'Your photo', D.mePhoto, { round: true, sm: true })}</div><p class="hint">Our own match-screen design. Use photos you have permission to use.</p></div>`;
   },
   callscreen() {
     const C = X(st), p = 'x.callscreen';
@@ -4903,9 +5278,18 @@ function apply(el) {
   } else return;
   schedule();
 }
-root.addEventListener('input', (e) => { if (e.target.type !== 'file') apply(e.target); if (APP) appInput(e.target); });
+root.addEventListener('input', (e) => {
+  if (e.target.dataset?.ui === 'tplq') { const q = e.target.value.trim().toLowerCase(), box = e.target.closest('.sec, .ap-pad'); let n = 0; box.querySelectorAll('.ap-tpl').forEach((b) => { const on = !q || q.split(/\s+/).every((w) => b.dataset.q.includes(w)); b.hidden = !on; n += on; }); const no = box.querySelector('.tpl-none'); if (no) no.hidden = !!n; return; }
+  if (e.target.type !== 'file') apply(e.target); if (APP) appInput(e.target); });
 root.addEventListener('change', async (e) => {
   const t = e.target;
+  if (t.dataset?.ui === 'dupas' && t.value && APP) { const p = t.value; t.value = ''; mCloseAll(); if (isPost(st)) { toast('Open a chat first'); return; } docs[active].state = st; const c = merge({ ...JSON.parse(JSON.stringify(st)), platform: p, chatScroll: 0 }, p); c.platform = p; docs.splice(active + 1, 0, { id: uid(), name: (LABELS[p] || p) + ' copy', state: c }); switchDoc(active + 1, false); toast('Copied as ' + (LABELS[p] || p)); return; }
+  if (t.type === 'file' && t.dataset.csv != null) { const f = t.files?.[0]; t.value = ''; if (f) await csvBatch(f); return; }
+  if (t.type === 'file' && t.dataset.media) { const f = t.files?.[0]; if (!f) return; const k = t.dataset.media;
+    if (f.size > 200e6) { toast('That file is too big (over 200 MB)'); return; }
+    if (k === 'music') { MEDIA.music = await f.arrayBuffer(); MEDIA.musicName = f.name; }
+    else { const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(f); await new Promise((r) => { v.onloadeddata = r; v.onerror = r; setTimeout(r, 4000); }); if (MEDIA.face) URL.revokeObjectURL(MEDIA.face.src); MEDIA.face = v; MEDIA.faceName = f.name; }
+    toast(k === 'music' ? 'Music added' : 'Video added'); renderBody(); if (APP) renderAll(); preview(); return; }
   if (t.type === 'file') { await onFile(t); return; }
   if (t.hasAttribute('data-upurl')) {
     if (!t.value.trim()) return;
@@ -5041,6 +5425,13 @@ root.addEventListener('click', async (e) => {
     }
     case 'share-link': shareLink(); break;
     case 'zip-screens': zipScreens(); break;
+    case 'share-view': shareLink(true); break;
+    case 'all-apps': allAppsZip(); break;
+    case 'tpl-use': { const t = TEMPLATES()[+b.dataset.k]; if (!t) break; if (st.messages.length > 2 && !confirm('Replace the current chat with “' + t.name + '”?')) break; const o = t.make(); st.pinned = ''; Object.assign(st, o); if (!o.group) st.group = false; st.chatScroll = 0; ui.tab = 'Chat'; renderAll(); toast('Template loaded — edit anything'); break; }
+    case 'next-add': { const v = (body.querySelector('[data-ui="nextlink"]') || root.querySelector('[data-ui="nextlink"]'))?.value || ''; const mm = v.match(/#[sp]=([A-Za-z0-9_-]+)/); if (!mm) { toast('Paste a share link (it contains #s=)'); break; }
+      unpackState(mm[1]).then((o) => { const n = o?.state || o; if (!n?.messages || isPost(n)) { toast('That link is not a chat'); return; } if (n.video) delete n.video.nextState; st.video.nextState = n; renderBody(); if (APP) renderAll(); schedule(); toast('Next chat added'); }).catch(() => toast('Could not read that link')); break; }
+    case 'next-clear': delete st.video.nextState; renderBody(); if (APP) renderAll(); schedule(); break;
+    case 'media-clear': if (b.dataset.k === 'music') { MEDIA.music = null; } else { if (MEDIA.face) URL.revokeObjectURL(MEDIA.face.src); MEDIA.face = null; } renderBody(); if (APP) renderAll(); preview(); break;
     case 'undo': clearTimeout(saveT); persist(); restoreHistory(hidx - 1); break;
     case 'redo': restoreHistory(hidx + 1); break;
     case 'gen': {
@@ -5139,6 +5530,42 @@ function scheduleSfx(ac, dest, s, tl, from = 0) {
     if (msg.from === 'me' && A.sent) sfx(ac, dest, 'sent', at(sg.show), m * A.sentVol / 100, sfxProf(s));
     if (msg.from !== 'me' && A.recv) sfx(ac, dest, 'recv', at(sg.show), m * A.recvVol / 100, sfxProf(s));
   }
+  if (tl.intro != null) {
+    if (tl.intro && A.recv && from < 700) sfx(ac, dest, 'recv', at(700), m * A.recvVol / 100, sfxProf(s));
+    if (tl.nx && tl.ntl) scheduleSfx(ac, dest, tl.nx, { seg: tl.ntl.seg.map((g) => ({ ...g, start: g.start + tl.aEnd, show: g.show + tl.aEnd })) }, from);
+    if (tl.outro && A.recv) for (let r = 0; r * 3000 < tl.outro - 400; r++) { const tt = tl.nEnd + 300 + r * 3000; if (tt >= from) sfx(ac, dest, 'ringin', at(tt), m * A.recvVol / 100, sfxProf(s)); }
+  }
+}
+/* background music and face cam live in memory only (too big for browser storage) */
+const MEDIA = { music: null, musicName: '', face: null, faceName: '' };
+async function scheduleMusic(ac, dest, s, tl, from = 0) {
+  if (!MEDIA.music) return;
+  try {
+    const buf = await ac.decodeAudioData(MEDIA.music.slice(0)), g = ac.createGain(), src = ac.createBufferSource();
+    const v = clamp(+(s.video.musicVol ?? 50), 0, 100) / 100, t0 = ac.currentTime + 0.05, end = t0 + (tl.total - from) / 1000;
+    src.buffer = buf; src.loop = true; src.connect(g); g.connect(dest);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.6); g.gain.setValueAtTime(v, Math.max(t0 + 0.7, end - 1.6)); g.gain.linearRampToValueAtTime(0.0001, end);
+    src.start(t0, (from / 1000) % buf.duration); src.stop(end + 0.05);
+  } catch { toast('That audio file could not be played'); }
+}
+function faceSync(t, play) { const v = MEDIA.face; if (!v) return; if (play) { v.currentTime = (t / 1000) % (v.duration || 1); v.play().catch(() => {}); } else v.pause(); }
+function drawOverlays(ctx, cw, ch, s, f) {
+  const V = s.video || {}, k = cw / 1080;
+  const src = f.sceneState || s;
+  let cap = ''; if (!f.scene) for (let i = Math.min(f.n, src.messages.length) - 1; i >= 0; i--) { if (src.messages[i].caption) { cap = src.messages[i].caption; break; } }
+  const bigText = (t, y, size) => { ctx.save(); ctx.font = `800 ${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    mctx.font = ctx.font; const ls = wrap(t, cw * 0.84).slice(0, 3); ls.forEach((l, i) => { const yy = y + (i - (ls.length - 1) / 2) * size * 1.18; ctx.lineWidth = size * 0.2; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(l, cw / 2, yy); ctx.fillStyle = '#fff'; ctx.fillText(l, cw / 2, yy); }); ctx.restore(); };
+  if (V.title) bigText(V.title, ch * 0.07, Math.round(60 * k));
+  if (s.out?.label) fictionLabel(ctx, cw, ch, s, 2.5 * k);
+  if (cap) bigText(cap, ch * 0.8, Math.round(58 * k));
+  const fv = MEDIA.face;
+  if (fv && fv.readyState >= 2 && V.faceOn !== false) {
+    const fw = cw * 0.3, fh = fw * (fv.videoHeight / (fv.videoWidth || 1) || 1.33), pos = V.facePos || 'tr', m = cw * 0.04;
+    const x = pos[1] === 'l' ? m : cw - m - fw, y = pos[0] === 't' ? (V.title ? ch * 0.14 : m) : ch - m - fh;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24 * k; ctx.fillStyle = '#000'; rr(ctx, x, y, fw, fh, 28 * k); ctx.fill(); ctx.restore();
+    ctx.save(); rr(ctx, x, y, fw, fh, 28 * k); ctx.clip(); ctx.drawImage(fv, x, y, fw, fh); ctx.restore();
+    ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 5 * k; rr(ctx, x, y, fw, fh, 28 * k); ctx.stroke(); ctx.restore();
+  }
 }
 let sfxCtx = null;
 const stopSfx = () => { try { sfxCtx?.close(); } catch {} sfxCtx = null; };
@@ -5159,7 +5586,8 @@ async function play(from = 0) {
   root.querySelectorAll('[data-act="play"]').forEach((b) => { if (b.classList.contains('ap-playbtn')) b.innerHTML = ICONS.pause; else b.textContent = '■ Stop'; });
   const tl = timeline(st);
   if (from >= tl.total - 50) from = 0;
-  stopSfx(); const AC = window.AudioContext || window.webkitAudioContext; if (AC && AU(st).on) { sfxCtx = new AC(); scheduleSfx(sfxCtx, sfxCtx.destination, st, tl, from); }
+  stopSfx(); const AC = window.AudioContext || window.webkitAudioContext; if (AC && (AU(st).on || MEDIA.music)) { sfxCtx = new AC(); scheduleSfx(sfxCtx, sfxCtx.destination, st, tl, from); scheduleMusic(sfxCtx, sfxCtx.destination, st, tl, from); }
+  faceSync(from, true);
   const t0 = performance.now() - from;
   const step = () => {
     const t = performance.now() - t0;
@@ -5170,7 +5598,7 @@ async function play(from = 0) {
   step();
 }
 function stopPlay(ended = false) {
-  cancelAnimationFrame(raf); stopSfx();
+  cancelAnimationFrame(raf); stopSfx(); faceSync(0, false);
   if (!ui.playing) return;
   ui.playing = false;
   if (APP) syncDock();
@@ -5193,14 +5621,15 @@ async function exportVideo() {
     const fps = +s.video.fps || 30;
     const stream = cv.captureStream(fps);
     const AC = window.AudioContext || window.webkitAudioContext; let ac = null, adest = null;
-    if (AC && AU(s).on && AU(s).vol > 0) { ac = new AC(); adest = ac.createMediaStreamDestination(); adest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr)); }
+    if (AC && ((AU(s).on && AU(s).vol > 0) || MEDIA.music)) { ac = new AC(); adest = ac.createMediaStreamDestination(); adest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr)); }
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.min(40e6, Math.round(cw * ch * fps * 0.12)) });
     const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     const done = new Promise((r) => (rec.onstop = r));
     const tl = timeline(s);
     videoFrame(ctx, cw, ch, s, frameAt(s, tl, 0));
     rec.start(250);
-    if (ac) { await ac.resume(); scheduleSfx(ac, adest, s, tl, 0); }
+    if (ac) { await ac.resume(); scheduleSfx(ac, adest, s, tl, 0); await scheduleMusic(ac, adest, s, tl, 0); }
+    faceSync(0, true);
     const t0 = performance.now();
     await new Promise((res) => {
       const step = () => {
@@ -5214,7 +5643,7 @@ async function exportVideo() {
       };
       step();
     });
-    rec.stop(); await done; try { ac?.close(); } catch {}
+    rec.stop(); await done; faceSync(0, false); try { ac?.close(); } catch {}
     const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
     download(new Blob(chunks, { type: mime.split(';')[0] }), `${fileBase(s)}.${ext}`);
     if (status) status.textContent = `Done — ${ext.toUpperCase()} downloaded.`;
@@ -5321,6 +5750,7 @@ function appShell() {
   <div class="ap-msheet ap-mdoc" role="dialog" aria-label="View actions" hidden><div class="ap-mhead"><b data-ui="mdoctitle">View</b><button type="button" class="ap-shbtn" data-act="m-closeall" aria-label="Close">${ICONS.x}</button></div>
     <button type="button" data-act="doc-rename">${ICONS.pencil}<span>Rename view</span></button>
     <button type="button" data-act="doc-dup">${ICONS.copy}<span>Duplicate view</span></button>
+    <label class="ap-dupas">${ICONS.copy}<span>Duplicate as</span><select data-ui="dupas" aria-label="Duplicate as another app"><option value="">another app…</option>${ALL_APPS.concat(CHAT.filter((p) => !ALL_APPS.includes(p))).map((p) => `<option value="${p}">${esc(LABELS[p] || cap(p))}</option>`).join('')}</select></label>
     <button type="button" data-act="doc-move" data-k="-1">${ICONS.back}<span>Move earlier</span></button>
     <button type="button" data-act="doc-move" data-k="1"><span class="flip">${ICONS.back}</span><span>Move later</span></button>
     <button type="button" class="danger" data-act="doc-del">${ICONS.trash}<span>Delete view</span></button></div>
@@ -5546,6 +5976,7 @@ function previewControls(withDark = true) {
     <div class="ap-zoom"><button type="button" data-act="zoom-step" data-d="-5" aria-label="Zoom out">${ICONS.minus}</button><input type="range" min="40" max="200" step="1" data-k="out.zoom" data-num value="${O.zoom}" aria-label="Zoom"><button type="button" data-act="zoom-step" data-d="5" aria-label="Zoom in">${ICONS.plus}</button></div>
     <p class="ap-lbl">Background</p><div class="ap-bgs">${BGS.map((c) => `<button type="button" data-act="setv" data-k="out.bg" data-v="${c}" style="background:${c}" class="${O.bg === c ? 'on' : ''}" aria-label="Background ${c}"></button>`).join('')}<input type="color" data-k="out.bg" value="${toHex(O.bg)}" aria-label="Custom background"></div>`;
   }
+  h += `<div class="ap-togs">${tog('out.label', '“Fictional mockup” label', !!O.label)}</div>${O.label ? `<input type="text" data-k="out.labelText" value="${esc(O.labelText || 'Fictional mockup')}" maxlength="40" aria-label="Label text" style="margin:6px 0 4px;width:100%">` : ''}`;
   h += `<p class="ap-lbl">Appearance</p><div class="ap-togs">${withDark ? tog('dark', 'Dark mode', st.dark, 'moon') : ''}`;
   if (chat) h += tog('show.status', 'Status bar', S.status, 'signal') + tog('show.messagesOnly', 'Messages only', S.messagesOnly, 'list') + tog('show.dates', 'Conversation date', S.dates, 'cal') + tog('show.times', 'Message times', S.times, 'clock') + (PB(st) === 'whatsapp' && st.os !== 'android' ? tog('show.pay', 'Payments button (₹)', S.pay ?? IN_INDIA, 'rupee') : '');
   return h + '</div>';
@@ -5598,6 +6029,7 @@ function vidControls() {
     <div class="vc-master"><label class="ap-tog"><span>Sound</span><input type="checkbox" data-k="video.audio.on" ${A.on ? 'checked' : ''}><i aria-hidden="true"></i></label><div class="vc-vol"><input type="range" min="0" max="100" data-k="video.audio.vol" data-num value="${A.vol}" aria-label="Master volume"><span>${A.vol}%</span></div></div>
     ${segBtns('video.audio.profile', A.profile, [['auto', 'Match app'], ['balanced', 'Balanced'], ['pop', 'Pop'], ['glass', 'Glass'], ['soft', 'Soft'], ['chime', 'Chime'], ['subtle', 'Subtle'], ['punchy', 'Punchy']])}<p class="hint">All sounds are made in your browser. “Match app” picks a style that suits this chat app; none are the apps’ own sounds. Call screens get a ringtone.</p>
     ${vol('click', 'Typing clicks', A.click, A.clickVol, 'click')}${vol('sent', 'Sent sound', A.sent, A.sentVol, 'sent')}${vol('recv', 'Received sound', A.recv, A.recvVol, 'recv')}
+    ${videoExtras()}
     <p class="hint">Sounds play in the preview and are mixed into the exported video. Length ≈ ${Math.round(timeline(st).total / 1000)} s.</p>
     <button type="button" class="link" data-view="export">More export settings →</button>`;
 }
@@ -5617,8 +6049,9 @@ function panelProjects() {
     <div class="add-row">${projects.length ? '<button type="button" class="btn btn-sm btn-primary" data-act="zip-all">⬇ All projects as PNG ZIP</button>' : ''}<label class="btn btn-sm">Import JSON<input type="file" accept="application/json,.json" data-import="1" hidden></label><button type="button" class="btn btn-sm" data-act="cur-json">Export current JSON</button></div></div>`;
 }
 function panelGallery() {
-  return `<div class="ap-pad"><h3>Gallery</h3><p class="hint">Start from a template — it opens in a new tab in the ${LABELS[isPost(st) ? 'whatsapp' : st.platform]} style.</p>
-    <div class="ap-gal">${TEMPLATES().map((t, i) => `<button type="button" class="ap-tpl" data-act="tpl" data-k="${i}"><canvas data-tpl="${i}" aria-hidden="true"></canvas><span>${esc(t.name)}</span></button>`).join('')}</div></div>`;
+  const T = TEMPLATES();
+  return `<div class="ap-pad"><h3>Gallery</h3><p class="hint">Start from a template — it opens in a new tab in the ${LABELS[isPost(st) ? 'whatsapp' : st.platform]} style.</p><input type="search" data-ui="tplq" placeholder="Search templates" aria-label="Search templates">
+    <div class="ap-gal">${T.map((t, i) => `<button type="button" class="ap-tpl" data-act="tpl" data-k="${i}" data-q="${esc((t.name + ' ' + tplKind(t, i)).toLowerCase())}"><canvas data-tpl="${i}" aria-hidden="true"></canvas><span>${esc(t.name)}</span><small>${tplKind(t, i)}</small></button>`).join('')}</div><p class="hint tpl-none" hidden>No templates match.</p></div>`;
 }
 function drawThumbs() {
   const T = TEMPLATES(), plat = isPost(st) ? 'whatsapp' : st.platform;
@@ -5645,6 +6078,7 @@ function panelExport() {
       <div class="add-row"><button type="button" class="btn btn-sm btn-primary" data-act="png">⬇ Download PNG</button><button type="button" class="btn btn-sm" data-act="copy">Copy image</button>${post && (st.post.images || []).length > 1 ? '<button type="button" class="btn btn-sm" data-act="slides-zip">⬇ All slides (ZIP)</button>' : ''}</div>
     </div>
     ${post ? '' : panelVideo()}
+    ${batchSec()}
     <p class="ent-note" role="note"><strong>For entertainment purposes only.</strong> Your export is a fictional mockup. Don't present it as a real conversation or use it to mislead, impersonate, harass or defraud anyone. <a href="/acceptable-use/" target="_blank" rel="noopener">Acceptable use</a></p>
     <div class="sec"><h3>Share</h3><p class="hint">Creates a link that opens this document in the studio. Large photos are left out to keep links short.</p><button type="button" class="btn btn-sm" data-act="share">Copy share link</button></div></div>`;
 }
@@ -6077,12 +6511,14 @@ function qeAction(act, b) {
 /* swipe, drag or mouse-wheel on the phone preview scrolls a long chat */
 const LIST_CHAT = { iginbox: ['instagram', 'instagram-dm-generator'], wainbox: ['whatsapp', 'whatsapp-chat-generator'], imsginbox: ['imessage', 'imessage-generator'], snapinbox: ['snapchat', 'snapchat-chat-generator'], ttinbox: ['tiktokdm', 'tiktok-dm-generator'], msgrinbox: ['messenger', 'messenger-chat-generator'] };
 const NOTIF_APP = { whatsapp: ['WhatsApp', '#25D366'], imessage: ['Messages', '#34C759'], ios6: ['Messages', '#34C759'], instagram: ['Instagram', '#E1306C'], messenger: ['Messenger', '#0A7CFF'], telegram: ['Telegram', '#2AABEE'], snapchat: ['Snapchat', '#FFFC00'], xdm: ['X', '#000000'], discord: ['Discord', '#5865F2'], tiktokdm: ['TikTok', '#000000'], signal: ['Signal', '#3A76F0'], threadsdm: ['Threads', '#000000'], linkedin: ['LinkedIn', '#0A66C2'], gmessages: ['Messages', '#0B57D0'] };
-function msgToNotif(id) {
-  const m = st.messages.find((q) => q.id === id); if (!m) return;
+function notifFor(s0, m) { const st = s0;
   const [app, color] = NOTIF_APP[st.platform] || [LABELS[st.platform] || 'Messages', '#34C759'], p = m.from === 'me' ? { name: 'You', avatar: st.meAvatar } : person(st, m);
   const who = m.from === 'me' ? 'You' : (st.group ? st.title : st.title);
   const text = m.type === 'image' ? (m.text ? '📷 ' + m.text : '📷 Photo') : m.type === 'voice' ? '🎤 Voice message (' + (m.dur || '0:12') + ')' : m.type === 'call' ? (CALLS[m.call] || 'Call') : m.type === 'poll' ? '📊 ' + (m.text || 'Poll') : m.type === 'location' ? '📍 ' + (m.text || 'Location') : m.type === 'snap' ? 'from ' + who : (m.text || '');
-  const n = { app, icon: '', color, sender: st.group ? st.title : who, avatar: st.group ? st.avatar : (m.from === 'me' ? st.meAvatar || '' : st.avatar || ''), avatarColor: p.color || '#8E8E93', title: st.group ? st.title + (m.from === 'me' ? '' : ' → ' + (p.name || '')) : who, text: st.group && m.from !== 'me' ? (p.name || '') + ': ' + text : text, time: 'now' };
+  return { app, icon: '', color, sender: st.group ? st.title : who, avatar: st.group ? st.avatar : (m.from === 'me' ? st.meAvatar || '' : st.avatar || ''), avatarColor: p.color || '#8E8E93', title: st.group ? st.title + (m.from === 'me' ? '' : ' → ' + (p.name || '')) : who, text: st.group && m.from !== 'me' ? (p.name || '') + ': ' + text : text, time: 'now' };
+}
+function msgToNotif(id) {
+  const m = st.messages.find((q) => q.id === id); if (!m) return; const n = notifFor(st, m);
   const next = JSON.parse(JSON.stringify(st)); next.platform = 'lockscreen'; const L = X(next); L.notifs = [n, ...(L.notifs || []).slice(0, 2)];
   stopPlay();
   if (APP) { Object.assign(st, next); renderAll(); toast('Notification made — it is the first one on the lock screen'); return; }

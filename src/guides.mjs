@@ -254,4 +254,96 @@ export const GUIDES = [
 <p>Yes. Polls, locations, story replies, edits and reactions all appear in exported videos and GIFs.</p>
 `,
   },
+  {
+    slug: 'guides/texting-story-series',
+    nav: 'Plan a texting-story series',
+    title: 'How to Make a Texting-Story Series | DummyDetail',
+    desc: 'Plan and make a texting-story series: recurring characters, episode structure, cliffhangers, consistent looks and a repeatable video workflow. Free, in your browser.',
+    h1: 'How to make a texting-story series that people follow',
+    published: '2026-12-18', updated: '2026-12-18', minutes: 6,
+    summary: 'Save your characters once, give every episode the same opening and a cliffhanger ending, keep the app, colours and phone settings the same across episodes, and use scenes (a lock-screen notification, the chat, then a call) so each episode feels like part of one story.',
+    related: ['texting-story-maker', 'chat-video-maker', 'whatsapp-chat-generator', 'imessage-generator'],
+    body: `
+<h2 id="characters">How do you keep characters consistent?</h2>
+<p><strong>Create each character once and reuse them.</strong> In the Library tab, choose “Save current person” for each one: their name, photo or cartoon avatar, Snapchat streak and verified badge are kept. In later episodes, apply the saved person instead of retyping them, so nothing changes by accident between parts.</p>
+<ul>
+  <li>Use invented names and photos you made or have permission to use.</li>
+  <li>Give each character a habit people recognise: one always sends voice notes, one replies with a single emoji.</li>
+</ul>
+
+<h2 id="structure">What should each episode look like?</h2>
+<ol class="steps">
+  <li><strong>Open the same way:</strong> in the Video tab, set “Start with” to a lock-screen notification. Viewers learn that this is how a new part begins.</li>
+  <li><strong>Keep it short:</strong> 8 to 15 messages is often enough for one beat of the story.</li>
+  <li><strong>End on a cliffhanger:</strong> a message that is deleted, a “Forwarded many times” screenshot, or “End with: incoming call screen”.</li>
+  <li><strong>Number it:</strong> put “Part 3” in the video title so people can find the earlier parts.</li>
+</ol>
+
+<h2 id="workflow">How do you make episodes faster?</h2>
+<ul>
+  <li><strong>Projects:</strong> save each episode as a project, and duplicate the last one to start the next.</li>
+  <li><strong>Two chats in one video:</strong> make the side chat (for example, the group chat gossiping), press “Share link”, and paste it under “Then show another chat” in the main episode.</li>
+  <li><strong>Captions:</strong> add a caption to the messages that need context, such as “She still hadn’t replied…”.</li>
+  <li><strong>Templates:</strong> search the templates on any chat page for a starting point, then rewrite it in your characters’ voices.</li>
+</ul>
+
+<h2 id="look">How do you keep the look the same?</h2>
+<p><strong>Pick one app style, one phone shape and one export size, and keep them for the whole series.</strong> Note the settings (for example: iMessage, light mode, 9:16, 1080p, “Match app” sounds) in your first project’s name so you can copy them later.</p>
+
+<h2 id="use-responsibly">How do you keep it clearly fictional?</h2>
+<p><strong>Say it is a story.</strong> Use invented characters, add “fictional story” to your captions or description, and turn on the optional “Fictional mockup” label if you like. Never base an episode on a real person’s private messages. See the <a href="/acceptable-use/">acceptable use policy</a>.</p>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>How long should one episode be?</h3>
+<p>Short enough to finish in one sitting on a phone: many creators aim for 30 to 90 seconds. Use the Speed setting (and, in the full studio, the pause setting) to tune it.</p>
+<h3>Can I reuse an episode in another app style?</h3>
+<p>Yes. Switch the app style on the page, or in the studio use “Duplicate as” and pick another app.</p>
+<h3>Do I need to sign up to save episodes?</h3>
+<p>No. Projects are saved in your browser on this device. Use the JSON button next to each project in the Library to keep a backup.</p>
+`,
+  },
+  {
+    slug: 'guides/accessible-chat-videos',
+    nav: 'Accessible chat videos',
+    title: 'Accessibility Tips for Chat and Texting-Story Videos | DummyDetail',
+    desc: 'Make chat videos more people can follow: readable text size, pacing, captions, contrast, sound that is not essential, and alt text for screenshots.',
+    h1: 'Accessibility tips for chat videos and screenshots',
+    published: '2026-12-18', updated: '2026-12-18', minutes: 5,
+    summary: 'Use a large export size and few messages per screen, slow the pacing so each message can be read, add captions for anything only heard, keep good contrast (light or dark mode, not busy wallpapers), and write alt text or a description when you post a screenshot.',
+    related: ['chat-video-maker', 'texting-story-maker', 'imessage-generator', 'whatsapp-chat-generator'],
+    body: `
+<h2 id="read">How do you make the text easy to read?</h2>
+<ul>
+  <li><strong>Fill the frame:</strong> export videos in 9:16 at 1080p or higher, and avoid the 16:9 format for chats, where the phone ends up small.</li>
+  <li><strong>Fewer, shorter messages:</strong> people read at different speeds. Split long messages into two or three short ones.</li>
+  <li><strong>Avoid busy wallpapers</strong> behind the bubbles, and keep the default bubble colours, which have strong contrast.</li>
+</ul>
+
+<h2 id="pace">How fast should messages appear?</h2>
+<p><strong>Slower than you think.</strong> Set the speed to 0.75×, or in the full studio choose the “Natural” or “Deliberate” pause before typing. Add a “Delay s” to the important messages so viewers have time to react. Pause a test export on each message: if you can’t finish reading it, slow it down.</p>
+
+<h2 id="sound">What about sound?</h2>
+<p><strong>Treat sound as extra, never essential.</strong> Many people watch muted, and some can’t hear the audio. If a moment depends on sound, such as a ringtone or a voice note, add a caption that says what happens (“Mom is calling…”). Keep background music low under the message sounds; the Music volume slider helps.</p>
+
+<h2 id="captions">How do you add captions?</h2>
+<p><strong>Each message has a “Video caption” field.</strong> The caption appears in large outlined text near the bottom of the video and stays until the next caption. Use it for context, for voice notes and for anything said in a call. The “Title at the top” field names the episode.</p>
+
+<h2 id="alt">What about screenshots you post?</h2>
+<p><strong>Describe them.</strong> Most platforms let you add alt text to images: summarise who is talking and what the key messages say. In the DummyDetail editor itself, the preview can be read by screen readers and moved through with the keyboard: focus the preview, then use the up and down arrow keys to go from message to message.</p>
+
+<h2 id="motion">Is there anything to avoid?</h2>
+<ul>
+  <li>Fast flashing or rapid scene changes. Scene slides in DummyDetail are short and smooth; avoid stacking many of them.</li>
+  <li>Text only in emoji. Screen readers read emoji names, which can be long; mix them with words.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>Are the captions burned into the video?</h3>
+<p>Yes. They are part of the picture, so they show on every platform, even ones without caption support.</p>
+<h3>Can I add a separate subtitle file?</h3>
+<p>Not yet. Most platforms can also generate captions from speech, but a chat video has little speech, so the caption field is the better choice.</p>
+<h3>Does the optional “Fictional mockup” label affect readability?</h3>
+<p>It is small, high-contrast and placed above the message bar, so it does not cover messages.</p>
+`,
+  },
 ];

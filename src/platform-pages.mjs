@@ -326,6 +326,22 @@ export const PLATFORMS = [
     uses: ['"Mom is calling" moments in texting stories', 'Prank and comedy skits', 'Thumbnails'],
     faqs: [['Can I show a call in progress?', 'Yes. Set the state to "In a call" and type the timer, for example 03:12.'], ['Can I use it as proof of a call?', 'No. It is a mockup; never use it as evidence.']] },
 
+  { type: 'screens', p: 'recents', slug: 'missed-calls-screen-generator', nav: 'Missed calls', kw: 'missed calls screenshot', sec: [], index: false,
+    title: 'Missed Calls Screen Mockup | DummyDetail', desc: 'A phone Recents list with missed calls in red, call counts, labels and times, in an iPhone or Android style. Free PNG.',
+    answer: 'This screen draws a phone Recents list: missed calls in red with a count such as "Mom (3)", incoming and outgoing calls, labels like "mobile" and times. Switch between an iPhone-style and an Android-style list, show all calls or missed only, then export a PNG with DummyDetail.',
+    look: 'A Recents list with All and Missed tabs, red missed calls and a tab bar at the bottom.', uses: ['"15 missed calls from Mom" moments in texting stories', 'Video thumbnails', 'App design'],
+    faqs: [['Can I show missed calls only?', 'Yes. Choose "Missed only" and only red rows remain.'], ['Can I use it as proof of a call?', 'No. It is a mockup; never use it as evidence.']] },
+  { type: 'screens', p: 'androidshade', slug: 'android-notification-shade-mockup', nav: 'Android notifications', kw: 'android notification mockup', sec: [], index: false,
+    title: 'Android Notification Shade Mockup | DummyDetail', desc: 'An Android-style notification shade with quick settings tiles, brightness, and notifications grouped by app. Free PNG.',
+    answer: 'This screen draws an Android-style pulled-down notification shade: the clock and date, quick settings tiles you can switch on or off, a brightness bar, and notifications that group into one card when they come from the same app. Export a PNG with DummyDetail.',
+    look: 'A dark or light shade with rounded quick-settings tiles and grouped notification cards.', uses: ['Opening shots for videos', 'Push notification copy reviews', 'App design'],
+    faqs: [['How do I group notifications?', 'Put notifications from the same app next to each other; they join into one card.'], ['Is there a light version?', 'Yes. Switch off Dark theme.']] },
+  { type: 'screens', p: 'datematch', slug: 'dating-match-screen-mockup', nav: 'Dating match', kw: 'dating app match screen mockup', sec: [], index: false,
+    title: 'Dating App Match Screen Mockup | DummyDetail', desc: 'A "You matched!" screen with two photos, plus a matches list with new matches and messages. Our own design. Free PNG.',
+    answer: 'This screen draws a dating-app match moment in DummyDetail’s own design: two tilted photos, a headline such as "You matched!", a message field, and a matches list with new matches and conversations. Choose the colours and export a PNG.',
+    look: 'A colourful gradient with two round photos and a heart, or a white matches list.', uses: ['Texting-story openers', 'Dating-app UI concepts', 'Comedy skits'],
+    faqs: [['Is this a copy of a real dating app?', 'No. It is our own design that works for any dating story.'], ['Can I use someone else’s photo?', 'Only with their permission. Never use it to catfish or impersonate anyone.']] },
+
   // ── stories ──
   { type: 'story', p: 'igstory', slug: 'instagram-story-generator', nav: 'Instagram story', kw: 'fake instagram story maker', sec: ['fake instagram story', 'fake instagram story template', 'instagram story generator'],
     title: 'Fake Instagram Story Maker – Free Templates | DummyDetail', desc: 'Make an Instagram story mockup: photo, progress bars, username, text, music line, link sticker and reply bar. Free PNG, no watermark.',

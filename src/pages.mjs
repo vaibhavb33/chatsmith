@@ -372,6 +372,37 @@ export const pages = [
     h1: 'Free forever: here’s why',
     lead: 'No trials, no passes, no subscriptions. Features that other fake chat tools lock behind “Pro” are free here.',
   },
+  { type: 'page', slug: 'whats-new', nav: 'What’s new',
+    kw: { primary: 'dummydetail updates', intent: 'Navigational', vol: 'n/a', kd: 'n/a', secondary: [], longtail: [] },
+    title: 'What’s New in DummyDetail | DummyDetail', desc: 'Recent DummyDetail updates: new message types, video scenes, GIF export, new screens and editor improvements, newest first.', h1: 'What’s new',
+    body: `<p class="answer"><strong>A list of what changed in DummyDetail, newest first.</strong> Everything listed is free and works in your browser.</p>
+<h2 id="2026-12-18">18 December 2026</h2>
+<ul>
+  <li><strong>New message types:</strong> files and documents, contact cards, link previews, “Forwarded” and “Forwarded many times” labels, group events such as “Sam added Priya”, @mentions, “Opened” view-once photos, and thread replies in Discord and Slack.</li>
+  <li><strong>Video scenes:</strong> start on a lock-screen notification, continue with a second chat from a share link, and end on an incoming call, with a slide between scenes. Plus finger taps, a title and captions, your own background music and your own face in a corner.</li>
+  <li><strong>New screens:</strong> a missed calls list (iPhone or Android style), an Android notification shade, and a dating match screen with a matches list.</li>
+  <li><strong>Faster work:</strong> searchable templates on every chat page, this chat in 8 apps as one ZIP, many versions from a CSV spreadsheet, view-only share links, an optional “Fictional mockup” label, and “Duplicate as” another app in the studio.</li>
+  <li><strong>Earlier the same day:</strong> polls, locations, story replies, edited messages, animated GIFs, GIF export, phone frames, screens ZIP, undo on generator pages, sound styles, WhatsApp channels and communities, Telegram channel mode, more cartoon avatar options, keyboard access and an offline note.</li>
+  <li><strong>Snapchat:</strong> a redesigned story, Snap status cards, streaks, a chat list with streaks, and the X DM layout updated.</li>
+</ul>
+<h2 id="2026-12-17">17 December 2026</h2>
+<ul>
+  <li><strong>Use the phone itself:</strong> type into the phone’s message bar, add photos from its + button, swipe a message to reply, long-press to react.</li>
+  <li><strong>Live details:</strong> typing indicator, read receipts, online and “last seen” status, and voice and video calls from the chat header.</li>
+  <li><strong>Instagram DM:</strong> the newer iOS look, with header icons you can replace.</li>
+</ul>
+<h2 id="2026-12-14">14 December 2026</h2>
+<ul>
+  <li><strong>iPhone lock screen</strong> in the newer iOS layout.</li>
+  <li><strong>Editor:</strong> the add sheet stays open, the chat preview scrolls, and replies are easier to make.</li>
+</ul>
+<p>Have an idea? <a href="mailto:dummydetaills@gmail.com?subject=DummyDetail%20idea">Email us</a>.</p>` },
+  { type: 'page', slug: 'examples', nav: 'Examples', examples: true,
+    kw: { primary: 'fake chat examples', intent: 'Informational', vol: 'n/a', kd: 'n/a', secondary: [], longtail: [] },
+    title: 'Chat Mockup Examples | DummyDetail', desc: 'Example chat mockups made with DummyDetail: WhatsApp, iMessage, Snapchat, Discord, lock screens and more. All fictional; open any of them in the editor.', h1: 'Examples',
+    body: `<p class="answer"><strong>These examples are made by us with DummyDetail’s own sample text. Every person, group and message in them is fictional.</strong> Open any example in the editor to change it.</p>
+<!--EXAMPLES-->
+<p>Use mockups for stories, design, teaching and parody. Don’t present them as real conversations. See the <a href="/acceptable-use/">acceptable use policy</a>.</p>` },
   { type: 'page', slug: 'about', nav: 'About', noindexNot: true,
     kw: { primary: 'dummydetail', intent: 'Navigational', vol: 'L', kd: 'Low', secondary: [], longtail: [] },
     title: 'About: Who Makes DummyDetail and How | DummyDetail', desc: 'What DummyDetail is, who builds it, how it keeps your chats private on your device, and how to use it responsibly.', h1: 'About DummyDetail',
