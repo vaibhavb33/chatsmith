@@ -92,7 +92,7 @@ const SPEC = {
   imessage: { hdr: { glass: 1, center: 'stack', av: 52, right: ['video'] }, inp: { glass: 1, left: ['plus'], ph: 'iMessage', inside: ['mic'], send: 'in' } },
   telegram: { hdr: { glass: 1, center: 'capsule', avRight: 42 }, inp: { glass: 1, left: ['clip'], ph: 'Message', inside: ['sticker'], right: ['mic'] },
     hdrA: { back: 'arrow', av: 40, right: ['dotsV'], bar: ['#517DA2', '#212D3B'], fg: '#FFFFFF', noLine: 1 }, inpA: { field: false, ph: 'Message', insideL: ['smile'], inside: ['clip'], right: ['mic'], send: 'plane' } },
-  xdm: { headerH: 92, hdr: { glass: 1, center: 'stack', av: 46, right: ['video'] }, inp: { glass: 1, left: ['plus'], ph: 'Message', inside: ['mic'], send: 'in' } },
+  xdm: { headerH: 40, hdr: { glass: 1, center: 'stack', av: 46, right: ['video'] }, inp: { glass: 1, left: ['plus'], ph: 'Message', inside: ['mic'], send: 'in' } },
   instagram: { hdr: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 } },
   tiktokdm: { hdr: { back: 'arrow', av: 36, dot: 1, nameF: `700 16px ${FONT}`, right: ['flag', 'dots'] }, inp: { ph: 'Send a message…', inside: ['at', 'smile', 'image'], plane: 1, fh: 42 } },
   messenger: { hdr: { back: 'arrow', backC: 'accent', ic: 'accent', av: 36, dot: 1, right: ['phone', 'video'], noLine: 1 }, inp: { ic: 'accent', inIc: 'accent', left: ['plus', 'camera', 'image', 'mic'], ph: 'Message', inside: ['smile'], right: ['thumb'], send: 'plane', line: false } },
@@ -120,6 +120,9 @@ Object.assign(SPEC.whatsapp, { doodle: ['rgba(150,132,104,.13)', 'rgba(255,255,2
 Object.assign(SPEC.telegram, { doodle: ['rgba(60,110,40,.16)', 'rgba(255,255,255,.04)'] });
 SPEC.instagram = { ...SPEC.instagram, intro: 'ig', hdr: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 }, hdrA: { back: 'arrow', av: 34, nameF: `700 15.5px ${FONT}`, right: ['phone', 'video'], noLine: 1 } };
 Object.assign(THEMES.snapchat, { headerH: 62, inputH: 52 });
+Object.assign(THEMES.xdm, { pill: true, lhK: 1.2, headerH: 40, inputH: 104, radius: 20, fs: 16.5, px: 14, py: 9, side: 20, gap: 4, groupGap: 12, maxW: 0.78, avatarIn: false, intro: 'x' });
+Object.assign(THEMES.xdm.light, { in: '#F0F0F0', inText: '#0F1419', dateText: '#536471', sub: '#536471', meta: '#536471', field: '#F0F0F0', placeholder: '#8B98A5', bg: '#FFFFFF', header: '#FFFFFF', input: '#FFFFFF' });
+Object.assign(THEMES.xdm.dark, { in: '#202327', inText: '#E7E9EA', dateText: '#71767B', sub: '#71767B', meta: '#71767B', field: '#202327', placeholder: '#71767B', bg: '#000000', header: '#000000', input: '#000000' });
 THEMES.snapchat.light = { ...THEMES.snapchat.light, line: '#DCDCDE', dateText: '#8E8E93', meta: '#8E8E93', placeholder: '#9A9A9E' };
 THEMES.instagram.ios = { headerH: 79, inputH: 56,
   light: { bg: '#FFFFFF', header: '#FFFFFF', input: '#FFFFFF', field: '#F0F1F3', placeholder: '#8A8D91', dateText: '#8A8D91' },
@@ -546,6 +549,10 @@ function toonPanel() {
 }
 function toonPaint() { const pv = root.querySelector('.toon-pv'); if (!pv) return; const g = pv.getContext('2d'); g.clearRect(0, 0, 160, 160); g.fillStyle = '#E9E5FB'; g.beginPath(); g.arc(80, 80, 80, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(80, 80, 80, 0, 7); g.clip(); drawToon(g, toonOf(st), 0, 8, 160); g.restore(); }
 function toonApply() { if (toonActive(st) || st.toonOn) { const u = toonURL(toonOf(st)); st.avatar = u; st.toonOn = true; st.toonLen = u.length; } if (st.toonMe && st.meAvatar && st.meAvatar.length === st.toonMeLen) { st.meAvatar = toonURL(toonOf(st)); st.toonMeLen = st.meAvatar.length; } }
+function xRow() {
+  if (st.platform !== 'xdm' || st.group) return '';
+  return '<div class="row2">' + fT('joined', 'Joined (intro)', st.joined ?? 'March 2021', 'e.g. March 2021') + fT('followers', 'Followers (intro)', st.followers ?? '1,204', 'e.g. 1,204') + '</div><div class="row2">' + fT('xBell', 'Notifications badge', st.xBell ?? '6', 'blank = none') + fT('xPeople', 'Middle tab badge', st.xPeople ?? '1', 'blank = none') + '</div><div class="chk-row">' + fC('xTabs', 'Bottom tab bar', st.xTabs !== false) + fC('xHomeDot', 'Blue dot on Home', st.xHomeDot !== false) + '</div>';
+}
 function streakRow() {
   if (st.platform !== 'snapchat' || st.group) return '';
   return '<div class="row2">' + fT('streak', 'Streak 🔥', st.streak || '', 'e.g. 128 (blank = none)') + '<div class="chk-row" style="align-self:end">' + fC('streakEnd', 'About to end ⌛', !!st.streakEnd) + '</div></div>';
@@ -583,7 +590,7 @@ function chatLayout(s, n) {
 }
 function bubbleLayout(s, msgs, T) {
   const items = [];
-  const fs = T.fs, lh = Math.round(fs * 1.3), px = T.px, py = T.py;
+  const fs = T.fs, lh = Math.round(fs * (T.lhK || 1.3)), px = T.px, py = T.py;
   const avSpace = T.avatarIn ? 36 : T.avTop ? T.avTop + 8 : 0, avMe = T.avMe ? T.avTop + 8 : 0;
   const maxB = Math.round((W - avSpace - avMe - (T.timeOut ? 52 : 0)) * T.maxW + (T.timeOut ? 30 : 0));
   const same = (a, b) => a && b && a.type !== 'date' && b.type !== 'date' && a.from === b.from && (a.from === 'me' || !s.group || a.pid === b.pid);
@@ -591,6 +598,7 @@ function bubbleLayout(s, msgs, T) {
   msgs.forEach((m, i) => { if (m.from === 'me' && m.type !== 'date') lastMe = i; });
   let y = 10, intro = null;
   if (T.intro === 'ig' && !s.group && s.profileCard !== false) { intro = { y: 14 }; y += 250; }
+  if (T.intro === 'x' && !s.group && s.profileCard !== false) { intro = { y: 4 }; y += 144; }
   msgs.forEach((m, i) => {
     const prev = msgs[i - 1], next = msgs[i + 1];
     const it = { m, mine: m.from === 'me', first: !same(prev, m), last: !same(m, next) };
@@ -857,6 +865,7 @@ function bubble(ctx, it, T, fill) {
       const ex = mine ? x + w : x, sg = mine ? 1 : -1, ty = y + (T.tailY || 10);
       ctx.beginPath(); ctx.moveTo(ex - sg * 4, ty - 5); ctx.quadraticCurveTo(ex + sg * 3, ty - 4, ex + sg * 7, ty - 7); ctx.quadraticCurveTo(ex + sg * 4, ty + 2, ex - sg * 2, ty + 6); ctx.closePath(); ctx.fill();
     }
+  } else if (T.pill) { rr(ctx, x, y, w, h, r); ctx.fill();
   } else if (T.style === 'tri') {
     rr(ctx, x, y, w, h, r); ctx.fill();
     if (it.first) { const ex = mine ? x + w : x, sg = mine ? 1 : -1, ty = y + Math.min(20, h / 2); ctx.beginPath(); ctx.moveTo(ex - sg, ty - 6); ctx.lineTo(ex + sg * 6, ty); ctx.lineTo(ex - sg, ty + 6); ctx.closePath(); ctx.fill(); }
@@ -900,7 +909,7 @@ function drawItem(ctx, s, it, T, c, grad) {
   }
   const p = person(s, m);
   const { bx, by, bw, bh, mine } = it;
-  const fs = T.fs, lh = Math.round(fs * 1.3);
+  const fs = T.fs, lh = Math.round(fs * (T.lhK || 1.3));
   const textC = mine ? c.outText : c.inText;
   const metaC = mine ? c.metaOut : c.metaIn;
   if (it.nameAbove) txt(ctx, p.name, bx + (T.avTop ? 2 : 12), it.top + 7, `${T.avTop ? '13px' : '12px'} ${FONT}`, c.nameC || c.meta);
@@ -1382,6 +1391,12 @@ function drawInputSpec(ctx, s, T, c, y, SH, f, I) {
 }
 function drawIntro(ctx, s, c, y) {
   const p = { name: s.title, avatar: s.avatar, color: s.people[0]?.color };
+  if (TH(s).intro === 'x') {
+    const lf = `16px ${FONT}`, jn = s.joined ?? 'March 2021', fl = s.followers ?? '1,204', ls = [jn ? 'Joined ' + jn : '', fl ? fl + ' Followers' : ''].filter(Boolean); let yy = y + 44;
+    ls.forEach((l) => { txt(ctx, fit(lf, l, W - 40), W / 2, yy, lf, c.sub, 'center'); yy += 21.5; });
+    const bf = `600 16px ${FONT}`, bw = 127; ctx.fillStyle = s.dark ? '#202327' : '#F0F0F0'; rr(ctx, W / 2 - bw / 2, yy + 4, bw, 38, 19); ctx.fill();
+    txt(ctx, 'View profile', W / 2, yy + 23, bf, c.headerText, 'center'); return;
+  }
   if (TH(s).intro === 'ig') {
     const handle = (s.handle || s.title).toLowerCase().replace(/[^a-z0-9._]+/g, '.').replace(/^\.+|\.+$/g, '') || 'user';
     avatar(ctx, p, W / 2 - 48, y + 6, 96);
@@ -1441,6 +1456,47 @@ function drawToon(g, o, x, y, size) {
 }
 function toonURL(o) { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.fillStyle = '#E9E5FB'; g.fillRect(0, 0, 256, 256); drawToon(g, o, 0, 12, 256); return cv.toDataURL('image/png'); }
 const toonActive = (s) => !!(s.toonOn && s.avatar && s.toonLen === s.avatar.length);
+/* X DM: chevron, small photo, bold name + badge, grey video and phone (our own line icons) */
+function xHead(ctx, s, c, hp, sub, hy0, T) {
+  const hy = SB + 37;
+  const ink = c.headerText, grey = s.dark ? '#71767B' : '#8B98A5';
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; stroke(ctx, [[26, hy - 9.5], [17, hy], [26, hy + 9.5]], ink, 2.2); ctx.restore();
+  hitAdd(ctx, 'unread', '', 6, hy - 22, 34, 44);
+  avatar(ctx, hp, 70, hy - 15.5, 31);
+  const nf = `700 16.5px ${FONT}`, sf = `12.5px ${FONT}`, nx = 113, ny = sub ? hy - 8 : hy, nm = fit(nf, s.title, 280 - nx - (s.verified ? 20 : 0));
+  txt(ctx, nm, nx, ny, nf, ink); if (s.verified) IC.badge(ctx, nx + measure(nf, nm) + 11, ny, 6.6, '#1D9BF0');
+  if (sub) txt(ctx, fit(sf, sub, 280 - nx), nx, hy + 10, sf, c.sub);
+  ctx.save(); ctx.strokeStyle = grey; ctx.lineWidth = 1.9; ctx.lineJoin = 'round';
+  rr(ctx, 292, hy - 8.5, 15, 17, 3.5); ctx.stroke(); ctx.beginPath(); ctx.moveTo(307, hy - 2); ctx.lineTo(313, hy - 6); ctx.lineTo(313, hy + 6); ctx.lineTo(307, hy + 2); ctx.stroke(); ctx.restore();
+  callHit(ctx, 'video', 302, hy);
+  phoneIc(ctx, 356, hy, grey, 22, 0, true); callHit(ctx, 'phone', 356, hy);
+}
+function xBar(ctx, s, c, y, SH, f, T) {
+  const cy = y + 26, ink = c.headerText, text = f.input || '', grey = s.dark ? '#71767B' : '#8B98A5';
+  ctx.fillStyle = c.input; ctx.fillRect(0, y, W, SH - y);
+  ctx.fillStyle = c.field; ctx.beginPath(); ctx.arc(29, cy, 21, 0, 7); ctx.fill(); stroke(ctx, [[29, cy - 8], [29, cy + 8]], ink, 2); stroke(ctx, [[21, cy], [37, cy]], ink, 2);
+  const fx = 59, fw = W - fx - 15; ctx.fillStyle = c.field; rr(ctx, fx, cy - 21.5, fw, 43, 21.5); ctx.fill();
+  const tf = `16.5px ${FONT}`, tx = fx + 16;
+  ctx.save(); rr(ctx, fx, cy - 21.5, fw, 43, 21.5); ctx.clip();
+  if (text) { let shown = text; while (measure(tf, shown) > fw - 70 && shown.length > 1) shown = shown.slice(1); txt(ctx, shown, tx, cy, tf, ink); if (caretOn(f)) { ctx.fillStyle = '#1D9BF0'; ctx.fillRect(tx + measure(tf, shown) + 1, cy - 10, 2, 20); } }
+  else { txt(ctx, s.dark ? 'Message' : 'Message', tx + (f.caret != null ? 3 : 0), cy, tf, c.placeholder); if (f.caret === true) { ctx.fillStyle = '#1D9BF0'; ctx.fillRect(tx - 1, cy - 10, 2, 20); } }
+  ctx.restore();
+  if (text) { ctx.fillStyle = '#1D9BF0'; ctx.beginPath(); ctx.arc(fx + fw - 22, cy, 16, 0, 7); ctx.fill(); stroke(ctx, [[fx + fw - 22, cy + 7], [fx + fw - 22, cy - 7]], '#fff', 2.4); stroke(ctx, [[fx + fw - 28, cy - 1], [fx + fw - 22, cy - 7], [fx + fw - 16, cy - 1]], '#fff', 2.4); }
+  else { ctx.save(); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.lineCap = 'round'; rr(ctx, fx + fw - 30, cy - 11, 9, 15, 4.5); ctx.stroke(); ctx.beginPath(); ctx.arc(fx + fw - 25.5, cy - 1, 8, 0.1, Math.PI - 0.1); ctx.stroke(); stroke(ctx, [[fx + fw - 25.5, cy + 7], [fx + fw - 25.5, cy + 11]], ink, 2); ctx.restore(); }
+  if (s.xTabs === false) return;
+  // bottom tabs: home, search, people, bell, messages (active)
+  const ty = y + 81, xs = [39, 116, 195, 274, 351];
+  ctx.save(); ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  let x = xs[0]; ctx.beginPath(); ctx.moveTo(x - 10, ty - 1); ctx.lineTo(x, ty - 10); ctx.lineTo(x + 10, ty - 1); ctx.lineTo(x + 10, ty + 10); ctx.lineTo(x + 3, ty + 10); ctx.lineTo(x + 3, ty + 3); ctx.lineTo(x - 3, ty + 3); ctx.lineTo(x - 3, ty + 10); ctx.lineTo(x - 10, ty + 10); ctx.closePath(); ctx.stroke();
+  if (s.xHomeDot !== false) { ctx.fillStyle = '#1D9BF0'; ctx.beginPath(); ctx.arc(x + 9, ty - 11, 3.2, 0, 7); ctx.fill(); ctx.fillStyle = ink; }
+  x = xs[1]; ctx.beginPath(); ctx.arc(x - 2, ty - 2, 8.5, 0, 7); ctx.stroke(); stroke(ctx, [[x + 4.5, ty + 4.5], [x + 10, ty + 10]], ink, 2.2);
+  x = xs[2]; ctx.beginPath(); ctx.arc(x - 4, ty - 4, 4.5, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(x - 4, ty + 10, 8, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 6, ty - 3, 3.5, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 7, ty + 9, 6, Math.PI * 1.25, Math.PI * 1.8); ctx.stroke();
+  x = xs[3]; ctx.beginPath(); ctx.moveTo(x - 8, ty + 5); ctx.quadraticCurveTo(x - 7, ty - 11, x, ty - 11); ctx.quadraticCurveTo(x + 7, ty - 11, x + 8, ty + 5); ctx.lineTo(x + 10, ty + 7); ctx.lineTo(x - 10, ty + 7); ctx.closePath(); ctx.stroke(); ctx.beginPath(); ctx.arc(x, ty + 10, 3, 0, Math.PI); ctx.stroke();
+  x = xs[4]; ctx.beginPath(); ctx.ellipse(x, ty - 1, 11, 9.5, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 9, ty + 4); ctx.lineTo(x - 11, ty + 11); ctx.lineTo(x - 3, ty + 7.5); ctx.fill();
+  ctx.restore();
+  const badge = (bx, v) => { v = String(v ?? '').trim(); if (!v || v === '0') return; const bf = `500 12px ${FONT}`, w = Math.max(18, measure(bf, v) + 9); ctx.fillStyle = '#1D9BF0'; rr(ctx, bx, ty - 22, w, 18, 9); ctx.fill(); ctx.strokeStyle = c.input; ctx.lineWidth = 2; ctx.stroke(); txt(ctx, v, bx + w / 2, ty - 12.5, bf, '#fff', 'center'); };
+  badge(xs[2] + 3, s.xPeople ?? '1'); badge(xs[3] + 3, s.xBell ?? '6');
+}
 function snapHead(ctx, s, c, hp, sub, hy, T) {
   const ink = s.dark ? '#FFFFFF' : '#2B2B2B';
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; stroke(ctx, [[29.5, hy - 9.5], [20.5, hy], [29.5, hy + 9.5]], s.dark ? '#FFFFFF' : '#3A3A3C', 1.9); ctx.restore();
@@ -1546,6 +1602,7 @@ function drawHeader(ctx, s, T, c, f) {
   };
   if (s.platform === 'instagram' && s.os !== 'android') { igHead(ctx, s, c, hp, sub, hy); return; }
   if (s.platform === 'snapchat') { snapHead(ctx, s, c, hp, sub, hy, T); return; }
+  if (s.platform === 'xdm') { xHead(ctx, s, c, hp, sub, hy, T); return; }
   if (Hs) hdrSpec(ctx, s, T, c, Hs, hp, sub, hy, left, f);
   else switch (PB(s)) {
     case 'whatsapp':
@@ -1590,6 +1647,7 @@ function drawInput(ctx, s, T, c, y, SH, f) {
   hitAdd(ctx, 'compose', '', 0, y, W, T.inputH);
   if (s.platform === 'instagram' && s.os !== 'android') { igBar(ctx, s, c, y, SH, f); return; }
   if (s.platform === 'snapchat') { snapBar(ctx, s, c, y, SH, f, T); return; }
+  if (s.platform === 'xdm') { xBar(ctx, s, c, y, SH, f, T); return; }
   { const Is = pickSpec(s, T.inp, T.inpA); if (Is) { drawInputSpec(ctx, s, T, c, y, SH, f, Is); return; } }
   ctx.fillStyle = c.input; ctx.fillRect(0, y, W, SH - y);
   const cy = y + T.inputH / 2, text = f.input || '';
@@ -2186,8 +2244,8 @@ function homeInd(ctx, s, c, y = H) {
   if (s.os === 'android') rr(ctx, W / 2 - 54, y - 11, 108, 4, 2); else rr(ctx, W / 2 - 67, y - 13, 134, 5, 3);
   ctx.fill(); ctx.globalAlpha = 1;
 }
-function phoneIc(ctx, cx, cy, c, size = 26, rot = 0) {
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(size / 24, size / 24); ctx.translate(-12, -12); ctx.fillStyle = c; ctx.fill(PHONE_PATH); ctx.restore();
+function phoneIc(ctx, cx, cy, c, size = 26, rot = 0, line = false) {
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(size / 24, size / 24); ctx.translate(-12, -12); if (line) { ctx.strokeStyle = c; ctx.lineWidth = 1.9 * 24 / size; ctx.lineJoin = 'round'; ctx.stroke(PHONE_PATH); } else { ctx.fillStyle = c; ctx.fill(PHONE_PATH); } ctx.restore();
 }
 // Mixed-font word wrap: segs = [{t, font, color}] → lines of [{t, font, color, x}]
 function richWrap(segs, maxW) {
@@ -4062,7 +4120,7 @@ function panelChat() {
     <h3>${st.group ? 'Group' : 'Contact'}</h3>
     <div class="grp-seg" role="group" aria-label="Chat type"><button type="button" data-act="set-group" data-v="0" class="${st.group ? '' : 'on'}" aria-pressed="${!st.group}">${ICONS.profile} Private</button><button type="button" data-act="set-group" data-v="1" class="${st.group ? 'on' : ''}" aria-pressed="${!!st.group}">${ICONS.library} Group</button></div>
     <div class="row2">${fT('title', st.group ? 'Group name' : 'Name', st.title)}${fT('subtitle', 'Status line', st.subtitle, st.group ? 'Auto: member names' : 'online / Active now / last seen…')}</div>${st.group ? '' : statusChips()}
-    ${fF('data-file="avatar"', 'Profile photo', st.avatar, 'avatar')}${toonPanel()}${streakRow()}
+    ${fF('data-file="avatar"', 'Profile photo', st.avatar, 'avatar')}${toonPanel()}${streakRow()}${xRow()}
     <div class="row2">${fT('meName', 'Your name', st.meName, 'You')}</div>${st.platform === 'instagram' && !st.group ? `<div class="chk-row">${fC('profileCard', 'Profile card at the top', st.profileCard !== false)}</div>` : ''}${st.platform === 'instagram' && st.os !== 'android' ? igBtnPanel() : ''}
   </div>${people}
   <div class="sec"><h3>Messages <small>(${st.messages.length})</small></h3>
@@ -5021,7 +5079,7 @@ function contactBody() {
         <div class="ci-row"><input type="text" data-k="subtitle" value="${esc(st.subtitle)}" placeholder="${st.group ? 'Auto: member names' : 'online, last seen…'}" aria-label="Status"><button type="button" class="ci-btn" data-view="library" title="Choose a saved contact" aria-label="Choose a saved contact">${ICONS.library}</button></div>
       </div>
     </div>
-    ${toonPanel()}${streakRow()}
+    ${toonPanel()}${streakRow()}${xRow()}
     <div class="ci-line">${fC('verified', 'Verified badge', st.verified)}<button type="button" class="link" data-act="char-save">${ICONS.library}<span>Save as character</span></button></div>
     ${people}
     <div class="ci-me">${av('meAvatar', st.meAvatar, 'data-file="meAvatar"', 'mini-file', 'Upload your photo')}<input type="text" data-k="meName" value="${esc(st.meName)}" placeholder="Your name" aria-label="Your name"><small>Your photo</small></div>

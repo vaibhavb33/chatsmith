@@ -34,7 +34,7 @@ All chats, posts and videos made with DummyDetail are fictional mockups for ente
 
 - [Fake message generator for every chat app](https://dummydetail.com/chat-generators/): Pick any of 28 chat styles: WhatsApp, iMessage, Snapchat, Tinder, Slack, Teams, WeChat and more. Free screenshots and chat videos, no watermark.
   - [Fake TikTok DM Generator](https://dummydetail.com/tiktok-dm-generator/): Make a fake TikTok DM conversation with the TikTok header, active dot and message bar. Free PNG and chat video export, no watermark, no sign-up.
-  - [Fake Twitter DM Maker](https://dummydetail.com/twitter-dm-generator/): Make a fake Twitter (X) DM screenshot with the centred profile header, glass input bar and light or dark mode. Free PNG and video, no watermark.
+  - [Fake Twitter DM Maker](https://dummydetail.com/twitter-dm-generator/): Make a fake Twitter (X) DM screenshot with the profile header, joined date and followers, blue pill bubbles, the bottom tab bar and light or dark mode. Free PNG and video, no watermark.
   - [Old iPhone Text Generator](https://dummydetail.com/old-iphone-text-generator/): Make a text conversation in an older iPhone Messages style, with the classic blue-grey chat background and blue header. Free PNG and chat video.
   - [Fake Snapchat Chat Generator](https://dummydetail.com/snapchat-chat-generator/): Make a fake Snapchat chat with name labels, coloured side bars and the camera input bar. Free PNG and chat video export, no watermark.
   - [Fake Threads DM Generator](https://dummydetail.com/threads-dm-generator/): Make a fake Threads DM with the minimal Threads header and rounded bubbles. Free PNG and chat video export, no watermark, no sign-up.
