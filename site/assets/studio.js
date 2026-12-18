@@ -657,7 +657,7 @@ it.bubbleless=true;bw=130;bh=130 +(T.timeInside?18:0);
 }else if(m.type==='voice'){
 bw=Math.max(Math.min(250,maxB),Math.ceil(nameW)+ px*2);bh=46 + nameH +(T.timeInside?12:0);
 }else if(m.type==='call'){
-bw=Math.max(Math.min(236,maxB),Math.ceil(nameW)+ px*2);bh=58 + nameH;
+bw=Math.max(Math.min(PB(s)==='whatsapp'?250:236,maxB),Math.ceil(nameW)+ px*2);bh=58 + nameH;
 }else if(CARD_T.has(m.type)){
 bw=Math.max(Math.min(m.type==='poll'?272:m.type==='link'?280:252,maxB),Math.ceil(nameW)+ px*2);bh=cardH(s,m,bw,fs)+ nameH +(T.timeInside?14:0);
 }
@@ -1137,6 +1137,22 @@ else txt(ctx,m.dur||'0:12',bx + bw - 14,midY,`13px ${FONT}`,col,'right');
 const acc=mine?textC:(c.accent||'#1D9BF0');
 drawCard(ctx,s,m,bx,cy,bw,textC,metaC,acc,fs,Math.min(T.radius,16));
 if(T.timeInside)meta(bx + bw - 9,by + bh - 9);
+}else if(m.type==='call'&&PB(s)==='whatsapp'){
+
+const vid=/video/.test(m.call),missed=/missed/.test(m.call),noAns=/declined|no-answer/.test(m.call),midY=cy + 29;
+ctx.fillStyle=s.dark?'rgba(0,0,0,.28)':(mine?'rgba(0,0,0,.07)':'rgba(0,0,0,.05)');ctx.beginPath();ctx.arc(bx + 30,midY,19,0,7);ctx.fill();
+const icC=missed?'#F15C6D':(s.dark?'#E9EDEF':'#3B4A54');
+if(vid)IC.video(ctx,bx + 19,midY,icC);else IC.phone(ctx,bx + 21,midY,icC);
+
+{const ax=bx + 36,ay=midY -(vid?9:7),out=mine,d=4.2;ctx.save();ctx.strokeStyle=icC;ctx.lineWidth=1.6;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+ctx.moveTo(ax - d,ay + d);ctx.lineTo(ax + d,ay - d);
+if(out){ctx.moveTo(ax - 0.5,ay - d);ctx.lineTo(ax + d,ay - d);ctx.lineTo(ax + d,ay + 0.5);}else{ctx.moveTo(ax + 0.5,ay + d);ctx.lineTo(ax - d,ay + d);ctx.lineTo(ax - d,ay - 0.5);}
+ctx.stroke();ctx.restore();}
+const title=missed?(vid?'Missed video call':'Missed voice call'):(vid?'Video call':'Voice call');
+const sub=m.text||(missed?'Tap to call back':noAns?'No answer':'Ended');
+txt(ctx,title,bx + 60,midY - 9,`500 15.5px ${FONT}`,textC);
+txt(ctx,sub,bx + 60,midY + 11,`13.5px ${FONT}`,mine?metaC:c.meta);
+if(T.timeInside)txt(ctx,m.time,bx + bw - 8,midY + 11,`11px ${FONT}`,metaC,'right');
 }else if(m.type==='call'){
 const missed=/missed|declined|no-answer/.test(m.call);
 const midY=cy + 29;
@@ -4357,8 +4373,9 @@ const PI_EMOJI=['😂','😭','❤️','😍','🥹','😊','😅','🙏','👍'
 const INLINE={text:'',who:'me',el:null,reply:'',edit:'',pend:0,raf:0,focus:0,blink:0};
 const inlineTyping=()=>INLINE.pend>0||(!!INLINE.text.trim()&&INLINE.who!=='me');
 function inlinePreviewF(){
-if(inlineTyping())return{typing:true,t:performance.now()};
-const o=INLINE.text?{input:INLINE.text}:{};
+
+const o=inlineTyping()?{typing:true,t:performance.now()}:{};
+if(INLINE.text)o.input=INLINE.text;
 if(INLINE.focus)o.caret=Math.floor((performance.now()- INLINE.focus)/ 530)%2===0;else if(INLINE.text)o.caret=false;
 return o;
 }
@@ -4696,7 +4713,7 @@ else if(m.type==='location')b=`<div class="row2"><input type="text" data-mk="tex
 else if(m.type==='file')b=`<div class="row2"><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="File name, e.g. Trip plan.pdf" aria-label="File name"><input type="text" data-mk="fsize" value="${esc(m.fsize||'')}" placeholder="Size, e.g. 2.4 MB" aria-label="File size"></div><input type="text" data-mk="fpages" value="${esc(m.fpages||'')}" placeholder="Pages, e.g. 12 pages (optional)" aria-label="Pages">`;
 else if(m.type==='contact')b=`<div class="row2"><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Contact name" aria-label="Contact name"><input type="text" data-mk="csub" value="${esc(m.csub||'')}" placeholder="Second line (optional)" aria-label="Second line"></div>${fImg(`messages.${i}.img`,'Contact photo',m.img,{attr:`data-mfile="${i}"`,sm:true,round:true})}`;
 else if(m.type==='link')b=`<textarea data-mk="text" rows="2" placeholder="Message with the link" aria-label="Message">${esc(m.text)}</textarea><div class="row2"><input type="text" data-mk="ltitle" value="${esc(m.ltitle||'')}" placeholder="Preview title" aria-label="Preview title"><input type="text" data-mk="url" value="${esc(m.url||'')}" placeholder="Site, e.g. example.com" aria-label="Site"></div><input type="text" data-mk="ldesc" value="${esc(m.ldesc||'')}" placeholder="Preview description (optional)" aria-label="Preview description">${fImg(`messages.${i}.img`,'Preview image (optional)',m.img,{attr:`data-mfile="${i}"`,sm:true})}`;
-else if(m.type==='call')b=`<div class="row2"><select data-mk="call" aria-label="Call type">${Object.entries(CALLS).map(([k,l])=>`<option value="${k}" ${m.call===k?'selected':''}>${l}</option>`).join('')}</select><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Subtitle, e.g. 12 min"></div>`;
+else if(m.type==='call')b=`<div class="row2"><select data-mk="call" aria-label="Call type">${Object.entries(CALLS).map(([k,l])=>`<option value="${k}" ${m.call===k?'selected':''}>${PB(st)==='whatsapp'?({declined:'Declined (shows “No answer”)','no-answer':'No answer'}[k]||l):l}</option>`).join('')}</select><input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Subtitle, e.g. 12 min"></div>`;
 else b=`<input type="text" data-mk="text" value="${esc(m.text)}" placeholder="Today" aria-label="Date text">${st.group?groupEvtSel(m):''}`;
 if(m.type==='text')b +=`<details class="mr-more"${m.story||m.prev?' open':''}><summary>Story reply · earlier version</summary><div class="row2"><label class="chk"><input type="checkbox" data-mk="story" ${m.story?'checked':''}> Reply to a story</label><select data-mk="storyKind" aria-label="Story label"><option value="reply" ${m.storyKind!=='mention'?'selected':''}>Replied to story</option><option value="mention" ${m.storyKind==='mention'?'selected':''}>Mentioned in story</option></select></div>${m.story?fImg(`messages.${i}.img`,'Story photo',m.img,{attr:`data-mfile="${i}"`,sm:true}):''}<textarea data-mk="prev" rows="1" placeholder="Earlier version of this message (optional)" aria-label="Earlier version">${esc(m.prev||'')}</textarea><label class="chk"><input type="checkbox" data-mk="showPrev" ${m.showPrev?'checked':''}> Show the earlier version above it (iMessage style)</label>${tgCh(st)&&m.from!=='me'?`<input data-mk="views" value="${esc(m.views||'')}" placeholder="Views, e.g. 4.8K (blank = automatic)" aria-label="Views">`:''}</details>`;
 if(m.type==='image'&&st.platform==='snapchat')b +=`<label class="chk"><input type="checkbox" data-mk="saved" ${m.saved?'checked':''}> Saved in chat (grey panel + line)</label>`;
