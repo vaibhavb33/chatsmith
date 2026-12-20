@@ -1,7 +1,7 @@
  
-const VERSION='mxvoe1ga';
+const VERSION='mxvp521r';
 const CACHE=`dummydetail-${VERSION}`;
-const CORE=['/','/app/','/generators/','/texting-story-maker/','/chat-video-maker/','/404.html','/site.webmanifest','/favicon.svg','/icon-192.png','/icon-512.png','/assets/site.css?v=mxvoe1ga','/assets/studio.js?v=mxvoe1ga','/assets/pwa.js?v=mxvoe1ga'];
+const CORE=['/','/app/','/generators/','/texting-story-maker/','/chat-video-maker/','/404.html','/site.webmanifest','/favicon.svg','/icon-192.png','/icon-512.png','/assets/site.css?v=mxvp521r','/assets/studio.js?v=mxvp521r','/assets/pwa.js?v=mxvp521r'];
 self.addEventListener('install',(e)=>{e.waitUntil(caches.open(CACHE).then((c)=>Promise.all(CORE.map((u)=>c.add(u).catch(()=>{})))) .then(()=>self.skipWaiting()));});
 self.addEventListener('activate',(e)=>{e.waitUntil(caches.keys().then((ks)=>Promise.all(ks.filter((k)=>(k.startsWith('dummydetail-')||k.startsWith('chatsmith-'))&&k!==CACHE).map((k)=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',(e)=>{
