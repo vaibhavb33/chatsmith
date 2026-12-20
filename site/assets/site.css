@@ -566,7 +566,7 @@ html.ap-darkui .up-btn:not(.up-btn-primary){background:#2E2546;color:#C4B5FD}
   #studio[data-layout=app]{height:100dvh}
   .ap{display:flex!important;flex-direction:column;height:100dvh!important;min-height:0;padding:0}
   /* the desktop rail is not used on phones (its language menu still is) */
-  .ap-rail{position:fixed;inset:auto 0 0 0;height:0;padding:0;border:0;overflow:visible;visibility:hidden;box-shadow:none}
+  .ap-rail{position:fixed;inset:auto 0 0 0;height:0;padding:0;border:0;overflow:visible;visibility:hidden;box-shadow:none;z-index:72}
   .ap-lang{visibility:visible;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:70;grid-template-columns:1fr 1fr}
   .ap-lang button{padding:12px}
   /* preview fills the screen */
