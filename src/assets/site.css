@@ -1464,3 +1464,6 @@ html.ap-darkui .qe-reply{background:#2E2546;border-color:#4C3B7A;color:#C4B5FD!i
 @media(max-width:980px){.ap-dlset .ap-dlnow,.ap-dlset .ap-dlnow+.hint{display:none}.ap-dlhint{display:block}}
 .dd-set{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:4px 0 0;padding:11px;border:0;background:none;color:var(--brand);font:inherit;font-size:14.5px;font-weight:650;cursor:pointer}
 .dd-set svg{width:18px;height:18px}
+/* round photo thumbs: pin the picture to the circle so Safari never sizes it from the photo's own shape */
+.ci-av,.mini-file,.toon-head .toon-mini{position:relative;aspect-ratio:1}
+.ci-av img,.mini-file img,.toon-head .toon-mini img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;border-radius:50%;display:block}
