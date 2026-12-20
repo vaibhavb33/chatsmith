@@ -374,11 +374,13 @@ stroke(ctx,[[x - r*0.42,y + r*0.02],[x - r*0.1,y + r*0.34],[x + r*0.45,y - r*0.3
 },
 };
 const STEPS=[['setup','Layout','layout'],['chat','Chat','chat'],['export','Download','export']];
+const midLabel=()=>(isPost(st)?(KINDS.find((k)=>k[0]===modeOf(st))||[])[1]||'Post':'Chat');
+const stepLbl=(k,l)=>(k==='chat'?midLabel():l);
 const curStep=()=>(ui.view==='export'?'export':ui.step||'chat');
-const stepBar=()=>`<div class="ap-steps" role="tablist" aria-label="Editor sections">${STEPS.map(([k,l,ic],i)=>`<button type="button" role="tab" data-act="step" data-k="${k}" aria-selected="${curStep()===k}" class="${curStep()===k?'on':''}">${ICONS[ic]||''}<span>${tr(l)}</span><em>${i + 1}</em></button>`).join('')}</div>`;
+const stepBar=()=>`<div class="ap-steps" role="tablist" aria-label="Editor sections">${STEPS.map(([k,l,ic],i)=>`<button type="button" role="tab" data-act="step" data-k="${k}" aria-selected="${curStep()===k}" class="${curStep()===k?'on':''}">${ICONS[ic]||''}<span>${tr(stepLbl(k,l))}</span><em>${i + 1}</em></button>`).join('')}</div>`;
 function stepNext(){
 const i=STEPS.findIndex((x)=>x[0]===curStep()),p=STEPS[i - 1],n=STEPS[i + 1];
-return `<div class="ap-stepnav">${p?`<button type="button" class="btn btn-sm" data-act="step" data-k="${p[0]}">← ${tr(p[1])}</button>`:'<span></span>'}${n?`<button type="button" class="btn btn-sm btn-primary" data-act="step" data-k="${n[0]}">${tr('Next')}: ${tr(n[1])} →</button>`:''}</div>`;
+return `<div class="ap-stepnav">${p?`<button type="button" class="btn btn-sm" data-act="step" data-k="${p[0]}">← ${tr(stepLbl(p[0],p[1]))}</button>`:'<span></span>'}${n?`<button type="button" class="btn btn-sm btn-primary" data-act="step" data-k="${n[0]}">${tr('Next')}: ${tr(stepLbl(n[0],n[1]))} →</button>`:''}</div>`;
 }
 const ICONS=(()=>{
 const s=(d)=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -1275,11 +1277,11 @@ const tx=72 + Math.max(1,who.length)*16 + 10,lbl=/^\d+$/.test(String(m.thread).t
 txt(ctx,lbl,tx,ty,`600 13.5px ${FONT}`,c.link||c.accent||'#1264A3');if(m.threadLast)txt(ctx,m.threadLast,tx + measure(`600 13.5px ${FONT}`,lbl)+ 8,ty,`13px ${FONT}`,c.meta);}
 }
 
+const sigBars=(v)=>{const g=clamp(v==null?100:+v,0,100);return g<=0?0:Math.max(1,Math.ceil(g / 25));};
 function netState(s){
-const sig=clamp(s.signal==null?100:+s.signal,0,100);
-const bars=sig<=0?0:Math.max(1,Math.ceil(sig / 25));
+const bars=sigBars(s.signal);
 const net=s.network||'auto';
-return{bars,net,wifi:(net==='auto'||net==='wifi')&&bars>0,label:/^(5G|LTE|4G|3G|E)$/.test(net)&&bars>0?net:''};
+return{bars,bars2:s.dualSim?sigBars(s.signal2??75):-1,net,wifi:(net==='auto'||net==='wifi')&&bars>0,label:/^(5G|LTE|4G|3G|E)$/.test(net)&&bars>0?net:''};
 }
 function statusBar(ctx,s,color){
 if(s.show&&s.show.status===false)return;
@@ -1290,6 +1292,7 @@ txt(ctx,s.clock||'9:41',56,25,`600 16px ${FONT}`,color,'center');
 ctx.fillStyle=color;
 let x=W - 100;
 if(N.net==='none'||N.bars===0){txt(ctx,N.net==='none'?'No Service':'SOS',W - 62,25,`600 13px ${FONT}`,color,'right');x=null;}
+else if(N.bars2>=0)[[N.bars,23.6],[N.bars2,31]].forEach(([n,base])=>[2.4,3.6,4.8,6].forEach((h,i)=>{ctx.globalAlpha=i<n?1:0.3;rr(ctx,x + 1 + i*3.9 -(N.label?18:0),base - h,2.6,h,0.8);ctx.fill();}));
 else[4,6.5,9,11.5].forEach((h,i)=>{ctx.globalAlpha=i<N.bars?1:0.3;rr(ctx,x + i*4.6 -(N.label?18:0),30 - h,3,h,1);ctx.fill();});
 ctx.globalAlpha=1;
 if(N.label)txt(ctx,N.label,W - 76,25.5,`600 13px ${FONT}`,color,'center');
@@ -1320,6 +1323,8 @@ ctx.fillStyle=color;ctx.globalAlpha=0.3;ctx.beginPath();ctx.moveTo(x,y - 7);ctx.
 ctx.globalAlpha=1;
 if(N.net!=='none'&&N.bars){const k=N.bars / 4;ctx.save();ctx.beginPath();ctx.rect(x - 14,y - 7,14*k,14);ctx.clip();ctx.beginPath();ctx.moveTo(x,y - 7);ctx.lineTo(x,y + 7);ctx.lineTo(x - 14,y + 7);ctx.closePath();ctx.fill();ctx.restore();}
 else stroke(ctx,[[x - 6,y - 1],[x - 1,y + 4]],color,1.5);
+if(N.bars2>=0){x -=18;ctx.fillStyle=color;ctx.globalAlpha=0.3;ctx.beginPath();ctx.moveTo(x,y - 7);ctx.lineTo(x,y + 7);ctx.lineTo(x - 14,y + 7);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+if(N.net!=='none'&&N.bars2){ctx.save();ctx.beginPath();ctx.rect(x - 14,y - 7,14*N.bars2 / 4,14);ctx.clip();ctx.beginPath();ctx.moveTo(x,y - 7);ctx.lineTo(x,y + 7);ctx.lineTo(x - 14,y + 7);ctx.closePath();ctx.fill();ctx.restore();}}
 hitAdd(ctx,'status','time',4,0,84,SB);{const pct=bx - 5 - measure(`500 13px ${FONT}`,`${Math.round(b)}%`)- 4;hitAdd(ctx,'status','battery',pct,0,W - pct,SB);hitAdd(ctx,'status','signal',x - 44,0,pct -(x - 44),SB);}
 x -=22;
 if(N.label){txt(ctx,N.label,x + 6,y,`600 11px ${FONT}`,color,'right');}
@@ -3963,7 +3968,7 @@ drawContent(ctx,s,f);
 ctx.restore();
 }
 function fictionLabel(ctx,w,h,s,k=1){
-const t=(s.out.labelText||'Fictional mockup').slice(0,40),f=`600 ${12*k}px ${FONT}`,tw=measure(f,t)+ 20*k,th=24*k,x=w - tw - 12*k,y=h - th -(isPost(s)||s.show?.messagesOnly?12:104)*k;
+const t=s.out.labelText==='Fictional example'?'Fictional example':'Fictional mockup',f=`600 ${12*k}px ${FONT}`,tw=measure(f,t)+ 20*k,th=24*k,x=w - tw - 12*k,y=h - th -(isPost(s)||s.show?.messagesOnly?12:104)*k;
 ctx.save();ctx.fillStyle='rgba(0,0,0,.55)';rr(ctx,x,y,tw,th,th / 2);ctx.fill();txt(ctx,t,x + tw / 2,y + th / 2 + 0.5,f,'#fff','center');ctx.restore();
 }
 function renderTo(canvas,s,scale,f={}){
@@ -4260,7 +4265,7 @@ view:'editor',step:'chat',open:{format:true,contact:false,messages:true,display:
 const OLD_TAB={Video:'Download',Script:'Chat',Style:'Layout'};
 if(!isPost(st)&&OLD_TAB[ui.tab]){if(ui.tab==='Script')ui.xscript=true;ui.tab=OLD_TAB[ui.tab];}
 if(ui.tab==='Download')st.video.format=st.video.format||'9:16';
-if(isPost(st)&&!['Post','Library'].includes(ui.tab))ui.tab='Post';
+if(isPost(st)){if(ui.tab==='Library')ui.xlib=true;if(!['Layout','Post','Download'].includes(ui.tab))ui.tab=ui.tab==='Video'?'Download':'Post';}
 
 const LANGS=[['en','English'],['es','Español'],['fr','Français'],['ar','العربية'],['pt-BR','Português (BR)'],['de','Deutsch'],['ja','日本語'],['id','Bahasa Indonesia'],['tr','Türkçe'],['zh-CN','简体中文'],['vi','Tiếng Việt']];
 const I18N_KEYS=['Editor','Projects','Gallery','Library','Export','Theme','Site','Format','Type','Platform','Chat','AI Chat','Email','Screens','Comments','Story','Post','Inbox','Activity','Feed','Profile','Contact info','Messages','Display','Settings','Private','Group','Text','Photo','Sticker','More','Play','Show end result','Restart from beginning','Full screen','Timing','Audio settings','Preview','Video','More platforms','Show less','Language','Start fresh','Verified badge','Save as character','Your photo','Unread messages','Typing speed','Pause before typing','Sound','Typing clicks','Sent sound','Received sound','Screen shape','Output size','Appearance','Edit','Done'];
@@ -4277,7 +4282,7 @@ tr:['Düzenleyici','Projeler','Galeri','Kitaplık','Dışa aktar','Tema','Site',
 vi:['Trình sửa','Dự án','Thư viện ảnh','Thư viện','Xuất','Giao diện','Trang','Định dạng','Loại','Nền tảng','Trò chuyện','Chat AI','Email','Màn hình','Bình luận','Tin','Bài đăng','Hộp thư','Hoạt động','Bảng tin','Hồ sơ','Liên hệ','Tin nhắn','Hiển thị','Cài đặt','Riêng tư','Nhóm','Văn bản','Ảnh','Nhãn dán','Thêm','Phát','Xem kết quả','Phát lại từ đầu','Toàn màn hình','Thời gian','Âm thanh','Xem trước','Video','Thêm nền tảng','Thu gọn','Ngôn ngữ','Bắt đầu lại','Huy hiệu xác minh','Lưu thành nhân vật','Ảnh của bạn','Tin chưa đọc','Tốc độ gõ','Dừng trước khi gõ','Âm thanh','Tiếng gõ phím','Âm gửi','Âm nhận','Hình dạng màn hình','Kích thước xuất','Giao diện','Sửa','Xong'],
 };
 
-const I18N_MORE={es:{"Layout":"Diseño","Download":"Descargar","Next":"Siguiente","Status bar and appearance":"Barra de estado y aspecto","Output":"Salida","Image (PNG)":"Imagen (PNG)","Copy image":"Copiar imagen","Share":"Compartir","Templates, scenes and projects":"Plantillas, escenas y proyectos","Write a script or import text":"Escribir un guion o importar texto","Pick the size, then save it as an image or a video.":"Elige el tamaño y guárdalo como imagen o vídeo.","Image size is in the More menu under the preview.":"El tamaño de imagen está en el menú Más, debajo de la vista previa.","Type here ↓":"Escribe aquí ↓","Name":"Nombre","online":"en línea","Hidden":"Oculto","Cartoon avatar":"Avatar de dibujo","Make a simple illustrated face":"Crea una cara ilustrada sencilla","Duration":"Duración","Roommates 🏠":"Compis de piso 🏠","Keyboard: focus the preview, use the up and down arrow keys to pick a message, Enter to open its menu, Page Up and Page Down to scroll.":"Teclado: selecciona la vista previa, usa las flechas arriba y abajo para elegir un mensaje, Intro para abrir su menú, y Re Pág y Av Pág para desplazarte.","For entertainment purposes only · rendered on your device, nothing is uploaded · not affiliated with any app shown.":"Solo para entretenimiento · se crea en tu dispositivo, no se sube nada · sin relación con ninguna de las apps que aparecen.","Upload Your avatar (Discord & groups)":"Subir tu avatar (Discord y grupos)","Your avatar (Discord & groups) image URL":"URL de tu avatar (Discord y grupos)","Upload Upload sticker":"Subir sticker","Upload sticker image URL":"URL del sticker","Make the second chat, press “Share link”, then paste the link here. Scenes slide from one to the next.":"Crea el segundo chat, pulsa «Enlace para compartir» y pega el enlace aquí. Las escenas se deslizan de una a otra.","For captions under the phone, write one in a message’s “Caption” field (Video section of each message). It stays until the next caption.":"Para poner subtítulos, escribe uno en el campo «Subtítulo del vídeo» de un mensaje. Se mantiene hasta el siguiente subtítulo.","Music and your video stay in this tab only; nothing is uploaded or saved. Use music you have the rights to. Your clip plays muted and loops.":"La música y tu vídeo solo se quedan en esta pestaña: no se suben ni se guardan. Usa música sobre la que tengas derechos. Tu clip se reproduce sin sonido y en bucle.","Download this chat drawn in other chat apps, one PNG per app, in a ZIP.":"Descarga este chat dibujado en otras apps de mensajería, un PNG por app, en un ZIP.","in the contact name and messages, then choose a CSV file whose first row has the same column names. You get one PNG per row (up to 200) in a ZIP.":"en el nombre del contacto y en los mensajes, y elige un archivo CSV cuya primera fila tenga esos mismos nombres de columna. Obtendrás un PNG por fila (hasta 200) en un ZIP.","Everyday example chats to start from. Picking one replaces the current messages; your contact name and photo stay.":"Chats cotidianos de ejemplo para empezar (en inglés). Al elegir uno se sustituyen los mensajes; el nombre y la foto del contacto se mantienen.","Save the current person (name, photo, cartoon, streak, badge) and reuse them on any screen: chats, profiles, stories, posts and chat lists.":"Guarda la persona actual (nombre, foto, dibujo, racha, insignia) y reutilízala en cualquier pantalla: chats, perfiles, historias, publicaciones y listas de chats.","Script assistant":"Asistente de guion","Generates a starter story using your contact name. Replaces the current messages.":"Genera una historia de inicio (en inglés) con el nombre de tu contacto. Sustituye los mensajes actuales.","Genre":"Género","Import from text":"Importar desde texto","(or your name) for your side,":"(o tu nombre) para tu lado,","for a date line. Several names → group chat.":"para una línea de fecha. Varios nombres → chat de grupo.","Convert to chat":"Convertir en chat","Calls":"Llamadas","Time":"Hora","Replace the current chat with “":"Sustituir el chat actual por «","Style":"Estilo","Script":"Guion","Group name":"Nombre del grupo","Status line":"Línea de estado","Profile photo":"Foto de perfil","Upload":"Subir","JPG, PNG, GIF or WebP · drop or paste an image here":"JPG, PNG, GIF o WebP · suelta o pega una imagen aquí","Your name":"Tu nombre","Members":"Miembros","+ Add member":"+ Añadir miembro","Date line":"Línea de fecha","Story reply · earlier version":"Respuesta a historia · versión anterior","Reply to a story":"Responder a una historia","Show the earlier version above it (iMessage style)":"Mostrar la versión anterior encima (estilo iMessage)","Edited":"Editado","Hide time":"Ocultar hora","+ Them":"+ Contacto","+ Me":"+ Yo","+ Date line":"+ Línea de fecha","Clear all":"Borrar todo","Sending as":"Enviando como","You":"Tú","Release to add the voice note · move away to cancel":"Suelta para añadir la nota de voz · aléjate para cancelar","Send as":"Enviar como","Photos":"Fotos","Camera":"Cámara","Voice note":"Nota de voz","Voice call":"Llamada de voz","Video call":"Videollamada","Missed call":"Llamada perdida","Document":"Documento","Contact":"Contacto","Link":"Enlace","Snap status":"Estado de Snap","Saved line":"Línea de guardado","Encryption note":"Aviso de cifrado","Disappearing":"Mensajes temporales","Poll":"Encuesta","Location":"Ubicación","Size":"Tamaño","⬇ Download PNG":"⬇ Descargar PNG","Copy":"Copiar","⬇ Screens ZIP":"⬇ Pantallas en ZIP","👁 View-only link":"👁 Enlace de solo lectura","🔗 Share link":"🔗 Enlace para compartir","▶ Play":"▶ Reproducir","Look":"Aspecto","Dark mode":"Modo oscuro","Long screenshot (whole conversation in one image)":"Captura larga (toda la conversación en una imagen)","Chat wallpaper":"Fondo del chat","Your avatar (Discord & groups)":"Tu avatar (Discord y grupos)","Preview & output":"Vista previa y salida","OS":"Sistema","Fills video":"Llena el vídeo","Tall":"Alta","Device":"Dispositivo","Social":"Redes","“Fictional mockup” label":"Etiqueta «Maqueta ficticia»","Status bar":"Barra de estado","Messages only":"Solo mensajes","Conversation date":"Fecha de la conversación","Message times":"Horas de los mensajes","Payments button (₹)":"Botón de pagos (₹)","Date, clock & phone status":"Fecha, reloj y estado del teléfono","Date":"Fecha","Start time":"Hora de inicio","Today":"Hoy","Yesterday":"Ayer","Now":"Ahora","Clock format":"Formato de hora","Auto":"Automático","12-hour":"12 horas","24-hour":"24 horas","Timestamp separator":"Separador de la hora","Changes message timestamps. The phone clock stays the same.":"Cambia la hora de los mensajes. El reloj del teléfono no cambia.","Auto-step message times (new messages +1 min)":"Avanzar la hora automáticamente (mensajes nuevos +1 min)","↻ Rebuild the message timeline":"↻ Rehacer las horas de los mensajes","Rewrites every message time from the start time, one minute apart.":"Reescribe la hora de cada mensaje desde la hora de inicio, con un minuto de diferencia.","Status-bar clock":"Reloj de la barra de estado","Battery":"Batería","Full":"Llena","Low":"Baja","Critical":"Crítica","Network type":"Tipo de red","Network power":"Cobertura","Weak":"Débil","No signal":"Sin señal","Tips":"Consejos","Messages made only of 1–3 emoji render large, without a bubble.":"Los mensajes de solo 1 a 3 emojis se ven grandes, sin burbuja.","Arabic, Hebrew and Persian text renders right-to-left automatically.":"El texto en árabe, hebreo y persa se escribe de derecha a izquierda automáticamente.","Switch app style at the top — your conversation is kept.":"Cambia el estilo de app arriba: la conversación se conserva.","Chat video":"Vídeo de chat","Resolution":"Resolución","Frame rate":"Fotogramas por segundo","Speed":"Velocidad","Show typing indicator before their messages":"Mostrar «escribiendo…» antes de sus mensajes","Play the call screen before call messages":"Mostrar la pantalla de llamada antes de las llamadas","Type out my messages in the input bar":"Escribir mis mensajes en la barra de texto","Background":"Fondo","Scenes, captions & extras":"Escenas, subtítulos y extras","Start with":"Empezar con","End with":"Terminar con","Then show another chat":"Después, mostrar otro chat","Add chat":"Añadir chat","Show finger taps (send button, answering calls)":"Mostrar toques del dedo (enviar, contestar llamadas)","Title at the top":"Título arriba","Background music":"Música de fondo","Choose audio file":"Elegir archivo de audio","Your face in a corner":"Tu cara en una esquina","Choose a video of you":"Elegir un vídeo tuyo","▶ Preview":"▶ Vista previa","⬇ Export video":"⬇ Exportar vídeo","⬇ GIF":"⬇ GIF","Exports as MP4 — free, no watermark.":"Se exporta en MP4: gratis y sin marca de agua.","Templates":"Plantillas","Starter chat":"Chat de inicio","Starter":"Inicio","Group chat":"Chat de grupo","Typo & pause demo":"Errata y pausa","New chat":"Chat nuevo","Everyday scene":"Escena cotidiana","Missed call, then call back":"Llamada perdida y devolución","Voice notes":"Notas de voz","Oops, deleted":"Uy, eliminado","Pinned plan":"Plan fijado","Funny 1":"Humor 1","Funny 2":"Humor 2","Story script":"Guion de historia","Drama 1":"Drama 1","Drama 2":"Drama 2","Romance 1":"Romance 1","Romance 2":"Romance 2","Horror 1":"Terror 1","Horror 2":"Terror 2","Mystery":"Misterio","Prank":"Broma","No templates match.":"Ninguna plantilla coincide.","Batch & copies":"Lotes y copias","⬇ This chat in 8 apps (ZIP)":"⬇ Este chat en 8 apps (ZIP)","Many versions from a spreadsheet: write placeholders like":"Muchas versiones desde una hoja de cálculo: escribe marcadores como","or":"o","Choose CSV file":"Elegir archivo CSV","Starting scenes":"Escenas iniciales","Encryption note and a first hello":"Aviso de cifrado y un primer saludo","Plays the call screen in videos":"Muestra la pantalla de llamada en los vídeos","Back-and-forth voice messages":"Notas de voz de ida y vuelta","A message deleted for everyone":"Un mensaje eliminado para todos","Trip details pinned at the top":"Detalles del viaje fijados arriba","Characters":"Personajes","No characters yet.":"Aún no hay personajes.","+ Save current person":"+ Guardar persona actual","Stickers":"Stickers","Upload PNG stickers to reuse them.":"Sube stickers PNG para reutilizarlos.","Upload sticker":"Subir sticker","Project name":"Nombre del proyecto","Save project":"Guardar proyecto","No saved projects.":"No hay proyectos guardados.","Import JSON":"Importar JSON","Export current JSON":"Exportar JSON actual","App style":"Estilo de app","Chat type":"Tipo de chat","Auto: member names":"Automático: nombres de los miembros","Upload Profile photo":"Subir foto de perfil","Paste URL":"Pegar URL","Profile photo image URL":"URL de la foto de perfil","Colour":"Color","Member name":"Nombre del miembro","Upload avatar (or drop an image)":"Subir avatar (o soltar una imagen)","Message type":"Tipo de mensaje","Move up":"Subir","Move down":"Bajar","Duplicate":"Duplicar","Delete":"Eliminar","Date text":"Texto de la fecha","Group event":"Evento del grupo","Side":"Lado","Sender":"Remitente","Message":"Mensaje","Message text":"Texto del mensaje","Story label":"Etiqueta de la historia","Earlier version of this message (optional)":"Versión anterior de este mensaje (opcional)","Earlier version":"Versión anterior","Video caption (optional)":"Subtítulo del vídeo (opcional)","Video caption":"Subtítulo del vídeo","Time":"Hora","Reaction emoji":"Emoji de reacción","Reaction":"Reacción","Delay s":"Retraso (s)","Video: seconds before this message appears":"Vídeo: segundos antes de que aparezca este mensaje","Video delay":"Retraso en el vídeo","Forwarded":"Reenviado","Reply to":"Responder a","Receipt":"Confirmación","Live mockup preview":"Vista previa de la maqueta","Switch who is sending":"Cambiar quién envía","Type here, press Enter":"Escribe aquí y pulsa Intro","Type a message in the phone":"Escribe un mensaje en el teléfono","Photo, voice note, call…":"Foto, nota de voz, llamada…","Add a photo or more":"Añadir una foto u otra cosa","Add message (hold for a voice note)":"Añadir mensaje (mantén pulsado para una nota de voz)","Cancel reply":"Cancelar respuesta","Long chat? Save it as a series of phone screenshots in a ZIP":"¿Chat largo? Guárdalo como varias capturas de pantalla en un ZIP","Undo (Ctrl+Z)":"Deshacer (Ctrl+Z)","Undo":"Deshacer","Redo (Ctrl+Y)":"Rehacer (Ctrl+Y)","Redo":"Rehacer","Copy a link that shows this mockup without the editor":"Copia un enlace que muestra esta maqueta sin el editor","Copy a link that opens this mockup in the studio. It lives in the link itself; nothing is uploaded.":"Copia un enlace que abre esta maqueta en el estudio. Todo va dentro del enlace; no se sube nada.","Upload Chat wallpaper":"Subir fondo del chat","Chat wallpaper image URL":"URL del fondo del chat","Paste a DummyDetail share link":"Pega un enlace para compartir de DummyDetail","Share link of the next chat":"Enlace del siguiente chat","e.g. When your group chat finds out…":"p. ej., Cuando tu grupo se entera…","Short looping GIF, up to 30 seconds":"GIF corto en bucle, hasta 30 segundos","Search templates, e.g. party, landlord, group":"Buscar plantillas (en inglés), p. ej., party, group","Search templates":"Buscar plantillas","Episode 1":"Episodio 1","Copied":"Copiado","Link copied":"Enlace copiado","Saved":"Guardado"}};
+const I18N_MORE={es:{"Dual SIM (two signal bars)":"Doble SIM (dos barras de señal)","SIM 2 network power":"Cobertura de la SIM 2","Characters, stickers and projects":"Personajes, stickers y proyectos","The phone frame, names and photos are in the next step with the rest of the content.":"El marco del teléfono, los nombres y las fotos están en el siguiente paso, con el resto del contenido.","Appearance":"Apariencia","Layout":"Diseño","Download":"Descargar","Next":"Siguiente","Status bar and appearance":"Barra de estado y aspecto","Output":"Salida","Image (PNG)":"Imagen (PNG)","Copy image":"Copiar imagen","Share":"Compartir","Templates, scenes and projects":"Plantillas, escenas y proyectos","Write a script or import text":"Escribir un guion o importar texto","Pick the size, then save it as an image or a video.":"Elige el tamaño y guárdalo como imagen o vídeo.","Image size is in the More menu under the preview.":"El tamaño de imagen está en el menú Más, debajo de la vista previa.","Type here ↓":"Escribe aquí ↓","Name":"Nombre","online":"en línea","Hidden":"Oculto","Cartoon avatar":"Avatar de dibujo","Make a simple illustrated face":"Crea una cara ilustrada sencilla","Duration":"Duración","Roommates 🏠":"Compis de piso 🏠","Keyboard: focus the preview, use the up and down arrow keys to pick a message, Enter to open its menu, Page Up and Page Down to scroll.":"Teclado: selecciona la vista previa, usa las flechas arriba y abajo para elegir un mensaje, Intro para abrir su menú, y Re Pág y Av Pág para desplazarte.","For entertainment purposes only · rendered on your device, nothing is uploaded · not affiliated with any app shown.":"Solo para entretenimiento · se crea en tu dispositivo, no se sube nada · sin relación con ninguna de las apps que aparecen.","Upload Your avatar (Discord & groups)":"Subir tu avatar (Discord y grupos)","Your avatar (Discord & groups) image URL":"URL de tu avatar (Discord y grupos)","Upload Upload sticker":"Subir sticker","Upload sticker image URL":"URL del sticker","Make the second chat, press “Share link”, then paste the link here. Scenes slide from one to the next.":"Crea el segundo chat, pulsa «Enlace para compartir» y pega el enlace aquí. Las escenas se deslizan de una a otra.","For captions under the phone, write one in a message’s “Caption” field (Video section of each message). It stays until the next caption.":"Para poner subtítulos, escribe uno en el campo «Subtítulo del vídeo» de un mensaje. Se mantiene hasta el siguiente subtítulo.","Music and your video stay in this tab only; nothing is uploaded or saved. Use music you have the rights to. Your clip plays muted and loops.":"La música y tu vídeo solo se quedan en esta pestaña: no se suben ni se guardan. Usa música sobre la que tengas derechos. Tu clip se reproduce sin sonido y en bucle.","Download this chat drawn in other chat apps, one PNG per app, in a ZIP.":"Descarga este chat dibujado en otras apps de mensajería, un PNG por app, en un ZIP.","in the contact name and messages, then choose a CSV file whose first row has the same column names. You get one PNG per row (up to 200) in a ZIP.":"en el nombre del contacto y en los mensajes, y elige un archivo CSV cuya primera fila tenga esos mismos nombres de columna. Obtendrás un PNG por fila (hasta 200) en un ZIP.","Everyday example chats to start from. Picking one replaces the current messages; your contact name and photo stay.":"Chats cotidianos de ejemplo para empezar (en inglés). Al elegir uno se sustituyen los mensajes; el nombre y la foto del contacto se mantienen.","Save the current person (name, photo, cartoon, streak, badge) and reuse them on any screen: chats, profiles, stories, posts and chat lists.":"Guarda la persona actual (nombre, foto, dibujo, racha, insignia) y reutilízala en cualquier pantalla: chats, perfiles, historias, publicaciones y listas de chats.","Script assistant":"Asistente de guion","Generates a starter story using your contact name. Replaces the current messages.":"Genera una historia de inicio (en inglés) con el nombre de tu contacto. Sustituye los mensajes actuales.","Genre":"Género","Import from text":"Importar desde texto","(or your name) for your side,":"(o tu nombre) para tu lado,","for a date line. Several names → group chat.":"para una línea de fecha. Varios nombres → chat de grupo.","Convert to chat":"Convertir en chat","Calls":"Llamadas","Time":"Hora","Replace the current chat with “":"Sustituir el chat actual por «","Style":"Estilo","Script":"Guion","Group name":"Nombre del grupo","Status line":"Línea de estado","Profile photo":"Foto de perfil","Upload":"Subir","JPG, PNG, GIF or WebP · drop or paste an image here":"JPG, PNG, GIF o WebP · suelta o pega una imagen aquí","Your name":"Tu nombre","Members":"Miembros","+ Add member":"+ Añadir miembro","Date line":"Línea de fecha","Story reply · earlier version":"Respuesta a historia · versión anterior","Reply to a story":"Responder a una historia","Show the earlier version above it (iMessage style)":"Mostrar la versión anterior encima (estilo iMessage)","Edited":"Editado","Hide time":"Ocultar hora","+ Them":"+ Contacto","+ Me":"+ Yo","+ Date line":"+ Línea de fecha","Clear all":"Borrar todo","Sending as":"Enviando como","You":"Tú","Release to add the voice note · move away to cancel":"Suelta para añadir la nota de voz · aléjate para cancelar","Send as":"Enviar como","Photos":"Fotos","Camera":"Cámara","Voice note":"Nota de voz","Voice call":"Llamada de voz","Video call":"Videollamada","Missed call":"Llamada perdida","Document":"Documento","Contact":"Contacto","Link":"Enlace","Snap status":"Estado de Snap","Saved line":"Línea de guardado","Encryption note":"Aviso de cifrado","Disappearing":"Mensajes temporales","Poll":"Encuesta","Location":"Ubicación","Size":"Tamaño","⬇ Download PNG":"⬇ Descargar PNG","Copy":"Copiar","⬇ Screens ZIP":"⬇ Pantallas en ZIP","👁 View-only link":"👁 Enlace de solo lectura","🔗 Share link":"🔗 Enlace para compartir","▶ Play":"▶ Reproducir","Look":"Aspecto","Dark mode":"Modo oscuro","Long screenshot (whole conversation in one image)":"Captura larga (toda la conversación en una imagen)","Chat wallpaper":"Fondo del chat","Your avatar (Discord & groups)":"Tu avatar (Discord y grupos)","Preview & output":"Vista previa y salida","OS":"Sistema","Fills video":"Llena el vídeo","Tall":"Alta","Device":"Dispositivo","Social":"Redes","“Fictional mockup” label":"Etiqueta «Maqueta ficticia»","Status bar":"Barra de estado","Messages only":"Solo mensajes","Conversation date":"Fecha de la conversación","Message times":"Horas de los mensajes","Payments button (₹)":"Botón de pagos (₹)","Date, clock & phone status":"Fecha, reloj y estado del teléfono","Date":"Fecha","Start time":"Hora de inicio","Today":"Hoy","Yesterday":"Ayer","Now":"Ahora","Clock format":"Formato de hora","Auto":"Automático","12-hour":"12 horas","24-hour":"24 horas","Timestamp separator":"Separador de la hora","Changes message timestamps. The phone clock stays the same.":"Cambia la hora de los mensajes. El reloj del teléfono no cambia.","Auto-step message times (new messages +1 min)":"Avanzar la hora automáticamente (mensajes nuevos +1 min)","↻ Rebuild the message timeline":"↻ Rehacer las horas de los mensajes","Rewrites every message time from the start time, one minute apart.":"Reescribe la hora de cada mensaje desde la hora de inicio, con un minuto de diferencia.","Status-bar clock":"Reloj de la barra de estado","Battery":"Batería","Full":"Llena","Low":"Baja","Critical":"Crítica","Network type":"Tipo de red","Network power":"Cobertura","Weak":"Débil","No signal":"Sin señal","Tips":"Consejos","Messages made only of 1–3 emoji render large, without a bubble.":"Los mensajes de solo 1 a 3 emojis se ven grandes, sin burbuja.","Arabic, Hebrew and Persian text renders right-to-left automatically.":"El texto en árabe, hebreo y persa se escribe de derecha a izquierda automáticamente.","Switch app style at the top — your conversation is kept.":"Cambia el estilo de app arriba: la conversación se conserva.","Chat video":"Vídeo de chat","Resolution":"Resolución","Frame rate":"Fotogramas por segundo","Speed":"Velocidad","Show typing indicator before their messages":"Mostrar «escribiendo…» antes de sus mensajes","Play the call screen before call messages":"Mostrar la pantalla de llamada antes de las llamadas","Type out my messages in the input bar":"Escribir mis mensajes en la barra de texto","Background":"Fondo","Scenes, captions & extras":"Escenas, subtítulos y extras","Start with":"Empezar con","End with":"Terminar con","Then show another chat":"Después, mostrar otro chat","Add chat":"Añadir chat","Show finger taps (send button, answering calls)":"Mostrar toques del dedo (enviar, contestar llamadas)","Title at the top":"Título arriba","Background music":"Música de fondo","Choose audio file":"Elegir archivo de audio","Your face in a corner":"Tu cara en una esquina","Choose a video of you":"Elegir un vídeo tuyo","▶ Preview":"▶ Vista previa","⬇ Export video":"⬇ Exportar vídeo","⬇ GIF":"⬇ GIF","Exports as MP4 — free, no watermark.":"Se exporta en MP4: gratis y sin marca de agua.","Templates":"Plantillas","Starter chat":"Chat de inicio","Starter":"Inicio","Group chat":"Chat de grupo","Typo & pause demo":"Errata y pausa","New chat":"Chat nuevo","Everyday scene":"Escena cotidiana","Missed call, then call back":"Llamada perdida y devolución","Voice notes":"Notas de voz","Oops, deleted":"Uy, eliminado","Pinned plan":"Plan fijado","Funny 1":"Humor 1","Funny 2":"Humor 2","Story script":"Guion de historia","Drama 1":"Drama 1","Drama 2":"Drama 2","Romance 1":"Romance 1","Romance 2":"Romance 2","Horror 1":"Terror 1","Horror 2":"Terror 2","Mystery":"Misterio","Prank":"Broma","No templates match.":"Ninguna plantilla coincide.","Batch & copies":"Lotes y copias","⬇ This chat in 8 apps (ZIP)":"⬇ Este chat en 8 apps (ZIP)","Many versions from a spreadsheet: write placeholders like":"Muchas versiones desde una hoja de cálculo: escribe marcadores como","or":"o","Choose CSV file":"Elegir archivo CSV","Starting scenes":"Escenas iniciales","Encryption note and a first hello":"Aviso de cifrado y un primer saludo","Plays the call screen in videos":"Muestra la pantalla de llamada en los vídeos","Back-and-forth voice messages":"Notas de voz de ida y vuelta","A message deleted for everyone":"Un mensaje eliminado para todos","Trip details pinned at the top":"Detalles del viaje fijados arriba","Characters":"Personajes","No characters yet.":"Aún no hay personajes.","+ Save current person":"+ Guardar persona actual","Stickers":"Stickers","Upload PNG stickers to reuse them.":"Sube stickers PNG para reutilizarlos.","Upload sticker":"Subir sticker","Project name":"Nombre del proyecto","Save project":"Guardar proyecto","No saved projects.":"No hay proyectos guardados.","Import JSON":"Importar JSON","Export current JSON":"Exportar JSON actual","App style":"Estilo de app","Chat type":"Tipo de chat","Auto: member names":"Automático: nombres de los miembros","Upload Profile photo":"Subir foto de perfil","Paste URL":"Pegar URL","Profile photo image URL":"URL de la foto de perfil","Colour":"Color","Member name":"Nombre del miembro","Upload avatar (or drop an image)":"Subir avatar (o soltar una imagen)","Message type":"Tipo de mensaje","Move up":"Subir","Move down":"Bajar","Duplicate":"Duplicar","Delete":"Eliminar","Date text":"Texto de la fecha","Group event":"Evento del grupo","Side":"Lado","Sender":"Remitente","Message":"Mensaje","Message text":"Texto del mensaje","Story label":"Etiqueta de la historia","Earlier version of this message (optional)":"Versión anterior de este mensaje (opcional)","Earlier version":"Versión anterior","Video caption (optional)":"Subtítulo del vídeo (opcional)","Video caption":"Subtítulo del vídeo","Time":"Hora","Reaction emoji":"Emoji de reacción","Reaction":"Reacción","Delay s":"Retraso (s)","Video: seconds before this message appears":"Vídeo: segundos antes de que aparezca este mensaje","Video delay":"Retraso en el vídeo","Forwarded":"Reenviado","Reply to":"Responder a","Receipt":"Confirmación","Live mockup preview":"Vista previa de la maqueta","Switch who is sending":"Cambiar quién envía","Type here, press Enter":"Escribe aquí y pulsa Intro","Type a message in the phone":"Escribe un mensaje en el teléfono","Photo, voice note, call…":"Foto, nota de voz, llamada…","Add a photo or more":"Añadir una foto u otra cosa","Add message (hold for a voice note)":"Añadir mensaje (mantén pulsado para una nota de voz)","Cancel reply":"Cancelar respuesta","Long chat? Save it as a series of phone screenshots in a ZIP":"¿Chat largo? Guárdalo como varias capturas de pantalla en un ZIP","Undo (Ctrl+Z)":"Deshacer (Ctrl+Z)","Undo":"Deshacer","Redo (Ctrl+Y)":"Rehacer (Ctrl+Y)","Redo":"Rehacer","Copy a link that shows this mockup without the editor":"Copia un enlace que muestra esta maqueta sin el editor","Copy a link that opens this mockup in the studio. It lives in the link itself; nothing is uploaded.":"Copia un enlace que abre esta maqueta en el estudio. Todo va dentro del enlace; no se sube nada.","Upload Chat wallpaper":"Subir fondo del chat","Chat wallpaper image URL":"URL del fondo del chat","Paste a DummyDetail share link":"Pega un enlace para compartir de DummyDetail","Share link of the next chat":"Enlace del siguiente chat","e.g. When your group chat finds out…":"p. ej., Cuando tu grupo se entera…","Short looping GIF, up to 30 seconds":"GIF corto en bucle, hasta 30 segundos","Search templates, e.g. party, landlord, group":"Buscar plantillas (en inglés), p. ej., party, group","Search templates":"Buscar plantillas","Episode 1":"Episodio 1","Copied":"Copiado","Link copied":"Enlace copiado","Saved":"Guardado"}};
 const I18N_TABLE={};
 const i18nTable=(l)=>I18N_TABLE[l]||(I18N_TABLE[l]=Object.assign(Object.fromEntries(I18N[l]?I18N_KEYS.map((k,i)=>[k,I18N[l][i]]):[]),I18N_MORE[l]||{}));
 const tr=(t)=>(uiLang==='en'?t:i18nTable(uiLang)[t]??t);
@@ -4584,7 +4589,84 @@ else inlinePush({type:'call',call:'no-answer',text:''});
 [INLINE.who,INLINE.reply]=keep;inlineReplyBar();
 renderBody();preview();schedule();toast(sec>=0?'Call added to the chat':'Missed call added to the chat');
 }
+
+function waIcon(ctx,k,x,y,c){
+ctx.save();ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';
+if(k==='dots')[-8,0,8].forEach((d)=>{ctx.beginPath();ctx.arc(x + d,y,2.4,0,7);ctx.fill();});
+else if(k==='spk'){ctx.beginPath();ctx.moveTo(x - 12,y - 4.5);ctx.lineTo(x - 7,y - 4.5);ctx.lineTo(x,y - 11);ctx.lineTo(x,y + 11);ctx.lineTo(x - 7,y + 4.5);ctx.lineTo(x - 12,y + 4.5);ctx.closePath();ctx.fill();
+ctx.lineWidth=2;[6,11].forEach((r)=>{ctx.beginPath();ctx.arc(x + 2,y,r,-0.75,0.75);ctx.stroke();});}
+else if(k==='cam'){ctx.lineWidth=0;rr(ctx,x - 13,y - 8,18,16,4);ctx.fill();ctx.beginPath();ctx.moveTo(x + 7,y - 2.5);ctx.lineTo(x + 14,y - 7);ctx.lineTo(x + 14,y + 7);ctx.lineTo(x + 7,y + 2.5);ctx.closePath();ctx.fill();}
+else if(k==='mute'||k==='mic'){rr(ctx,x - 4.5,y - 12,9,15,4.5);ctx.fill();ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y - 2,8.5,0.12*Math.PI,0.88*Math.PI);ctx.stroke();stroke(ctx,[[x,y + 6.5],[x,y + 11]],c,2);
+if(k==='mute'){stroke(ctx,[[x - 11,y - 12],[x + 11,y + 11]],c,2.2);}}
+else if(k==='end')phoneIc(ctx,x,y,c,30,Math.PI*0.75);
+else if(k==='keypad')for(let a=0;a<10;a++){const col=a===9?1:a%3,row=Math.floor(a / 3);ctx.beginPath();ctx.arc(x +(col - 1)*9.5,y - 13 + row*8.8,3,0,7);ctx.fill();}
+else if(k==='min'){[[-1,1],[1,-1]].forEach(([a,b])=>{const ex=x + a*2,ey=y + b*2;stroke(ctx,[[x + a*10,y + b*10],[ex,ey]],c,2.2);stroke(ctx,[[ex + a*6,ey],[ex,ey],[ex,ey + b*6]],c,2.2);});}
+else if(k==='add'){ctx.beginPath();ctx.arc(x - 2,y - 5,5.5,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(x - 13,y + 11);ctx.quadraticCurveTo(x - 13,y + 1,x - 2,y + 1);ctx.quadraticCurveTo(x + 5,y + 1,x + 8,y + 5);ctx.lineTo(x + 8,y + 11);ctx.closePath();ctx.fill();
+ctx.fillStyle=c;ctx.beginPath();ctx.arc(x + 9,y + 7,6.5,0,7);ctx.fill();stroke(ctx,[[x + 9,y + 3.5],[x + 9,y + 10.5]],'#3E352D',2.2);stroke(ctx,[[x + 5.5,y + 7],[x + 12.5,y + 7]],'#3E352D',2.2);}
+else if(k==='flip'){rr(ctx,x - 13,y - 7,26,17,4);ctx.fill();rr(ctx,x - 5,y - 10,10,4,1.5);ctx.fill();ctx.strokeStyle=ctx.fillStyle='#3E352D';ctx.lineWidth=2;
+ctx.beginPath();ctx.arc(x,y + 1.5,4.8,Math.PI*1.1,Math.PI*1.9);ctx.stroke();ctx.beginPath();ctx.arc(x,y + 1.5,4.8,Math.PI*0.1,Math.PI*0.9);ctx.stroke();
+ctx.beginPath();ctx.moveTo(x + 5.5,y - 2.5);ctx.lineTo(x + 5.5,y + 1.5);ctx.lineTo(x + 2,y);ctx.fill();ctx.beginPath();ctx.moveTo(x - 5.5,y + 5.5);ctx.lineTo(x - 5.5,y + 1.5);ctx.lineTo(x - 2,y + 3);ctx.fill();}
+ctx.restore();
+}
+function coverImg(ctx,img,w,h){const k=Math.max(w / img.width,h / img.height);ctx.drawImage(img,(w - img.width*k)/ 2,(h - img.height*k)/ 2,img.width*k,img.height*k);}
+function drawWaCall(ctx,s,h){
+const vid=(VCALL?VCALL.kind:CALL.kind)==='video',[label,sec]=callState(),live=sec>=0,nm=s.title||'Contact';
+const btn=(k,x,y,r,bg,fg,ring)=>{ctx.fillStyle=bg;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();if(ring){ctx.strokeStyle=ring;ctx.lineWidth=1;ctx.stroke();}waIcon(ctx,k,x,y,fg);};
+hitAdd(ctx,'callbg','',0,0,W,h);
+ctx.save();ctx.beginPath();ctx.rect(0,0,W,h);ctx.clip();
+if(vid){
+
+const full=getImg(live?s.avatar:s.meAvatar),showFull=live||CALL.cam;
+const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#B9B2A8');g.addColorStop(1,'#5E564C');ctx.fillStyle=g;ctx.fillRect(0,0,W,h);
+if(full&&showFull)coverImg(ctx,full,W,h);
+else{ctx.fillStyle='rgba(255,255,255,.22)';ctx.beginPath();ctx.arc(W / 2,h*0.42,54,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(W / 2,h*0.42 + 150,120,80,0,Math.PI,0);ctx.fill();}
+let sh=ctx.createLinearGradient(0,0,0,170);sh.addColorStop(0,'rgba(0,0,0,.38)');sh.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=sh;ctx.fillRect(0,0,W,170);
+statusBar(ctx,s,'#fff');
+const top=SB + 28,dk='rgba(48,42,36,.62)';
+btn('min',37,top + 6,24,dk,'#fff');btn('add',W - 37,top + 6,24,dk,'#fff');btn('flip',W - 37,top + 64,24,dk,'#fff');
+ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=6;
+txt(ctx,fit(`600 19px ${FONT}`,nm,W - 140),W / 2,top - 2,`600 19px ${FONT}`,'#fff','center');
+txt(ctx,live?fmtDur(sec):label.replace('…','...'),W / 2,top + 21,`15px ${FONT}`,'rgba(255,255,255,.78)','center');ctx.restore();
+if(live&&CALL.cam){const me=getImg(s.meAvatar),bw=100,bh=146,bx=W - bw - 16,by=h - HOME - 108 - bh - 14;ctx.save();rr(ctx,bx,by,bw,bh,14);ctx.clip();ctx.fillStyle='#4A443D';ctx.fillRect(bx,by,bw,bh);
+if(me){const k=Math.max(bw / me.width,bh / me.height);ctx.drawImage(me,bx +(bw - me.width*k)/ 2,by +(bh - me.height*k)/ 2,me.width*k,me.height*k);}else IX.user(ctx,bx + bw / 2,by + bh / 2,'rgba(255,255,255,.7)');ctx.restore();}
+const y=h - HOME - 46,px=16,pw=W - 32;
+ctx.fillStyle='rgba(92,80,68,.62)';rr(ctx,px,y - 40,pw,80,40);ctx.fill();
+const keys=[['more',false],['spk',CALL.spk],['cam',CALL.cam],['mute',CALL.mute],['end',false]];
+keys.forEach(([k,on],i)=>{
+const x=px + pw / 10*(2*i + 1),r=27;
+if(k==='end')btn('end',x,y,r,'#E8233F','#fff');
+else if(k==='more')btn('dots',x,y,r,'rgba(52,40,30,.78)','#fff');
+else if(k==='spk')btn('spk',x,y,r,on?'#fff':'rgba(52,40,30,.78)',on?'#111':'#fff');
+else if(k==='cam')btn('cam',x,y,r,on?'rgba(52,40,30,.78)':'rgba(150,140,130,.45)',on?'#fff':'rgba(255,255,255,.55)');
+else btn(on?'mute':'mic',x,y,r,on?'#fff':'rgba(52,40,30,.78)',on?'#111':'#fff');
+if(k!=='more')hitAdd(ctx,'callbtn',k,x - r,y - r,r*2,r*2);
+});
+}else{
+const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#7CC3FA');g.addColorStop(0.5,'#2F86DD');g.addColorStop(1,'#0B4A98');ctx.fillStyle=g;ctx.fillRect(0,0,W,h);
+statusBar(ctx,s,'#fff');
+
+ctx.fillStyle='#1E9E4A';rr(ctx,18,SB + 6,26,26,7);ctx.fill();phoneIc(ctx,31,SB + 19,'#fff',15,0);
+const st0=live?'WhatsApp Audio ' + fmtDur(sec):/Incoming/.test(label)?'Incoming WhatsApp Audio...':/Ringing/.test(label)?'WhatsApp Audio ringing...':'WhatsApp Audio connecting...';
+txt(ctx,st0,W / 2,SB + 58,`17px ${FONT}`,'rgba(214,246,255,.95)','center');
+const first=String(nm).split(/\s+/)[0]||nm;
+txt(ctx,fit(`500 62px ${FONT}`,first,W - 40),W / 2,SB + 112,`500 62px ${FONT}`,'#C9F4FF','center');
+const y2=h - HOME - 70,y1=y2 - 118,r=37,cy=Math.min(SB + 268,y1 - r - 120),pr=Math.min(96,(y1 - r - 20 -(SB + 150))/ 2);
+if(pr>40){ctx.save();ctx.shadowColor='rgba(0,0,0,.18)';ctx.shadowBlur=24;avatar(ctx,{name:nm,avatar:s.avatar,color:'rgba(255,255,255,.22)'},W / 2 - pr,Math.max(SB + 150,cy - pr),pr*2);ctx.restore();}
+const keys=[['spk','Speaker',CALL.spk],['cam','Video',false],['mute','Mute',CALL.mute],['more','More',false],['end','End',false],['keypad','Keypad',false]];
+keys.forEach(([k,t,on],i)=>{
+const x=W / 2 +((i%3)- 1)*110,y=i<3?y1:y2;
+if(k==='end')btn('end',x,y,r,'#E01E25','#fff');
+else if(k==='cam')btn('cam',x,y,r,'rgba(225,232,240,.42)','#fff','rgba(255,255,255,.4)');
+else btn(k==='mute'?'mute':k==='more'?'dots':k,x,y,r,on?'#fff':'rgba(255,255,255,.16)',on?'#0B4A98':'#fff','rgba(255,255,255,.35)');
+txt(ctx,t,x,y + r + 18,`16px ${FONT}`,'#fff','center');
+if(k==='spk'||k==='cam'||k==='mute'||k==='end')hitAdd(ctx,'callbtn',k,x - r,y - r,r*2,r*2);
+});
+}
+homeInd(ctx,s,'#fff',h);
+ctx.restore();
+}
 function drawLiveCall(ctx,s,h){
+if(PB(s)==='whatsapp')return drawWaCall(ctx,s,h);
 const vid=(VCALL?VCALL.kind:CALL.kind)==='video',[label,sec]=callState(),img=getImg(s.avatar),me=getImg(s.meAvatar);
 const nm=s.group?s.title:s.title,live=sec>=0;
 hitAdd(ctx,'callbg','',0,0,W,h);
@@ -4691,12 +4773,13 @@ return `<div class="ig-btns"><h3>Header buttons</h3>
     ${fF('data-file="igIcons.tag"','Tag button icon',I.tag,'igIcons.tag')}</div>`;
 }
 function setP(o,k,v){const ks=k.split('.');const last=ks.pop();ks.reduce((a,b)=>a[b],o)[last]=v;}
-function tabsFor(){return isPost(st)?['Post','Library']:['Layout','Chat','Download'];}
+function tabsFor(){return isPost(st)?['Layout','Post','Download']:['Layout','Chat','Download'];}
+const tabLbl=(t)=>(t==='Post'?midLabel():t);
 function renderAll(){
 if(APP){appRenderAll();schedule();return;}
 root.querySelectorAll('[data-plat]').forEach((b)=>b.classList.toggle('on',b.dataset.plat===st.platform));
-if(!tabsFor().includes(ui.tab))ui.tab=tabsFor()[0];
-tabsEl.innerHTML=tabsFor().map((t,i)=>`<button type="button" role="tab" aria-selected="${t===ui.tab}" data-tab="${t}" class="${t===ui.tab?'on':''}">${isPost(st)?'':`<em>${i + 1}</em>`}<span>${tr(t)}</span></button>`).join('');
+if(!tabsFor().includes(ui.tab))ui.tab={Chat:'Post',Post:'Chat'}[ui.tab]&&tabsFor().includes({Chat:'Post',Post:'Chat'}[ui.tab])?{Chat:'Post',Post:'Chat'}[ui.tab]:tabsFor()[0];
+tabsEl.innerHTML=tabsFor().map((t,i)=>`<button type="button" role="tab" aria-selected="${t===ui.tab}" data-tab="${t}" class="${t===ui.tab?'on':''}"><em>${i + 1}</em><span>${tr(tabLbl(t))}</span></button>`).join('');
 root.querySelectorAll('.st-chat-only').forEach((e)=>(e.hidden=isPost(st)));
 renderBody();schedule();
 }
@@ -4704,7 +4787,7 @@ function renderBody(){renderBody0();toonPaint();}
 function renderBody0(){
 const scroll=body.scrollTop;
 if(APP){body.innerHTML=appPanel();body.scrollTop=scroll;const ab=root.querySelector('.ap-shadd span');if(ab)ab.textContent=['text','sticker'].includes(ui.ctype)?(ui.replyTo?'Add reply':'Add to chat'):'Done';return;}
-body.innerHTML=({'Layout':panelSetup,Chat:panelChat,Download:panelDownload,Library:panelLibrary,Post:panelPost}[ui.tab])()+(ui.tab==='Post'?`<div class="sec pv-ctl"><h3>Output size</h3>${previewControls(false)}</div>`:'');
+body.innerHTML=({Layout:isPost(st)?panelPostSetup:panelSetup,Chat:panelChat,Download:panelDownload,Post:panelPostMid}[ui.tab])();
 body.scrollTop=scroll;
 }
 function groupEvtSel(m){
@@ -4779,7 +4862,7 @@ return `<div class="sec">
 const MSG_SPLIT='<div class="sec"><h3>Messages';
 function embedNav(){
 const T=tabsFor(),i=T.indexOf(ui.tab),p=T[i - 1],n=T[i + 1];
-return `<div class="ap-stepnav">${p?`<button type="button" class="btn btn-sm" data-tab="${p}">← ${tr(p)}</button>`:'<span></span>'}${n?`<button type="button" class="btn btn-sm btn-primary" data-tab="${n}">${tr('Next')}: ${tr(n)} →</button>`:''}</div>`;
+return `<div class="ap-stepnav">${p?`<button type="button" class="btn btn-sm" data-tab="${p}">← ${tr(tabLbl(p))}</button>`:'<span></span>'}${n?`<button type="button" class="btn btn-sm btn-primary" data-tab="${n}">${tr('Next')}: ${tr(tabLbl(n))} →</button>`:''}</div>`;
 }
 function panelSetup(){
 const h=panelChatAll();
@@ -4793,13 +4876,18 @@ return h.slice(0,h.indexOf(MSG_SPLIT))+ `<div class="sec"><h3>Look</h3>
 }
 function panelChat(){
 const h=panelChatAll();
-return h.slice(h.indexOf(MSG_SPLIT))+ `<details class="st-xtra" data-x="lib"${ui.xlib?' open':''}><summary>${tr('Templates, scenes and projects')}</summary>${ui.xlib?panelLibrary():''}</details>
-  <details class="st-xtra" data-x="script"${ui.xscript?' open':''}><summary>${tr('Write a script or import text')}</summary>${panelScript()}</details>` + embedNav();
+return h.slice(h.indexOf(MSG_SPLIT))+ libDrawer()+ `
+<details class="st-xtra" data-x="script"${ui.xscript?' open':''}><summary>${tr('Write a script or import text')}</summary>${panelScript()}</details>` + embedNav();
 }
+function libDrawer(){return `<details class="st-xtra" data-x="lib"${ui.xlib?' open':''}><summary>${tr(isPost(st)?'Characters, stickers and projects':'Templates, scenes and projects')}</summary>${ui.xlib?panelLibrary():''}</details>`;}
+function panelPostSetup(){
+return `<div class="sec pv-ctl"><h3>Look</h3>${fC('dark','Dark mode',st.dark)}${XR[st.platform]?.fixed?`<p class="ap-lbl">Screen shape</p>${segBtns('screen',st.screen||'916',[['916','9:16','Fills video'],['tall','Tall','iPhone 19.5:9']])}`:''}<p class="hint">${tr('The phone frame, names and photos are in the next step with the rest of the content.')}</p></div>` + embedNav();
+}
+function panelPostMid(){return panelPost()+ libDrawer()+ embedNav();}
 function panelDownload(){
-return `<div class="sec pv-ctl"><h3>Output</h3><p class="hint">${tr('Pick the size, then save it as an image or a video.')}</p>${previewControls(false,'out')}${fC('longShot','Long screenshot (whole conversation in one image)',st.longShot)}</div>
-  <div class="sec"><h3>Image (PNG)</h3><div class="add-row"><button type="button" class="btn btn-primary" data-act="png">⬇ Download PNG</button><button type="button" class="btn" data-act="copy">Copy image</button><button type="button" class="btn" data-act="zip-screens">⬇ Screens ZIP</button></div><p class="hint">${tr('Image size is in the More menu under the preview.')}</p></div>
-  ${panelVideo()}
+return `<div class="sec pv-ctl"><h3>Output</h3><p class="hint">${tr('Pick the size, then save it as an image or a video.')}</p>${previewControls(false,'out')}${isPost(st)?'':fC('longShot','Long screenshot (whole conversation in one image)',st.longShot)}</div>
+  <div class="sec"><h3>Image (PNG)</h3><div class="add-row"><button type="button" class="btn btn-primary" data-act="png">⬇ Download PNG</button><button type="button" class="btn" data-act="copy">Copy image</button>${isPost(st)?((st.post?.images||[]).length>1?'<button type="button" class="btn" data-act="slides-zip">⬇ All slides (ZIP)</button>':''):'<button type="button" class="btn" data-act="zip-screens">⬇ Screens ZIP</button>'}</div><p class="hint">${tr('Image size is in the More menu under the preview.')}</p></div>
+  ${isPost(st)?'':panelVideo()}
   <div class="sec"><h3>Share</h3><div class="add-row"><button type="button" class="btn btn-sm" data-act="share-link">🔗 Share link</button><button type="button" class="btn btn-sm" data-act="share-view">👁 View-only link</button></div></div>
   <p class="ent-note" role="note"><strong>For entertainment purposes only.</strong> Your export is a fictional mockup. Don't present it as a real conversation or use it to mislead, impersonate, harass or defraud anyone. <a href="/acceptable-use/" target="_blank" rel="noopener">Acceptable use</a></p>` + embedNav();
 }
@@ -5286,7 +5374,7 @@ if(el.dataset.k){
 if(el.dataset.k==='_genre'){ui.genre=el.value;return;}
 setP(st,el.dataset.k,['video.res','video.fps','video.speed'].includes(el.dataset.k)?+el.value:val(el));
 if(el.dataset.k==='convDate'&&el.value)setDateChip(fmtDay(el.value));
-const lbl={battery:'batv',signal:'sigv','out.zoom':'zoomv'}[el.dataset.k];
+const lbl={battery:'batv',signal:'sigv',signal2:'sig2v','out.zoom':'zoomv'}[el.dataset.k];
 if(lbl){const o=root.querySelector(`[data-ui="${lbl}"]`);if(o)o.textContent=el.value + '%';}
 }else if(el.dataset.mk==='_sender'){
 const m=st.messages[+el.closest('[data-mi]').dataset.mi];
@@ -5803,6 +5891,8 @@ const TEMPLATES=(plat=st.platform)=>[
 ...Object.entries(SCRIPTS).flatMap(([g,list])=>list.map((sc,j)=>({name:`${cap(g)}${list.length>1?' ' +(j + 1):''}`,make:()=>({group:false,messages:scriptToMsgs(sc)})}))),
 ];
 function appRenderAll(){
+root.querySelectorAll('.ap-shstep[data-k="chat"] span,.ap-dkstep[data-k="chat"] span').forEach((x)=>(x.textContent=tr(midLabel())));
+root.querySelectorAll('.ap-dkstep[data-k="chat"],.ap-shstep[data-k="chat"]').forEach((b)=>{const ic=ICONS[isPost(st)?modeOf(st):'chat']||ICONS.chat,sv=b.querySelector('svg');if(sv&&b.dataset.ic!==modeOf(st)){sv.outerHTML=ic;b.dataset.ic=modeOf(st);}});
 root.querySelectorAll('.ap-shstep,.ap-dkstep,.ap-dkexp').forEach((b)=>b.classList.toggle('on',b.dataset.k===curStep()&&(ui.view==='editor'||ui.view==='export')));
 root.querySelectorAll('.ap-railbtn[data-view]').forEach((b)=>b.classList.toggle('on',b.dataset.view===ui.view));
 renderDocs();
@@ -5855,8 +5945,8 @@ switch(ui.view){
 case 'projects':return panelProjects();
 case 'gallery':return panelGallery();
 case 'library':return panelLib();
-case 'export':if(isPost(st))return panelExport();
-return stepBar()+ `<div class="ap-pad ap-dlset ap-pvin"><h3>${tr('Download')}</h3><p class="hint">Pick the size, then save it as an image or a video.</p>${previewControls(true,'out')}</div>` + panelExport().replace('<h3>Export</h3>','')+ stepNext();
+case 'export':
+return stepBar()+ `<div class="ap-pad ap-dlset ap-pvin"><h3>${tr('Download')}</h3><p class="hint">${isPost(st)?'Pick the size, then save it as an image.':'Pick the size, then save it as an image or a video.'}</p>${previewControls(true,'out')}</div>` + panelExport().replace('<h3>Export</h3>','')+ stepNext();
 }
 const post=isPost(st),mode=modeOf(st);
 const MODES=KINDS;
@@ -5864,7 +5954,10 @@ const fmt=()=>`<p class="ap-lbl">Type</p><div class="ap-types">
       ${MODES.map(([m,l])=>`<button type="button" data-act="mode" data-k="${m}" class="${mode===m?'on':''}">${ICONS[m]}<span>${l}</span></button>`).join('')}</div>
     <p class="ap-lbl">Platform</p>${platChips(MODES.find((x)=>x[0]===mode)[2])}`;
 let h=sec('format','sliders','Format',`<span class="pill">${KINDS.find((k)=>k[0]===mode)[1]}</span>${LABELS[st.platform]}`,fmt);
-if(post)return h +(mode==='comments'?sec('cmts','comments','Comments',`<span class="pill">${st.comments.list.length}</span>`,panelComments):sec('post',ICONS[mode]?mode:'post',mode==='post'?'Post':KINDS.find((k)=>k[0]===mode)[1],'',panelPost));
+if(post){
+if(curStep()==='chat')return stepBar()+ `<section class="ap-sec open ap-solo"><div class="ap-secbody">${mode==='comments'?panelComments():panelPost()}</div></section>` + stepNext();
+return stepBar()+ h + sec('look','device','Appearance','',()=>`<div class="ap-pvin">${previewControls(true,'look')}</div>`)+ stepNext();
+}
 if(curStep()==='chat')return stepBar()+ `<section class="ap-sec open ap-solo"><div class="ap-secbody">${messagesBody()}</div></section>` + stepNext();
 h=stepBar()+ h;
 h +=sec('contact','library',st.group?'Group info':'Contact info',`${esc(st.title)} <u>Edit</u>`,contactBody);
@@ -5996,7 +6089,7 @@ h +=`<p class="ap-lbl">Social size</p>${segBtns('out.size',O.size,[['9:16','Vert
     <div class="ap-zoom"><button type="button" data-act="zoom-step" data-d="-5" aria-label="Zoom out">${ICONS.minus}</button><input type="range" min="40" max="200" step="1" data-k="out.zoom" data-num value="${O.zoom}" aria-label="Zoom"><button type="button" data-act="zoom-step" data-d="5" aria-label="Zoom in">${ICONS.plus}</button></div>
     <p class="ap-lbl">Background</p><div class="ap-bgs">${BGS.map((c)=>`<button type="button" data-act="setv" data-k="out.bg" data-v="${c}" style="background:${c}" class="${O.bg===c?'on':''}" aria-label="Background ${c}"></button>`).join('')}<input type="color" data-k="out.bg" value="${toHex(O.bg)}" aria-label="Custom background"></div>`;
 }
-h +=`<div class="ap-togs">${tog('out.label','“Fictional mockup” label',!!O.label)}</div>${O.label?`<input type="text" data-k="out.labelText" value="${esc(O.labelText||'Fictional mockup')}" maxlength="40" aria-label="Label text" style="margin:6px 0 4px;width:100%">`:''}`;
+h +=`<div class="ap-togs">${tog('out.label','“Fictional mockup” label',!!O.label)}</div>`;
 if(part==='out')return h;
 h +=`<p class="ap-lbl">Appearance</p><div class="ap-togs">${withDark?tog('dark','Dark mode',st.dark,'moon'):''}`;
 if(chat)h +=tog('show.status','Status bar',S.status,'signal')+ tog('show.messagesOnly','Messages only',S.messagesOnly,'list')+ tog('show.dates','Conversation date',S.dates,'cal')+ tog('show.times','Message times',S.times,'clock')+(PB(st)==='whatsapp'&&st.os!=='android'?tog('show.pay','Payments button (₹)',S.pay??IN_INDIA,'rupee'):'');
@@ -6035,7 +6128,11 @@ return `<div class="row2"><label class="f"><span>Date</span><input type="date" d
     ${fS('network','Network type',st.network||'auto',[['auto','Auto'],['wifi','Wi-Fi'],['5G','5G'],['LTE','LTE'],['4G','4G'],['3G','3G'],['E','E (EDGE)'],['none','No service']])}
     <div class="ap-rangeh"><span>Network power</span><b data-ui="sigv">${st.signal}%</b></div>
     <input type="range" class="ap-range" min="0" max="100" data-k="signal" data-num value="${st.signal}" aria-label="Network power">
-    ${quick('signal',[[100,'Full'],[40,'Weak'],[0,'No signal']])}`;
+    ${quick('signal',[[100,'Full'],[40,'Weak'],[0,'No signal']])}
+    ${fC('dualSim','Dual SIM (two signal bars)',!!st.dualSim,true)}
+    ${st.dualSim?`<div class="ap-rangeh"><span>SIM 2 network power</span><b data-ui="sig2v">${st.signal2??75}%</b></div>
+    <input type="range" class="ap-range" min="0" max="100" data-k="signal2" data-num value="${st.signal2??75}" aria-label="SIM 2 network power">
+    ${quick('signal2',[[100,'Full'],[40,'Weak'],[0,'No signal']])}`:''}`;
 }
 function vidControls(){
 const V=st.video,A=AU(st);
@@ -6265,7 +6362,7 @@ function mScrim(){const sc=root.querySelector('.ap-scrim');if(sc)sc.hidden=!(isM
 function mSheet(mode,keepHistory=false){
 const a=root.querySelector('.ap');
 a.classList.toggle('m-edit',mode==='edit');a.classList.toggle('m-add',mode==='add');
-const t=root.querySelector('[data-ui="shtitle"]');if(t)t.textContent=mode==='add'?'New message':{projects:'Projects',gallery:'Gallery',library:'Library',export:isPost(st)?'Export':'Download'}[ui.view]||(isPost(st)?'Editor':{setup:'Layout',chat:'Chat'}[ui.step]||'Editor');
+const t=root.querySelector('[data-ui="shtitle"]');if(t)t.textContent=mode==='add'?'New message':{projects:'Projects',gallery:'Gallery',library:'Library',export:'Download'}[ui.view]||{setup:'Layout',chat:midLabel()}[ui.step]||'Editor';
 if(mode){root.querySelectorAll('.ap-prev').forEach((x)=>(x.hidden=true));root.querySelectorAll('[data-act="prev-pop"],[data-act="vid-pop"]').forEach((x)=>x.classList.remove('on'));mPush();root.querySelector('.ap-panel').scrollTop=0;}
 else if(!keepHistory&&history.state?.msheet&&!mAnyOpen()){popGuard=true;history.back();}
 mScrim();
@@ -6397,12 +6494,14 @@ body='<div class="qe-f"><span>Sent by</span>' + qeSeg('side',opts,q.side==='me'?
 + qeField('Message','<textarea data-qe="draft" rows="2" placeholder="' +(q.replyTo?'Type your reply…':'Type a message…')+ '" enterkeyhint="send">' + esc(q.draft||'')+ '</textarea>')
 + '<p class="qe-hint">Press Enter to add it. It shows in the typing bar while you write.</p>';
 }else if(q.kind==='status'){
+const qeBars=(f,cur,lbl)=>'<div class="qe-f"><span>' + lbl + '</span><div class="qe-bars">' +[0,1,2,3,4].map((n)=>'<button type="button" data-act="qe-set" data-f="' + f + '" data-v="' + n*25 + '" class="' +(cur===n?'on':'')+ '" aria-label="' + n + ' bars"><i>' +[1,2,3,4].map((k)=>'<em class="' +(k<=n?'lit':'')+ '" style="height:' +(k*4 + 2)+ 'px"></em>').join('')+ '</i><small>' +(n===0?'None':n===4?'Full':n)+ '</small></button>').join('')+ '</div></div>';
 const part=q.id,b=clamp(+st.battery||0,0,100),sig=clamp(st.signal==null?100:+st.signal,0,100),bars=sig<=0?0:Math.max(1,Math.ceil(sig / 25));
 icon=ICONS[part==='time'?'clock':'signal']||ICONS.clock;title={time:'Edit time',signal:'Edit network',battery:'Edit battery'}[part]||'Status bar';
 const secTime='<div class="qe-sec' +(part==='time'?' on':'')+ '">' + qeField('Time','<input type="text" data-qe="clock" value="' + esc(st.clock||'9:41')+ '" placeholder="9:41" inputmode="text">')
 + '<div class="qe-chips"><button type="button" data-act="qe-now">Now</button>' +['9:41','12:00','23:59','3:14'].map((t)=>'<button type="button" data-act="qe-set" data-f="clock" data-v="' + t + '" class="' +(st.clock===t?'on':'')+ '">' + t + '</button>').join('')+ '</div></div>';
 const secNet='<div class="qe-sec' +(part==='signal'?' on':'')+ '"><div class="qe-f"><span>Network</span><div class="qe-chips">' +[['auto','Wi-Fi'],['5G','5G'],['LTE','LTE'],['4G','4G'],['3G','3G'],['E','E'],['none','No service']].map(([v,l])=>'<button type="button" data-act="qe-set" data-f="network" data-v="' + v + '" class="' +((st.network||'auto')===v||(v==='auto'&&st.network==='wifi')?'on':'')+ '">' + l + '</button>').join('')+ '</div></div>'
-+ '<div class="qe-f"><span>Signal strength</span><div class="qe-bars">' +[0,1,2,3,4].map((n)=>'<button type="button" data-act="qe-set" data-f="signal" data-v="' + n*25 + '" class="' +(bars===n?'on':'')+ '" aria-label="' + n + ' bars"><i>' +[1,2,3,4].map((k)=>'<em class="' +(k<=n?'lit':'')+ '" style="height:' +(k*4 + 2)+ 'px"></em>').join('')+ '</i><small>' +(n===0?'None':n===4?'Full':n)+ '</small></button>').join('')+ '</div></div></div>';
++ '<div class="qe-f"><span>SIM</span><div class="qe-chips">' +[['','Single SIM'],['1','Dual SIM']].map(([v,l])=>'<button type="button" data-act="qe-set" data-f="dualSim" data-v="' + v + '" class="' +(!!st.dualSim===!!v?'on':'')+ '">' + l + '</button>').join('')+ '</div></div>'
++ qeBars('signal',bars,st.dualSim?'SIM 1 signal':'Signal strength')+(st.dualSim?qeBars('signal2',sigBars(st.signal2??75),'SIM 2 signal'):'')+ '</div>';
 const secBat='<div class="qe-sec' +(part==='battery'?' on':'')+ '"><div class="qe-f"><span>Battery <b class="qe-batv" data-ui="qebat">' + Math.round(b)+ '%</b></span><div class="qe-bat"><i class="' +(b<=20?'low':'')+ '" style="width:' + b + '%"></i></div>'
 + '<input type="range" min="1" max="100" data-qe="battery" value="' + Math.round(b)+ '" aria-label="Battery level"></div>'
 + '<div class="qe-chips">' +[[100,'Full'],[50,'Half'],[18,'Low'],[5,'Critical']].map(([v,l])=>'<button type="button" data-act="qe-set" data-f="battery" data-v="' + v + '" class="' +(Math.round(b)===v?'on':'')+ '">' + l + ' · ' + v + '%</button>').join('')+ '</div></div>';
@@ -6491,7 +6590,7 @@ return true;
 case 'qe-set':{
 const f=b.dataset.f,v=b.dataset.v;
 if(q.kind==='compose'){q.side=v;qeRender();qeLive();return true;}
-if(q.kind==='status')st[f]=f==='battery'||f==='signal'?+v:v;
+if(q.kind==='status')st[f]=f==='battery'||f==='signal'||f==='signal2'?+v:f==='dualSim'?!!v:v;
 else if(q.kind==='contact')st[f]=v;
 else{const m=qeMsg();if(!m)return true;
 if(f==='from'){if(v==='me')m.from='me';else{m.from='them';m.pid=st.group?v:st.people[0]?.id;}}
