@@ -380,9 +380,17 @@ const IC = {
     stroke(ctx, [[x - r * 0.42, y + r * 0.02], [x - r * 0.1, y + r * 0.34], [x + r * 0.45, y - r * 0.3]], '#fff', r * 0.24);
   },
 };
+const STEPS = [['setup', 'Layout', 'layout'], ['chat', 'Chat', 'chat'], ['export', 'Download', 'export']];
+const curStep = () => (ui.view === 'export' ? 'export' : ui.step || 'chat');
+const stepBar = () => `<div class="ap-steps" role="tablist" aria-label="Editor sections">${STEPS.map(([k, l, ic], i) => `<button type="button" role="tab" data-act="step" data-k="${k}" aria-selected="${curStep() === k}" class="${curStep() === k ? 'on' : ''}">${ICONS[ic] || ''}<span>${tr(l)}</span><em>${i + 1}</em></button>`).join('')}</div>`;
+function stepNext() {
+  const i = STEPS.findIndex((x) => x[0] === curStep()), p = STEPS[i - 1], n = STEPS[i + 1];
+  return `<div class="ap-stepnav">${p ? `<button type="button" class="btn btn-sm" data-act="step" data-k="${p[0]}">← ${tr(p[1])}</button>` : '<span></span>'}${n ? `<button type="button" class="btn btn-sm btn-primary" data-act="step" data-k="${n[0]}">${tr('Next')}: ${tr(n[1])} →</button>` : ''}</div>`;
+}
 const ICONS = (() => {
   const s = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   return {
+    layout: s('<rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M5 7h14M5 17h14"/>'),
     editor: s('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
     projects: s('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>'),
     gallery: s('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
@@ -4278,8 +4286,10 @@ st.colors = st.colors || { out: '', outText: '', in: '', inText: '' };
 const KEEP_TABS = ['Video', 'Script'];
 const QTAB = new URLSearchParams(location.search).get('tab');
 const ui = { tab: root.dataset.startTab || (KEEP_TABS.includes(QTAB) && !isPost(st) ? QTAB : '') || (isPost(st) ? 'Post' : 'Chat'), playing: false, exporting: false, scale: 3,
-  view: 'editor', open: { format: true, contact: false, messages: true, display: false, settings: false, post: true }, compose: 'write', ctype: 'text', sendAs: 'me', openMsg: null, pop: null };
-if (ui.tab === 'Video') st.video.format = st.video.format || '9:16';
+  view: 'editor', step: 'chat', open: { format: true, contact: false, messages: true, display: false, settings: false, post: true }, compose: 'write', ctype: 'text', sendAs: 'me', openMsg: null, pop: null };
+const OLD_TAB = { Video: 'Download', Script: 'Chat', Style: 'Layout' };
+if (!isPost(st) && OLD_TAB[ui.tab]) { if (ui.tab === 'Script') ui.xscript = true; ui.tab = OLD_TAB[ui.tab]; }
+if (ui.tab === 'Download') st.video.format = st.video.format || '9:16';
 if (isPost(st) && !['Post', 'Library'].includes(ui.tab)) ui.tab = 'Post';
 
 /* ───────── app language (UI labels) ───────── */
@@ -4298,7 +4308,7 @@ const I18N = {
   vi: ['Trình sửa', 'Dự án', 'Thư viện ảnh', 'Thư viện', 'Xuất', 'Giao diện', 'Trang', 'Định dạng', 'Loại', 'Nền tảng', 'Trò chuyện', 'Chat AI', 'Email', 'Màn hình', 'Bình luận', 'Tin', 'Bài đăng', 'Hộp thư', 'Hoạt động', 'Bảng tin', 'Hồ sơ', 'Liên hệ', 'Tin nhắn', 'Hiển thị', 'Cài đặt', 'Riêng tư', 'Nhóm', 'Văn bản', 'Ảnh', 'Nhãn dán', 'Thêm', 'Phát', 'Xem kết quả', 'Phát lại từ đầu', 'Toàn màn hình', 'Thời gian', 'Âm thanh', 'Xem trước', 'Video', 'Thêm nền tảng', 'Thu gọn', 'Ngôn ngữ', 'Bắt đầu lại', 'Huy hiệu xác minh', 'Lưu thành nhân vật', 'Ảnh của bạn', 'Tin chưa đọc', 'Tốc độ gõ', 'Dừng trước khi gõ', 'Âm thanh', 'Tiếng gõ phím', 'Âm gửi', 'Âm nhận', 'Hình dạng màn hình', 'Kích thước xuất', 'Giao diện', 'Sửa', 'Xong'],
 };
 /* longer Spanish list, used on Spanish pages (data-lang="es") and by the studio's Español menu; drafted for review by a fluent speaker */
-const I18N_MORE = { es: {"Type here ↓":"Escribe aquí ↓","Name":"Nombre","online":"en línea","Hidden":"Oculto","Cartoon avatar":"Avatar de dibujo","Make a simple illustrated face":"Crea una cara ilustrada sencilla","Duration":"Duración","Roommates 🏠":"Compis de piso 🏠","Keyboard: focus the preview, use the up and down arrow keys to pick a message, Enter to open its menu, Page Up and Page Down to scroll.":"Teclado: selecciona la vista previa, usa las flechas arriba y abajo para elegir un mensaje, Intro para abrir su menú, y Re Pág y Av Pág para desplazarte.","For entertainment purposes only · rendered on your device, nothing is uploaded · not affiliated with any app shown.":"Solo para entretenimiento · se crea en tu dispositivo, no se sube nada · sin relación con ninguna de las apps que aparecen.","Upload Your avatar (Discord & groups)":"Subir tu avatar (Discord y grupos)","Your avatar (Discord & groups) image URL":"URL de tu avatar (Discord y grupos)","Upload Upload sticker":"Subir sticker","Upload sticker image URL":"URL del sticker","Make the second chat, press “Share link”, then paste the link here. Scenes slide from one to the next.":"Crea el segundo chat, pulsa «Enlace para compartir» y pega el enlace aquí. Las escenas se deslizan de una a otra.","For captions under the phone, write one in a message’s “Caption” field (Video section of each message). It stays until the next caption.":"Para poner subtítulos, escribe uno en el campo «Subtítulo del vídeo» de un mensaje. Se mantiene hasta el siguiente subtítulo.","Music and your video stay in this tab only; nothing is uploaded or saved. Use music you have the rights to. Your clip plays muted and loops.":"La música y tu vídeo solo se quedan en esta pestaña: no se suben ni se guardan. Usa música sobre la que tengas derechos. Tu clip se reproduce sin sonido y en bucle.","Download this chat drawn in other chat apps, one PNG per app, in a ZIP.":"Descarga este chat dibujado en otras apps de mensajería, un PNG por app, en un ZIP.","in the contact name and messages, then choose a CSV file whose first row has the same column names. You get one PNG per row (up to 200) in a ZIP.":"en el nombre del contacto y en los mensajes, y elige un archivo CSV cuya primera fila tenga esos mismos nombres de columna. Obtendrás un PNG por fila (hasta 200) en un ZIP.","Everyday example chats to start from. Picking one replaces the current messages; your contact name and photo stay.":"Chats cotidianos de ejemplo para empezar (en inglés). Al elegir uno se sustituyen los mensajes; el nombre y la foto del contacto se mantienen.","Save the current person (name, photo, cartoon, streak, badge) and reuse them on any screen: chats, profiles, stories, posts and chat lists.":"Guarda la persona actual (nombre, foto, dibujo, racha, insignia) y reutilízala en cualquier pantalla: chats, perfiles, historias, publicaciones y listas de chats.","Script assistant":"Asistente de guion","Generates a starter story using your contact name. Replaces the current messages.":"Genera una historia de inicio (en inglés) con el nombre de tu contacto. Sustituye los mensajes actuales.","Genre":"Género","Import from text":"Importar desde texto","(or your name) for your side,":"(o tu nombre) para tu lado,","for a date line. Several names → group chat.":"para una línea de fecha. Varios nombres → chat de grupo.","Convert to chat":"Convertir en chat","Calls":"Llamadas","Time":"Hora","Replace the current chat with “":"Sustituir el chat actual por «","Style":"Estilo","Script":"Guion","Group name":"Nombre del grupo","Status line":"Línea de estado","Profile photo":"Foto de perfil","Upload":"Subir","JPG, PNG, GIF or WebP · drop or paste an image here":"JPG, PNG, GIF o WebP · suelta o pega una imagen aquí","Your name":"Tu nombre","Members":"Miembros","+ Add member":"+ Añadir miembro","Date line":"Línea de fecha","Story reply · earlier version":"Respuesta a historia · versión anterior","Reply to a story":"Responder a una historia","Show the earlier version above it (iMessage style)":"Mostrar la versión anterior encima (estilo iMessage)","Edited":"Editado","Hide time":"Ocultar hora","+ Them":"+ Contacto","+ Me":"+ Yo","+ Date line":"+ Línea de fecha","Clear all":"Borrar todo","Sending as":"Enviando como","You":"Tú","Release to add the voice note · move away to cancel":"Suelta para añadir la nota de voz · aléjate para cancelar","Send as":"Enviar como","Photos":"Fotos","Camera":"Cámara","Voice note":"Nota de voz","Voice call":"Llamada de voz","Video call":"Videollamada","Missed call":"Llamada perdida","Document":"Documento","Contact":"Contacto","Link":"Enlace","Snap status":"Estado de Snap","Saved line":"Línea de guardado","Encryption note":"Aviso de cifrado","Disappearing":"Mensajes temporales","Poll":"Encuesta","Location":"Ubicación","Size":"Tamaño","⬇ Download PNG":"⬇ Descargar PNG","Copy":"Copiar","⬇ Screens ZIP":"⬇ Pantallas en ZIP","👁 View-only link":"👁 Enlace de solo lectura","🔗 Share link":"🔗 Enlace para compartir","▶ Play":"▶ Reproducir","Look":"Aspecto","Dark mode":"Modo oscuro","Long screenshot (whole conversation in one image)":"Captura larga (toda la conversación en una imagen)","Chat wallpaper":"Fondo del chat","Your avatar (Discord & groups)":"Tu avatar (Discord y grupos)","Preview & output":"Vista previa y salida","OS":"Sistema","Fills video":"Llena el vídeo","Tall":"Alta","Device":"Dispositivo","Social":"Redes","“Fictional mockup” label":"Etiqueta «Maqueta ficticia»","Status bar":"Barra de estado","Messages only":"Solo mensajes","Conversation date":"Fecha de la conversación","Message times":"Horas de los mensajes","Payments button (₹)":"Botón de pagos (₹)","Date, clock & phone status":"Fecha, reloj y estado del teléfono","Date":"Fecha","Start time":"Hora de inicio","Today":"Hoy","Yesterday":"Ayer","Now":"Ahora","Clock format":"Formato de hora","Auto":"Automático","12-hour":"12 horas","24-hour":"24 horas","Timestamp separator":"Separador de la hora","Changes message timestamps. The phone clock stays the same.":"Cambia la hora de los mensajes. El reloj del teléfono no cambia.","Auto-step message times (new messages +1 min)":"Avanzar la hora automáticamente (mensajes nuevos +1 min)","↻ Rebuild the message timeline":"↻ Rehacer las horas de los mensajes","Rewrites every message time from the start time, one minute apart.":"Reescribe la hora de cada mensaje desde la hora de inicio, con un minuto de diferencia.","Status-bar clock":"Reloj de la barra de estado","Battery":"Batería","Full":"Llena","Low":"Baja","Critical":"Crítica","Network type":"Tipo de red","Network power":"Cobertura","Weak":"Débil","No signal":"Sin señal","Tips":"Consejos","Messages made only of 1–3 emoji render large, without a bubble.":"Los mensajes de solo 1 a 3 emojis se ven grandes, sin burbuja.","Arabic, Hebrew and Persian text renders right-to-left automatically.":"El texto en árabe, hebreo y persa se escribe de derecha a izquierda automáticamente.","Switch app style at the top — your conversation is kept.":"Cambia el estilo de app arriba: la conversación se conserva.","Chat video":"Vídeo de chat","Resolution":"Resolución","Frame rate":"Fotogramas por segundo","Speed":"Velocidad","Show typing indicator before their messages":"Mostrar «escribiendo…» antes de sus mensajes","Play the call screen before call messages":"Mostrar la pantalla de llamada antes de las llamadas","Type out my messages in the input bar":"Escribir mis mensajes en la barra de texto","Background":"Fondo","Scenes, captions & extras":"Escenas, subtítulos y extras","Start with":"Empezar con","End with":"Terminar con","Then show another chat":"Después, mostrar otro chat","Add chat":"Añadir chat","Show finger taps (send button, answering calls)":"Mostrar toques del dedo (enviar, contestar llamadas)","Title at the top":"Título arriba","Background music":"Música de fondo","Choose audio file":"Elegir archivo de audio","Your face in a corner":"Tu cara en una esquina","Choose a video of you":"Elegir un vídeo tuyo","▶ Preview":"▶ Vista previa","⬇ Export video":"⬇ Exportar vídeo","⬇ GIF":"⬇ GIF","Exports as MP4 — free, no watermark.":"Se exporta en MP4: gratis y sin marca de agua.","Templates":"Plantillas","Starter chat":"Chat de inicio","Starter":"Inicio","Group chat":"Chat de grupo","Typo & pause demo":"Errata y pausa","New chat":"Chat nuevo","Everyday scene":"Escena cotidiana","Missed call, then call back":"Llamada perdida y devolución","Voice notes":"Notas de voz","Oops, deleted":"Uy, eliminado","Pinned plan":"Plan fijado","Funny 1":"Humor 1","Funny 2":"Humor 2","Story script":"Guion de historia","Drama 1":"Drama 1","Drama 2":"Drama 2","Romance 1":"Romance 1","Romance 2":"Romance 2","Horror 1":"Terror 1","Horror 2":"Terror 2","Mystery":"Misterio","Prank":"Broma","No templates match.":"Ninguna plantilla coincide.","Batch & copies":"Lotes y copias","⬇ This chat in 8 apps (ZIP)":"⬇ Este chat en 8 apps (ZIP)","Many versions from a spreadsheet: write placeholders like":"Muchas versiones desde una hoja de cálculo: escribe marcadores como","or":"o","Choose CSV file":"Elegir archivo CSV","Starting scenes":"Escenas iniciales","Encryption note and a first hello":"Aviso de cifrado y un primer saludo","Plays the call screen in videos":"Muestra la pantalla de llamada en los vídeos","Back-and-forth voice messages":"Notas de voz de ida y vuelta","A message deleted for everyone":"Un mensaje eliminado para todos","Trip details pinned at the top":"Detalles del viaje fijados arriba","Characters":"Personajes","No characters yet.":"Aún no hay personajes.","+ Save current person":"+ Guardar persona actual","Stickers":"Stickers","Upload PNG stickers to reuse them.":"Sube stickers PNG para reutilizarlos.","Upload sticker":"Subir sticker","Project name":"Nombre del proyecto","Save project":"Guardar proyecto","No saved projects.":"No hay proyectos guardados.","Import JSON":"Importar JSON","Export current JSON":"Exportar JSON actual","App style":"Estilo de app","Chat type":"Tipo de chat","Auto: member names":"Automático: nombres de los miembros","Upload Profile photo":"Subir foto de perfil","Paste URL":"Pegar URL","Profile photo image URL":"URL de la foto de perfil","Colour":"Color","Member name":"Nombre del miembro","Upload avatar (or drop an image)":"Subir avatar (o soltar una imagen)","Message type":"Tipo de mensaje","Move up":"Subir","Move down":"Bajar","Duplicate":"Duplicar","Delete":"Eliminar","Date text":"Texto de la fecha","Group event":"Evento del grupo","Side":"Lado","Sender":"Remitente","Message":"Mensaje","Message text":"Texto del mensaje","Story label":"Etiqueta de la historia","Earlier version of this message (optional)":"Versión anterior de este mensaje (opcional)","Earlier version":"Versión anterior","Video caption (optional)":"Subtítulo del vídeo (opcional)","Video caption":"Subtítulo del vídeo","Time":"Hora","Reaction emoji":"Emoji de reacción","Reaction":"Reacción","Delay s":"Retraso (s)","Video: seconds before this message appears":"Vídeo: segundos antes de que aparezca este mensaje","Video delay":"Retraso en el vídeo","Forwarded":"Reenviado","Reply to":"Responder a","Receipt":"Confirmación","Live mockup preview":"Vista previa de la maqueta","Switch who is sending":"Cambiar quién envía","Type here, press Enter":"Escribe aquí y pulsa Intro","Type a message in the phone":"Escribe un mensaje en el teléfono","Photo, voice note, call…":"Foto, nota de voz, llamada…","Add a photo or more":"Añadir una foto u otra cosa","Add message (hold for a voice note)":"Añadir mensaje (mantén pulsado para una nota de voz)","Cancel reply":"Cancelar respuesta","Long chat? Save it as a series of phone screenshots in a ZIP":"¿Chat largo? Guárdalo como varias capturas de pantalla en un ZIP","Undo (Ctrl+Z)":"Deshacer (Ctrl+Z)","Undo":"Deshacer","Redo (Ctrl+Y)":"Rehacer (Ctrl+Y)","Redo":"Rehacer","Copy a link that shows this mockup without the editor":"Copia un enlace que muestra esta maqueta sin el editor","Copy a link that opens this mockup in the studio. It lives in the link itself; nothing is uploaded.":"Copia un enlace que abre esta maqueta en el estudio. Todo va dentro del enlace; no se sube nada.","Upload Chat wallpaper":"Subir fondo del chat","Chat wallpaper image URL":"URL del fondo del chat","Paste a DummyDetail share link":"Pega un enlace para compartir de DummyDetail","Share link of the next chat":"Enlace del siguiente chat","e.g. When your group chat finds out…":"p. ej., Cuando tu grupo se entera…","Short looping GIF, up to 30 seconds":"GIF corto en bucle, hasta 30 segundos","Search templates, e.g. party, landlord, group":"Buscar plantillas (en inglés), p. ej., party, group","Search templates":"Buscar plantillas","Episode 1":"Episodio 1","Copied":"Copiado","Link copied":"Enlace copiado","Saved":"Guardado"} };
+const I18N_MORE = { es: {"Layout":"Diseño","Download":"Descargar","Next":"Siguiente","Status bar and appearance":"Barra de estado y aspecto","Output":"Salida","Image (PNG)":"Imagen (PNG)","Copy image":"Copiar imagen","Share":"Compartir","Templates, scenes and projects":"Plantillas, escenas y proyectos","Write a script or import text":"Escribir un guion o importar texto","Pick the size, then save it as an image or a video.":"Elige el tamaño y guárdalo como imagen o vídeo.","Image size is in the More menu under the preview.":"El tamaño de imagen está en el menú Más, debajo de la vista previa.","Type here ↓":"Escribe aquí ↓","Name":"Nombre","online":"en línea","Hidden":"Oculto","Cartoon avatar":"Avatar de dibujo","Make a simple illustrated face":"Crea una cara ilustrada sencilla","Duration":"Duración","Roommates 🏠":"Compis de piso 🏠","Keyboard: focus the preview, use the up and down arrow keys to pick a message, Enter to open its menu, Page Up and Page Down to scroll.":"Teclado: selecciona la vista previa, usa las flechas arriba y abajo para elegir un mensaje, Intro para abrir su menú, y Re Pág y Av Pág para desplazarte.","For entertainment purposes only · rendered on your device, nothing is uploaded · not affiliated with any app shown.":"Solo para entretenimiento · se crea en tu dispositivo, no se sube nada · sin relación con ninguna de las apps que aparecen.","Upload Your avatar (Discord & groups)":"Subir tu avatar (Discord y grupos)","Your avatar (Discord & groups) image URL":"URL de tu avatar (Discord y grupos)","Upload Upload sticker":"Subir sticker","Upload sticker image URL":"URL del sticker","Make the second chat, press “Share link”, then paste the link here. Scenes slide from one to the next.":"Crea el segundo chat, pulsa «Enlace para compartir» y pega el enlace aquí. Las escenas se deslizan de una a otra.","For captions under the phone, write one in a message’s “Caption” field (Video section of each message). It stays until the next caption.":"Para poner subtítulos, escribe uno en el campo «Subtítulo del vídeo» de un mensaje. Se mantiene hasta el siguiente subtítulo.","Music and your video stay in this tab only; nothing is uploaded or saved. Use music you have the rights to. Your clip plays muted and loops.":"La música y tu vídeo solo se quedan en esta pestaña: no se suben ni se guardan. Usa música sobre la que tengas derechos. Tu clip se reproduce sin sonido y en bucle.","Download this chat drawn in other chat apps, one PNG per app, in a ZIP.":"Descarga este chat dibujado en otras apps de mensajería, un PNG por app, en un ZIP.","in the contact name and messages, then choose a CSV file whose first row has the same column names. You get one PNG per row (up to 200) in a ZIP.":"en el nombre del contacto y en los mensajes, y elige un archivo CSV cuya primera fila tenga esos mismos nombres de columna. Obtendrás un PNG por fila (hasta 200) en un ZIP.","Everyday example chats to start from. Picking one replaces the current messages; your contact name and photo stay.":"Chats cotidianos de ejemplo para empezar (en inglés). Al elegir uno se sustituyen los mensajes; el nombre y la foto del contacto se mantienen.","Save the current person (name, photo, cartoon, streak, badge) and reuse them on any screen: chats, profiles, stories, posts and chat lists.":"Guarda la persona actual (nombre, foto, dibujo, racha, insignia) y reutilízala en cualquier pantalla: chats, perfiles, historias, publicaciones y listas de chats.","Script assistant":"Asistente de guion","Generates a starter story using your contact name. Replaces the current messages.":"Genera una historia de inicio (en inglés) con el nombre de tu contacto. Sustituye los mensajes actuales.","Genre":"Género","Import from text":"Importar desde texto","(or your name) for your side,":"(o tu nombre) para tu lado,","for a date line. Several names → group chat.":"para una línea de fecha. Varios nombres → chat de grupo.","Convert to chat":"Convertir en chat","Calls":"Llamadas","Time":"Hora","Replace the current chat with “":"Sustituir el chat actual por «","Style":"Estilo","Script":"Guion","Group name":"Nombre del grupo","Status line":"Línea de estado","Profile photo":"Foto de perfil","Upload":"Subir","JPG, PNG, GIF or WebP · drop or paste an image here":"JPG, PNG, GIF o WebP · suelta o pega una imagen aquí","Your name":"Tu nombre","Members":"Miembros","+ Add member":"+ Añadir miembro","Date line":"Línea de fecha","Story reply · earlier version":"Respuesta a historia · versión anterior","Reply to a story":"Responder a una historia","Show the earlier version above it (iMessage style)":"Mostrar la versión anterior encima (estilo iMessage)","Edited":"Editado","Hide time":"Ocultar hora","+ Them":"+ Contacto","+ Me":"+ Yo","+ Date line":"+ Línea de fecha","Clear all":"Borrar todo","Sending as":"Enviando como","You":"Tú","Release to add the voice note · move away to cancel":"Suelta para añadir la nota de voz · aléjate para cancelar","Send as":"Enviar como","Photos":"Fotos","Camera":"Cámara","Voice note":"Nota de voz","Voice call":"Llamada de voz","Video call":"Videollamada","Missed call":"Llamada perdida","Document":"Documento","Contact":"Contacto","Link":"Enlace","Snap status":"Estado de Snap","Saved line":"Línea de guardado","Encryption note":"Aviso de cifrado","Disappearing":"Mensajes temporales","Poll":"Encuesta","Location":"Ubicación","Size":"Tamaño","⬇ Download PNG":"⬇ Descargar PNG","Copy":"Copiar","⬇ Screens ZIP":"⬇ Pantallas en ZIP","👁 View-only link":"👁 Enlace de solo lectura","🔗 Share link":"🔗 Enlace para compartir","▶ Play":"▶ Reproducir","Look":"Aspecto","Dark mode":"Modo oscuro","Long screenshot (whole conversation in one image)":"Captura larga (toda la conversación en una imagen)","Chat wallpaper":"Fondo del chat","Your avatar (Discord & groups)":"Tu avatar (Discord y grupos)","Preview & output":"Vista previa y salida","OS":"Sistema","Fills video":"Llena el vídeo","Tall":"Alta","Device":"Dispositivo","Social":"Redes","“Fictional mockup” label":"Etiqueta «Maqueta ficticia»","Status bar":"Barra de estado","Messages only":"Solo mensajes","Conversation date":"Fecha de la conversación","Message times":"Horas de los mensajes","Payments button (₹)":"Botón de pagos (₹)","Date, clock & phone status":"Fecha, reloj y estado del teléfono","Date":"Fecha","Start time":"Hora de inicio","Today":"Hoy","Yesterday":"Ayer","Now":"Ahora","Clock format":"Formato de hora","Auto":"Automático","12-hour":"12 horas","24-hour":"24 horas","Timestamp separator":"Separador de la hora","Changes message timestamps. The phone clock stays the same.":"Cambia la hora de los mensajes. El reloj del teléfono no cambia.","Auto-step message times (new messages +1 min)":"Avanzar la hora automáticamente (mensajes nuevos +1 min)","↻ Rebuild the message timeline":"↻ Rehacer las horas de los mensajes","Rewrites every message time from the start time, one minute apart.":"Reescribe la hora de cada mensaje desde la hora de inicio, con un minuto de diferencia.","Status-bar clock":"Reloj de la barra de estado","Battery":"Batería","Full":"Llena","Low":"Baja","Critical":"Crítica","Network type":"Tipo de red","Network power":"Cobertura","Weak":"Débil","No signal":"Sin señal","Tips":"Consejos","Messages made only of 1–3 emoji render large, without a bubble.":"Los mensajes de solo 1 a 3 emojis se ven grandes, sin burbuja.","Arabic, Hebrew and Persian text renders right-to-left automatically.":"El texto en árabe, hebreo y persa se escribe de derecha a izquierda automáticamente.","Switch app style at the top — your conversation is kept.":"Cambia el estilo de app arriba: la conversación se conserva.","Chat video":"Vídeo de chat","Resolution":"Resolución","Frame rate":"Fotogramas por segundo","Speed":"Velocidad","Show typing indicator before their messages":"Mostrar «escribiendo…» antes de sus mensajes","Play the call screen before call messages":"Mostrar la pantalla de llamada antes de las llamadas","Type out my messages in the input bar":"Escribir mis mensajes en la barra de texto","Background":"Fondo","Scenes, captions & extras":"Escenas, subtítulos y extras","Start with":"Empezar con","End with":"Terminar con","Then show another chat":"Después, mostrar otro chat","Add chat":"Añadir chat","Show finger taps (send button, answering calls)":"Mostrar toques del dedo (enviar, contestar llamadas)","Title at the top":"Título arriba","Background music":"Música de fondo","Choose audio file":"Elegir archivo de audio","Your face in a corner":"Tu cara en una esquina","Choose a video of you":"Elegir un vídeo tuyo","▶ Preview":"▶ Vista previa","⬇ Export video":"⬇ Exportar vídeo","⬇ GIF":"⬇ GIF","Exports as MP4 — free, no watermark.":"Se exporta en MP4: gratis y sin marca de agua.","Templates":"Plantillas","Starter chat":"Chat de inicio","Starter":"Inicio","Group chat":"Chat de grupo","Typo & pause demo":"Errata y pausa","New chat":"Chat nuevo","Everyday scene":"Escena cotidiana","Missed call, then call back":"Llamada perdida y devolución","Voice notes":"Notas de voz","Oops, deleted":"Uy, eliminado","Pinned plan":"Plan fijado","Funny 1":"Humor 1","Funny 2":"Humor 2","Story script":"Guion de historia","Drama 1":"Drama 1","Drama 2":"Drama 2","Romance 1":"Romance 1","Romance 2":"Romance 2","Horror 1":"Terror 1","Horror 2":"Terror 2","Mystery":"Misterio","Prank":"Broma","No templates match.":"Ninguna plantilla coincide.","Batch & copies":"Lotes y copias","⬇ This chat in 8 apps (ZIP)":"⬇ Este chat en 8 apps (ZIP)","Many versions from a spreadsheet: write placeholders like":"Muchas versiones desde una hoja de cálculo: escribe marcadores como","or":"o","Choose CSV file":"Elegir archivo CSV","Starting scenes":"Escenas iniciales","Encryption note and a first hello":"Aviso de cifrado y un primer saludo","Plays the call screen in videos":"Muestra la pantalla de llamada en los vídeos","Back-and-forth voice messages":"Notas de voz de ida y vuelta","A message deleted for everyone":"Un mensaje eliminado para todos","Trip details pinned at the top":"Detalles del viaje fijados arriba","Characters":"Personajes","No characters yet.":"Aún no hay personajes.","+ Save current person":"+ Guardar persona actual","Stickers":"Stickers","Upload PNG stickers to reuse them.":"Sube stickers PNG para reutilizarlos.","Upload sticker":"Subir sticker","Project name":"Nombre del proyecto","Save project":"Guardar proyecto","No saved projects.":"No hay proyectos guardados.","Import JSON":"Importar JSON","Export current JSON":"Exportar JSON actual","App style":"Estilo de app","Chat type":"Tipo de chat","Auto: member names":"Automático: nombres de los miembros","Upload Profile photo":"Subir foto de perfil","Paste URL":"Pegar URL","Profile photo image URL":"URL de la foto de perfil","Colour":"Color","Member name":"Nombre del miembro","Upload avatar (or drop an image)":"Subir avatar (o soltar una imagen)","Message type":"Tipo de mensaje","Move up":"Subir","Move down":"Bajar","Duplicate":"Duplicar","Delete":"Eliminar","Date text":"Texto de la fecha","Group event":"Evento del grupo","Side":"Lado","Sender":"Remitente","Message":"Mensaje","Message text":"Texto del mensaje","Story label":"Etiqueta de la historia","Earlier version of this message (optional)":"Versión anterior de este mensaje (opcional)","Earlier version":"Versión anterior","Video caption (optional)":"Subtítulo del vídeo (opcional)","Video caption":"Subtítulo del vídeo","Time":"Hora","Reaction emoji":"Emoji de reacción","Reaction":"Reacción","Delay s":"Retraso (s)","Video: seconds before this message appears":"Vídeo: segundos antes de que aparezca este mensaje","Video delay":"Retraso en el vídeo","Forwarded":"Reenviado","Reply to":"Responder a","Receipt":"Confirmación","Live mockup preview":"Vista previa de la maqueta","Switch who is sending":"Cambiar quién envía","Type here, press Enter":"Escribe aquí y pulsa Intro","Type a message in the phone":"Escribe un mensaje en el teléfono","Photo, voice note, call…":"Foto, nota de voz, llamada…","Add a photo or more":"Añadir una foto u otra cosa","Add message (hold for a voice note)":"Añadir mensaje (mantén pulsado para una nota de voz)","Cancel reply":"Cancelar respuesta","Long chat? Save it as a series of phone screenshots in a ZIP":"¿Chat largo? Guárdalo como varias capturas de pantalla en un ZIP","Undo (Ctrl+Z)":"Deshacer (Ctrl+Z)","Undo":"Deshacer","Redo (Ctrl+Y)":"Rehacer (Ctrl+Y)","Redo":"Rehacer","Copy a link that shows this mockup without the editor":"Copia un enlace que muestra esta maqueta sin el editor","Copy a link that opens this mockup in the studio. It lives in the link itself; nothing is uploaded.":"Copia un enlace que abre esta maqueta en el estudio. Todo va dentro del enlace; no se sube nada.","Upload Chat wallpaper":"Subir fondo del chat","Chat wallpaper image URL":"URL del fondo del chat","Paste a DummyDetail share link":"Pega un enlace para compartir de DummyDetail","Share link of the next chat":"Enlace del siguiente chat","e.g. When your group chat finds out…":"p. ej., Cuando tu grupo se entera…","Short looping GIF, up to 30 seconds":"GIF corto en bucle, hasta 30 segundos","Search templates, e.g. party, landlord, group":"Buscar plantillas (en inglés), p. ej., party, group","Search templates":"Buscar plantillas","Episode 1":"Episodio 1","Copied":"Copiado","Link copied":"Enlace copiado","Saved":"Guardado"} };
 const I18N_TABLE = {};
 const i18nTable = (l) => I18N_TABLE[l] || (I18N_TABLE[l] = Object.assign(Object.fromEntries(I18N[l] ? I18N_KEYS.map((k, i) => [k, I18N[l][i]]) : []), I18N_MORE[l] || {}));
 const tr = (t) => (uiLang === 'en' ? t : i18nTable(uiLang)[t] ?? t);
@@ -4360,6 +4370,7 @@ function renderExamples() {
   root.querySelectorAll('canvas[data-ex]').forEach((cv) => (io ? io.observe(cv) : draw(cv)));
   root.addEventListener('click', (e) => { const b = e.target.closest('[data-ex-open]'); if (!b) return; const x = ex[+b.dataset.exOpen], st2 = JSON.parse(JSON.stringify(x.s)); st2.out.label = false; LS.set('cs_state_v1', st2); location.href = links[x.plat] || ('/app/?platform=' + x.plat); });
 }
+root.addEventListener('toggle', (e) => { const d = e.target; if (APP || !d.matches || !d.matches('details.st-xtra')) return; if (d.dataset.x === 'lib') { ui.xlib = d.open; if (d.open) renderBody(); } else ui.xscript = d.open; }, true);
 root.innerHTML = APP ? appShell() : `
 <div class="st"><h2 class="sr-only">Editor</h2>
   <div class="st-side">
@@ -4715,12 +4726,12 @@ function igBtnPanel() {
 }
 function setP(o, k, v) { const ks = k.split('.'); const last = ks.pop(); ks.reduce((a, b) => a[b], o)[last] = v; }
 
-function tabsFor() { return isPost(st) ? ['Post', 'Library'] : ['Chat', 'Style', 'Video', 'Library', 'Script']; }
+function tabsFor() { return isPost(st) ? ['Post', 'Library'] : ['Layout', 'Chat', 'Download']; }
 function renderAll() {
   if (APP) { appRenderAll(); schedule(); return; }
   root.querySelectorAll('[data-plat]').forEach((b) => b.classList.toggle('on', b.dataset.plat === st.platform));
   if (!tabsFor().includes(ui.tab)) ui.tab = tabsFor()[0];
-  tabsEl.innerHTML = tabsFor().map((t) => `<button type="button" role="tab" aria-selected="${t === ui.tab}" data-tab="${t}" class="${t === ui.tab ? 'on' : ''}">${t}</button>`).join('');
+  tabsEl.innerHTML = tabsFor().map((t, i) => `<button type="button" role="tab" aria-selected="${t === ui.tab}" data-tab="${t}" class="${t === ui.tab ? 'on' : ''}">${isPost(st) ? '' : `<em>${i + 1}</em>`}<span>${tr(t)}</span></button>`).join('');
   root.querySelectorAll('.st-chat-only').forEach((e) => (e.hidden = isPost(st)));
   renderBody(); schedule();
 }
@@ -4728,7 +4739,7 @@ function renderBody() { renderBody0(); toonPaint(); }
 function renderBody0() {
   const scroll = body.scrollTop;
   if (APP) { body.innerHTML = appPanel(); body.scrollTop = scroll; const ab = root.querySelector('.ap-shadd span'); if (ab) ab.textContent = ['text', 'sticker'].includes(ui.ctype) ? (ui.replyTo ? 'Add reply' : 'Add to chat') : 'Done'; return; }
-  body.innerHTML = ({ Chat: panelChat, Style: panelStyle, Video: panelVideo, Library: panelLibrary, Script: panelScript, Post: panelPost }[ui.tab])() + (ui.tab === 'Post' ? `<div class="sec pv-ctl"><h3>Output size</h3>${previewControls(false)}</div>` : '');
+  body.innerHTML = ({ 'Layout': panelSetup, Chat: panelChat, Download: panelDownload, Library: panelLibrary, Post: panelPost }[ui.tab])() + (ui.tab === 'Post' ? `<div class="sec pv-ctl"><h3>Output size</h3>${previewControls(false)}</div>` : '');
   body.scrollTop = scroll;
 }
 
@@ -4782,7 +4793,7 @@ function msgRow(m, i) {
       <span class="mr-act"><button type="button" data-act="up" title="Move up" aria-label="Move up">↑</button><button type="button" data-act="down" title="Move down" aria-label="Move down">↓</button><button type="button" data-act="dup" title="Duplicate" aria-label="Duplicate">⧉</button><button type="button" data-act="del" title="Delete" aria-label="Delete">✕</button></span>
     </div>${b}${extra}</div>`;
 }
-function panelChat() {
+function panelChatAll() {
   const people = st.group ? `<div class="sec"><h3>Members</h3>${st.people.map((p, i) => `<div class="person" data-pi="${i}">
       <input type="color" data-pk="color" value="${esc(p.color)}" aria-label="Colour">
       <input type="text" data-pk="name" value="${esc(p.name)}" aria-label="Member name">
@@ -4801,16 +4812,32 @@ function panelChat() {
     <div class="add-row"><button type="button" class="btn btn-sm" data-act="add" data-from="them">+ Them</button><button type="button" class="btn btn-sm btn-me" data-act="add" data-from="me">+ Me</button><button type="button" class="btn btn-sm" data-act="add-date">+ Date line</button><button type="button" class="link danger" data-act="clear-msgs">Clear all</button></div>
   </div>`;
 }
-function panelStyle() {
-  return `<div class="sec"><h3>Look</h3>
+const MSG_SPLIT = '<div class="sec"><h3>Messages';
+function embedNav() {
+  const T = tabsFor(), i = T.indexOf(ui.tab), p = T[i - 1], n = T[i + 1];
+  return `<div class="ap-stepnav">${p ? `<button type="button" class="btn btn-sm" data-tab="${p}">← ${tr(p)}</button>` : '<span></span>'}${n ? `<button type="button" class="btn btn-sm btn-primary" data-tab="${n}">${tr('Next')}: ${tr(n)} →</button>` : ''}</div>`;
+}
+function panelSetup() {
+  const h = panelChatAll();
+  return h.slice(0, h.indexOf(MSG_SPLIT)) + `<div class="sec"><h3>Look</h3>
     ${fC('dark', 'Dark mode', st.dark)}
-    ${fC('longShot', 'Long screenshot (whole conversation in one image)', st.longShot)}
     ${fF('data-file="wallpaper"', 'Chat wallpaper', st.wallpaper, 'wallpaper')}
     ${fF('data-file="meAvatar"', 'Your avatar (Discord & groups)', st.meAvatar, 'meAvatar')}
   </div>
-  <div class="sec pv-ctl"><h3>Preview & output</h3>${previewControls(false)}</div>
-  <div class="sec"><h3>Date, clock & phone status</h3>${phoneSettings()}</div>
-  <div class="sec"><h3>Tips</h3><ul class="tips"><li>Messages made only of 1–3 emoji render large, without a bubble.</li><li>Arabic, Hebrew and Persian text renders right-to-left automatically.</li><li>Switch app style at the top — your conversation is kept.</li></ul></div>`;
+  <div class="sec pv-ctl"><h3>Status bar and appearance</h3>${previewControls(false, 'look')}</div>
+  <div class="sec"><h3>Date, clock & phone status</h3>${phoneSettings()}</div>` + embedNav();
+}
+function panelChat() {
+  const h = panelChatAll();
+  return h.slice(h.indexOf(MSG_SPLIT)) + `<details class="st-xtra" data-x="lib"${ui.xlib ? ' open' : ''}><summary>${tr('Templates, scenes and projects')}</summary>${ui.xlib ? panelLibrary() : ''}</details>
+  <details class="st-xtra" data-x="script"${ui.xscript ? ' open' : ''}><summary>${tr('Write a script or import text')}</summary>${panelScript()}</details>` + embedNav();
+}
+function panelDownload() {
+  return `<div class="sec pv-ctl"><h3>Output</h3><p class="hint">${tr('Pick the size, then save it as an image or a video.')}</p>${previewControls(false, 'out')}${fC('longShot', 'Long screenshot (whole conversation in one image)', st.longShot)}</div>
+  <div class="sec"><h3>Image (PNG)</h3><div class="add-row"><button type="button" class="btn btn-primary" data-act="png">⬇ Download PNG</button><button type="button" class="btn" data-act="copy">Copy image</button><button type="button" class="btn" data-act="zip-screens">⬇ Screens ZIP</button></div><p class="hint">${tr('Image size is in the More menu under the preview.')}</p></div>
+  ${panelVideo()}
+  <div class="sec"><h3>Share</h3><div class="add-row"><button type="button" class="btn btn-sm" data-act="share-link">🔗 Share link</button><button type="button" class="btn btn-sm" data-act="share-view">👁 View-only link</button></div></div>
+  <p class="ent-note" role="note"><strong>For entertainment purposes only.</strong> Your export is a fictional mockup. Don't present it as a real conversation or use it to mislead, impersonate, harass or defraud anyone. <a href="/acceptable-use/" target="_blank" rel="noopener">Acceptable use</a></p>` + embedNav();
 }
 function videoExtras() {
   const V = st.video, nx = V.nextState;
@@ -5341,6 +5368,7 @@ root.addEventListener('change', async (e) => {
   apply(t);
   if (t.hasAttribute('data-rebuild')) renderBody();
   if (APP && t.closest('.ap-vid') && t.type === 'range') { const sp = t.nextElementSibling; if (sp) sp.textContent = t.value + '%'; } else if (APP && t.closest('.ap-prev')) renderPrev();
+  else if (APP && t.closest('.ap-pvin') && t.type !== 'range') renderBody();
   else if (t.closest('.pv-ctl') && t.type !== 'range') renderBody();
 });
 async function onFile(t, files = [...(t.files || [])]) {
@@ -5617,7 +5645,7 @@ let raf = 0;
 async function play(from = 0) {
   if (isPost(st)) return;
   await preload(st);
-  ui.playing = true; if (ui.tab === 'Video' && !APP) renderBody();
+  ui.playing = true; if (ui.tab === 'Download' && !APP) renderBody();
   if (APP) syncDock();
   root.querySelectorAll('[data-act="play"]').forEach((b) => { if (b.classList.contains('ap-playbtn')) b.innerHTML = ICONS.pause; else b.textContent = '■ Stop'; });
   const tl = timeline(st);
@@ -5672,7 +5700,7 @@ async function exportVideo() {
         const t = performance.now() - t0;
         const f = frameAt(s, tl, Math.min(t, tl.total));
         videoFrame(ctx, cw, ch, s, f);
-        if (ui.tab !== 'Video') { /* keep preview responsive */ }
+        
         if (bar) bar.style.width = `${Math.min(100, (t / tl.total) * 100)}%`;
         if (status) status.textContent = `Recording… ${Math.round(t / 1000)} / ${Math.round(tl.total / 1000)} s (keep this tab visible)`;
         if (t < tl.total) setTimeout(step, 1000 / fps); else res();
@@ -5716,9 +5744,7 @@ function appShell() {
       <button type="button" class="ap-shbtn" data-act="m-close" aria-label="Close editor">${ICONS.x}</button></div>
     <aside class="ap-panel st-body" aria-label="Editor panel"></aside>
     <div class="ap-shfoot">
-      <button type="button" class="ap-shf" data-act="doc-save">${ICONS.save}<span>Save</span></button>
-      <button type="button" class="ap-shf" data-act="history">${ICONS.history}<span>History</span></button>
-      <button type="button" class="ap-shf" data-view="projects">${ICONS.projects}<span>Projects</span></button>
+      ${STEPS.map(([k, l, ic]) => `<button type="button" class="ap-shf ap-shstep" data-act="step" data-k="${k}">${ICONS[ic] || ''}<span>${l}</span></button>`).join('')}
       <button type="button" class="ap-shgo" data-act="m-close">${ICONS.eye}<span>Preview</span></button>
       <button type="button" class="ap-shgo ap-shadd" data-act="m-addsend">${ICONS.send || ICONS.plus}<span>Add to chat</span></button>
     </div>
@@ -5754,12 +5780,11 @@ function appShell() {
     </div>
     <button type="button" class="ap-hint" data-act="m-hint" hidden>Psst. Lights out? 🌙</button>
     <nav class="ap-dock" aria-label="Editor actions">
-      <button type="button" class="ap-dk ap-dkedit" data-act="m-edit" aria-label="Edit content">${ICONS.pencil}<span>Edit</span></button>
-      <button type="button" class="ap-dk" data-act="m-add" aria-label="Add message">${ICONS.plus}</button>
+      <button type="button" class="ap-dk ap-dkstep" data-act="step" data-k="setup">${ICONS.layout}<span>Layout</span></button>
+      <button type="button" class="ap-dk ap-dkstep" data-act="step" data-k="chat">${ICONS.chat}<span>Chat</span></button>
       <button type="button" class="ap-dk ap-dkplay" data-act="m-play" aria-label="Play preview">${ICONS.play}</button>
-      <button type="button" class="ap-dk" data-act="vid-pop" aria-label="Video">${ICONS.film}</button>
-      <button type="button" class="ap-dk" data-act="prev-pop" aria-label="Preview appearance">${ICONS.sliders}</button>
-      <button type="button" class="ap-dk ap-dkexp" data-act="m-export" aria-label="Export">${ICONS.export}<span>Export</span></button>
+      <button type="button" class="ap-dk" data-act="vid-pop" aria-label="Video settings">${ICONS.film}<span>Video</span></button>
+      <button type="button" class="ap-dk ap-dkexp" data-act="step" data-k="export">${ICONS.export}<span>Download</span></button>
     </nav>
   </section>
   <div class="ap-scrim" data-act="m-closeall" hidden></div>
@@ -5776,6 +5801,8 @@ function appShell() {
   <div class="ap-msheet ap-mmenu" role="dialog" aria-label="Menu" hidden><div class="ap-mhead"><b>Menu</b><button type="button" class="ap-shbtn" data-act="m-closeall" aria-label="Close">${ICONS.x}</button></div>
     <button type="button" data-act="help"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2h.01"/></svg><span>What can I make?</span></button>
     <button type="button" data-act="tour">${ICONS.eye}<span>Take the quick tour</span></button>
+    <button type="button" data-act="doc-save">${ICONS.save}<span>Save to projects</span></button>
+    <button type="button" data-act="history">${ICONS.history}<span>Version history</span></button>
     <button type="button" data-view="projects">${ICONS.projects}<span>My projects</span></button>
     <button type="button" data-view="gallery">${ICONS.gallery}<span>Templates &amp; gallery</span></button>
     <button type="button" data-view="library">${ICONS.library}<span>Character library</span></button>
@@ -5823,6 +5850,7 @@ const TEMPLATES = (plat = st.platform) => [
 ];
 
 function appRenderAll() {
+  root.querySelectorAll('.ap-shstep,.ap-dkstep,.ap-dkexp').forEach((b) => b.classList.toggle('on', b.dataset.k === curStep() && (ui.view === 'editor' || ui.view === 'export')));
   root.querySelectorAll('.ap-railbtn[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === ui.view));
   renderDocs();
   root.querySelector('.ap-main').classList.toggle('is-post', isPost(st));
@@ -5875,7 +5903,8 @@ function appPanel() {
     case 'projects': return panelProjects();
     case 'gallery': return panelGallery();
     case 'library': return panelLib();
-    case 'export': return panelExport();
+    case 'export': if (isPost(st)) return panelExport();
+      return stepBar() + `<div class="ap-pad ap-dlset ap-pvin"><h3>${tr('Download')}</h3><p class="hint">Pick the size, then save it as an image or a video.</p>${previewControls(true, 'out')}</div>` + panelExport().replace('<h3>Export</h3>', '') + stepNext();
   }
   const post = isPost(st), mode = modeOf(st);
   const MODES = KINDS;
@@ -5884,12 +5913,14 @@ function appPanel() {
     <p class="ap-lbl">Platform</p>${platChips(MODES.find((x) => x[0] === mode)[2])}`;
   let h = sec('format', 'sliders', 'Format', `<span class="pill">${KINDS.find((k) => k[0] === mode)[1]}</span>${LABELS[st.platform]}`, fmt);
   if (post) return h + (mode === 'comments' ? sec('cmts', 'comments', 'Comments', `<span class="pill">${st.comments.list.length}</span>`, panelComments) : sec('post', ICONS[mode] ? mode : 'post', mode === 'post' ? 'Post' : KINDS.find((k) => k[0] === mode)[1], '', panelPost));
+  if (curStep() === 'chat') return stepBar() + `<section class="ap-sec open ap-solo"><div class="ap-secbody">${messagesBody()}</div></section>` + stepNext();
+  h = stepBar() + h;
   h += sec('contact', 'library', st.group ? 'Group info' : 'Contact info', `${esc(st.title)} <u>Edit</u>`, contactBody);
-  h += sec('messages', 'chat', 'Messages', `<span class="pill">${st.messages.length}</span>`, messagesBody);
   if (!TH(st).flat) h += sec('display', 'gallery', 'Display', '', displayBody);
   else h += sec('display', 'gallery', 'Display', '', () => `${fC('dark', 'Dark mode', st.dark)}${fF('data-file="wallpaper"', 'Wallpaper', st.wallpaper, 'wallpaper')}`);
   h += sec('settings', 'sliders', 'Settings', `${esc(st.convDate ? new Date(st.convDate + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Today')} · ${esc(dispTime({ ...st, sep: ':' }, timeVal(st.startTime)))}`, settingsBody);
-  return h;
+  h += sec('look', 'device', 'Status bar and appearance', '', () => `<div class="ap-pvin">${previewControls(false, 'look')}</div>`);
+  return h + stepNext();
 }
 function contactBody() {
   const people = st.group ? `<p class="ap-lbl">Members</p>${st.people.map((p, i) => `<div class="person" data-pi="${i}">
@@ -5999,10 +6030,11 @@ function settingsBody() {
 const segBtns = (k, v, opts, num = false) => `<div class="ap-seg2 n${opts.length}">${opts.map(([o, l, sub, ic]) => `<button type="button" data-act="setv" data-k="${k}" data-v="${o}" ${num ? 'data-num' : ''} class="${String(v) === String(o) ? 'on' : ''}">${ic ? ICONS[ic] : ''}<b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}</div>`;
 const tog = (k, label, v, ic) => `<label class="ap-tog">${ic ? ICONS[ic] : ''}<span>${label}</span><input type="checkbox" data-k="${k}" ${v ? 'checked' : ''}><i aria-hidden="true"></i></label>`;
 const BGS = ['#E9E4F5', '#F4F4F5', '#FDE68A', '#BBF7D0', '#BFDBFE', '#FBCFE8', '#0F172A', '#111111'];
-function previewControls(withDark = true) {
+function previewControls(withDark = true, part = '') {
   const chat = !isPost(st), O = st.out, S = st.show;
   let h = '';
-  if (chat) h += `<p class="ap-lbl">OS</p>${segBtns('os', st.os, [['ios', 'iOS'], ['android', 'Android']])}`;
+  if (part === 'look') return `${chat ? `<p class="ap-lbl">OS</p>${segBtns('os', st.os, [['ios', 'iOS'], ['android', 'Android']])}` : ''}<p class="ap-lbl">Appearance</p><div class="ap-togs">${withDark ? tog('dark', 'Dark mode', st.dark, 'moon') : ''}${chat ? tog('show.status', 'Status bar', S.status, 'signal') + tog('show.messagesOnly', 'Messages only', S.messagesOnly, 'list') + tog('show.dates', 'Conversation date', S.dates, 'cal') + tog('show.times', 'Message times', S.times, 'clock') + (PB(st) === 'whatsapp' && st.os !== 'android' ? tog('show.pay', 'Payments button (₹)', S.pay ?? IN_INDIA, 'rupee') : '') : ''}</div>`;
+  if (chat && part !== 'out') h += `<p class="ap-lbl">OS</p>${segBtns('os', st.os, [['ios', 'iOS'], ['android', 'Android']])}`;
   if (chat || XR[st.platform]?.fixed) h += `<p class="ap-lbl">Screen shape</p>${segBtns('screen', st.screen || '916', [['916', '9:16', 'Fills video'], ['tall', 'Tall', 'iPhone 19.5:9']])}`;
   h += `<p class="ap-lbl">Output size</p>${segBtns('out.mode', O.mode, [['device', 'Device', '', 'device'], ['social', 'Social', '', 'frame']])}`;
   if (O.mode === 'social') {
@@ -6013,6 +6045,7 @@ function previewControls(withDark = true) {
     <p class="ap-lbl">Background</p><div class="ap-bgs">${BGS.map((c) => `<button type="button" data-act="setv" data-k="out.bg" data-v="${c}" style="background:${c}" class="${O.bg === c ? 'on' : ''}" aria-label="Background ${c}"></button>`).join('')}<input type="color" data-k="out.bg" value="${toHex(O.bg)}" aria-label="Custom background"></div>`;
   }
   h += `<div class="ap-togs">${tog('out.label', '“Fictional mockup” label', !!O.label)}</div>${O.label ? `<input type="text" data-k="out.labelText" value="${esc(O.labelText || 'Fictional mockup')}" maxlength="40" aria-label="Label text" style="margin:6px 0 4px;width:100%">` : ''}`;
+  if (part === 'out') return h;
   h += `<p class="ap-lbl">Appearance</p><div class="ap-togs">${withDark ? tog('dark', 'Dark mode', st.dark, 'moon') : ''}`;
   if (chat) h += tog('show.status', 'Status bar', S.status, 'signal') + tog('show.messagesOnly', 'Messages only', S.messagesOnly, 'list') + tog('show.dates', 'Conversation date', S.dates, 'cal') + tog('show.times', 'Message times', S.times, 'clock') + (PB(st) === 'whatsapp' && st.os !== 'android' ? tog('show.pay', 'Payments button (₹)', S.pay ?? IN_INDIA, 'rupee') : '');
   return h + '</div>';
@@ -6226,13 +6259,14 @@ function tourSteps() {
   const m = isMobile(), post = isPost(st);
   const S = m ? [
     ['.ap-stage .st-canvas', 'Tap anything to edit it', 'Messages, names, the time, the battery — tap it in the preview and change it right there.'],
-    ['.ap-dock [data-act="m-add"]', 'Add messages', 'Write a new message and choose who sends it.'],
-    ['.ap-dkedit', 'All the settings', 'Switch apps, change the contact, colours, dark mode and more.'],
+    ['.ap-dock [data-k="setup"]', 'Layout', 'The app, contact name and photo, status bar, date, colours and wallpaper.'],
+    ['.ap-dock [data-k="chat"]', 'Chat', 'Write the messages and choose who sends each one.'],
     ['.ap-dkplay', 'Play it as a video', 'Watch your chat animate with typing and sounds.'],
     ['.ap-dkexp', 'Download', 'Save a PNG screenshot or an MP4 video. Free, no watermark.'],
   ] : [
+    ['.ap-panel .ap-steps', 'Three steps', 'Layout for everything around the chat, then Chat for the messages, then Download.'],
     ['.ap-panel [data-sec="format"]', 'Pick the app and type', 'Chat, post, comments, AI chat and more — in 80+ app styles.'],
-    [post ? '.ap-panel .ap-sec:nth-child(2) .ap-sechead' : '.ap-panel [data-sec="messages"]', post ? 'Fill in the details' : 'Write your messages', post ? 'Author, text, photo, likes — everything is editable.' : 'Type a message, pick who sends it, and press Enter. Add photos, voice notes and reactions.'],
+    [post ? '.ap-panel .ap-sec:nth-child(2) .ap-sechead' : '.ap-panel .ap-solo', post ? 'Fill in the details' : 'Write your messages', post ? 'Author, text, photo, likes — everything is editable.' : 'Type a message, pick who sends it, and press Enter. Add photos, voice notes and reactions.'],
     ['.ap-stage .st-canvas', 'Live preview', 'Every change shows here instantly.'],
     ['.ap-play .ap-playbtn', 'Play it as a video', 'Watch it animate with typing and sounds. Timing lives under the film icon.'],
     ['.ap-export', 'Download', 'Save a PNG screenshot or export an MP4 video. Free, no watermark.'],
@@ -6281,7 +6315,7 @@ function mScrim() { const sc = root.querySelector('.ap-scrim'); if (sc) sc.hidde
 function mSheet(mode, keepHistory = false) {
   const a = root.querySelector('.ap');
   a.classList.toggle('m-edit', mode === 'edit'); a.classList.toggle('m-add', mode === 'add');
-  const t = root.querySelector('[data-ui="shtitle"]'); if (t) t.textContent = mode === 'add' ? 'New message' : { projects: 'Projects', gallery: 'Gallery', library: 'Library', export: 'Export' }[ui.view] || 'Editor';
+  const t = root.querySelector('[data-ui="shtitle"]'); if (t) t.textContent = mode === 'add' ? 'New message' : { projects: 'Projects', gallery: 'Gallery', library: 'Library', export: isPost(st) ? 'Export' : 'Download' }[ui.view] || (isPost(st) ? 'Editor' : { setup: 'Layout', chat: 'Chat' }[ui.step] || 'Editor');
   if (mode) { root.querySelectorAll('.ap-prev').forEach((x) => (x.hidden = true)); root.querySelectorAll('[data-act="prev-pop"],[data-act="vid-pop"]').forEach((x) => x.classList.remove('on')); mPush(); root.querySelector('.ap-panel').scrollTop = 0; }
   else if (!keepHistory && history.state?.msheet && !mAnyOpen()) { popGuard = true; history.back(); }
   mScrim();
@@ -6532,13 +6566,12 @@ function qeAction(act, b) {
     case 'qe-delok': { st.messages = st.messages.filter((m) => m.id !== q.id); qeClose('save'); toast('Deleted'); return true; }
     case 'qe-more': {
       const kind = q.kind, id = q.id; qeClose('save');
-      if (kind === 'status') { const bt = root.querySelector('.ap-dock [data-act="prev-pop"]'); if (bt) appClick(bt); return true; }
+      if (kind === 'status') { ui.view = 'editor'; ui.step = 'setup'; ui.open.settings = true; ui.open.look = true; appRenderAll(); mSheet('edit'); setTimeout(() => root.querySelector('[data-sec="settings"]')?.scrollIntoView({ block: 'start' }), 320); return true; }
       ui.view = 'editor';
-      if (kind === 'contact') ui.open.contact = true;
-      else if (kind === 'unread') ui.open.contact = true;
-      else { ui.open.messages = true; ui.openMsg = id; }
+      if (kind === 'contact' || kind === 'unread') { ui.open.contact = true; ui.step = 'setup'; }
+      else { ui.open.messages = true; ui.openMsg = id; ui.step = 'chat'; }
       appRenderAll(); mSheet('edit');
-      setTimeout(() => root.querySelector(kind === 'msg' ? '.ap-msgedit' : kind === 'date' ? '[data-sec="messages"]' : '[data-sec="contact"]')?.scrollIntoView({ block: 'center' }), 320);
+      setTimeout(() => root.querySelector(kind === 'msg' ? '.ap-msgedit' : kind === 'date' ? '.ap-solo' : '[data-sec="contact"]')?.scrollIntoView({ block: 'center' }), 320);
       return true;
     }
   }
@@ -6709,9 +6742,9 @@ async function appClick(b) {
     case 'tour-next': ui.tour.i++; tourShow(); return true;
     case 'tour-prev': ui.tour.i = Math.max(0, ui.tour.i - 1); tourShow(); return true;
     case 'tour-end': tourEnd(); toast('You’re all set — have fun!'); return true;
-    case 'm-edit': ui.view = 'editor'; appRenderAll(); mSheet('edit'); return true;
     case 'm-export': stopPlay(); ui.view = 'export'; appRenderAll(); mSheet('edit'); return true;
     case 'm-add': {
+      ui.step = 'chat';
       if (isPost(st)) { ui.view = 'editor'; appRenderAll(); mSheet('edit'); return true; }
       stopPlay(); ui.view = 'editor'; ui.open.messages = true; ui.compose = 'write'; if (ui.ctype === 'more') ui.ctype = 'text'; appRenderAll(); mSheet('add');
       setTimeout(() => root.querySelector('[data-ui="compose"]')?.focus(), 260); return true;
@@ -6725,6 +6758,7 @@ async function appClick(b) {
     }
     case 'm-play': if (ui.playing) { stopPlay(); preview(); const tl = timeline(st); appTick(tl.total, tl.total); } else play(0); return true;
     case 'm-close': mSheet(null); return true;
+    case 'step': { stopPlay(); const k = b.dataset.k; if (k === 'export') ui.view = 'export'; else { ui.view = 'editor'; ui.step = k; } appRenderAll(); if (isMobile()) mSheet('edit'); root.querySelector('.ap-panel').scrollTop = 0; return true; }
     case 'm-closeall': mCloseAll(); return true;
     case 'm-menu': mOpen('.ap-mmenu'); return true;
     case 'm-docmenu': root.querySelector('[data-ui="mdoctitle"]').textContent = docTitle({ ...docs[active], state: st }); mOpen('.ap-mdoc'); return true;
