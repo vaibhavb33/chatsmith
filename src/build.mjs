@@ -471,16 +471,16 @@ function ogImage(accent = [167, 139, 250]) {
     let c = mix([30, 19, 56], [109, 40, 217], (x / 1200) * 0.7 + (y / 630) * 0.3);
     for (const [bx, by, bw, bh, r, col] of bubbles) if (inRR(x, y, bx, by, bw, bh, r)) c = col;
     for (const [bx, by, bw, bh, r] of blocks) if (inRR(x, y, bx, by, bw, bh, r)) c = [255, 255, 255];
-    if (inRR(x, y, 110, 110, 64, 64, 18)) { c = mix([124, 58, 237], [219, 39, 119], (x - 110) / 64); const u = (x - 110) / 2, v = (y - 110) / 2; if ((u >= 8.2 && u <= 15.6 && v >= 7.5 && v <= 22.5) || ((u - 15.6) ** 2 + (v - 15) ** 2 <= 56.25 && u >= 15.6) || ((t) => { const [ax, ay, bx, by, cx, cy] = [8.2, 19.4, 11.8, 22.6, 6.6, 25.2]; const d1 = (u - bx) * (ay - by) - (ax - bx) * (v - by), d2 = (u - cx) * (by - cy) - (bx - cx) * (v - cy), d3 = (u - ax) * (cy - ay) - (cx - ax) * (v - ay); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); })()) c = [255, 255, 255]; for (const dx of [12.3, 15.8, 19.3]) if ((u - dx) ** 2 + (v - 15) ** 2 <= 2.1) c = [124, 58, 237]; }
+    if (inRR(x, y, 110, 110, 64, 64, 18)) { c = [109, 40, 217]; const u = (x - 110) / 2, v = (y - 110) / 2; if ((u >= 8.2 && u <= 15.6 && v >= 7.5 && v <= 22.5) || ((u - 15.6) ** 2 + (v - 15) ** 2 <= 56.25 && u >= 15.6) || ((t) => { const [ax, ay, bx, by, cx, cy] = [8.2, 19.4, 11.8, 22.6, 6.6, 25.2]; const d1 = (u - bx) * (ay - by) - (ax - bx) * (v - by), d2 = (u - cx) * (by - cy) - (bx - cx) * (v - cy), d3 = (u - ax) * (cy - ay) - (cx - ax) * (v - ay); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); })()) c = [255, 255, 255]; for (const dx of [12.3, 15.8, 19.3]) if ((u - dx) ** 2 + (v - 15) ** 2 <= 2.1) c = [109, 40, 217]; }
     return c;
   });
 }
 // App icon at any size; `pad` shrinks the glyph for maskable icons (safe zone).
 function touchIcon(size = 180, pad = 1) {
-  const k = 32 / size, dots = [[12.3, [124, 58, 237]], [15.8, [162, 58, 216]], [19.3, [219, 39, 119]]];
+  const k = 32 / size, V = [109, 40, 217], dots = [[12.3, V], [15.8, V], [19.3, V]];
   return png(size, size, (px, py) => {
     const u = 16 + (px * k - 16) / pad, v = 16 + (py * k - 16) / pad;
-    let c = mix([124, 58, 237], [219, 39, 119], (px + py) / (2 * size));
+    let c = V;
     const body = (u >= 8.2 && u <= 15.6 && v >= 7.5 && v <= 22.5) || ((u - 15.6) ** 2 + (v - 15) ** 2 <= 56.25 && u >= 15.6);
     const tail = ((t) => { const [ax, ay, bx, by, cx, cy] = [8.2, 19.4, 11.8, 22.6, 6.6, 25.2]; const d1 = (u - bx) * (ay - by) - (ax - bx) * (v - by), d2 = (u - cx) * (by - cy) - (bx - cx) * (v - cy), d3 = (u - ax) * (cy - ay) - (cx - ax) * (v - ay); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); })();
     if (body || tail) c = [255, 255, 255];
