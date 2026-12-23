@@ -46,7 +46,7 @@ dark:{bg:'#0B141A',header:'#1F2C34',headerText:'#E9EDEF',sub:'#8696A0',icon:'#AE
 imessage:{style:'ios',radius:18,fs:17,px:13,py:8,side:14,gap:2,groupGap:12,maxW:.74,receipt:true,reactTop:true,imgPad:0,imgW:230,headerH:92,inputH:52,typing:'bubble',jumbo:true,
 light:{bg:'#FFFFFF',header:'#F5F5F7',headerText:'#000000',sub:'#8E8E93',icon:'#007AFF',accent:'#007AFF',line:'#D1D1D6',out:'#0B84FE',outText:'#FFFFFF',in:'#E9E9EB',inText:'#000000',meta:'#8E8E93',metaIn:'#8E8E93',metaOut:'#FFFFFF',input:'#FFFFFF',field:'#FFFFFF',fieldStroke:'#C7C7CC',placeholder:'#C7C7CC',dateText:'#8E8E93',reactBg:'#E9E9EB',send:'#0B84FE'},
 dark:{bg:'#000000',header:'#1C1C1E',headerText:'#FFFFFF',sub:'#8E8E93',icon:'#0A84FF',accent:'#0A84FF',line:'#38383A',out:'#0A84FF',outText:'#FFFFFF',in:'#26252A',inText:'#FFFFFF',meta:'#8E8E93',metaIn:'#8E8E93',metaOut:'#FFFFFF',input:'#000000',field:'#000000',fieldStroke:'#3A3A3C',placeholder:'#5A5A5E',dateText:'#8E8E93',reactBg:'#3A3A3C',send:'#0A84FF'}},
-instagram:{style:'grp',radius:22,fs:15.5,px:13,py:10,side:12,gap:2,groupGap:12,maxW:.72,avatarIn:true,receipt:true,imgPad:0,imgW:220,headerH:56,inputH:60,outGrad:['#9B36F0','#5B5CF6','#3797F0'],typing:'bubble',jumbo:true,
+instagram:{style:'grp',quoteOut:true,radius:22,fs:15.5,px:13,py:10,side:12,gap:2,groupGap:12,maxW:.72,avatarIn:true,receipt:true,imgPad:0,imgW:220,headerH:56,inputH:60,outGrad:['#9B36F0','#5B5CF6','#3797F0'],typing:'bubble',jumbo:true,
 light:{bg:'#FFFFFF',header:'#FFFFFF',headerText:'#000000',sub:'#737373',icon:'#000000',accent:'#0095F6',line:'#DBDBDB',out:'#3797F0',outText:'#FFFFFF',in:'#EFEFEF',inText:'#000000',meta:'#737373',metaIn:'#737373',metaOut:'#FFFFFF',input:'#FFFFFF',field:'#EFEFEF',placeholder:'#737373',dateText:'#737373',reactBg:'#EFEFEF',send:'#0095F6'},
 dark:{bg:'#000000',header:'#000000',headerText:'#F5F5F5',sub:'#A8A8A8',icon:'#F5F5F5',accent:'#0095F6',line:'#262626',out:'#3797F0',outText:'#FFFFFF',in:'#262626',inText:'#F5F5F5',meta:'#A8A8A8',metaIn:'#A8A8A8',metaOut:'#FFFFFF',input:'#000000',field:'#262626',placeholder:'#A8A8A8',dateText:'#A8A8A8',reactBg:'#262626',send:'#0095F6'}},
 messenger:{style:'grp',radius:18,fs:16,px:12,py:8,side:12,gap:2,groupGap:12,maxW:.72,avatarIn:true,receipt:true,imgPad:0,imgW:220,headerH:58,inputH:56,typing:'bubble',jumbo:true,
@@ -620,11 +620,27 @@ if(PB(s)==='imessage')return m.status==='read'?`Read ${m.time||''}`.trim():m.sta
 return m.status==='read'?'Seen':'';
 }
 
+
+function igQuote(ctx,s,it,T,c,grad){
+const q=it.m.quote,o=it.oq,mine=it.mine,first=(n)=>(n||'').split(' ')[0];
+const lab=mine?(q.mine?'You replied to yourself':'You replied to ' + first(q.who)):(q.mine?'Replied to you':'Replied to themselves');
+const edge=mine?W - T.side:it.bx,barX=mine?edge - 3.5:edge,qx=mine?barX - 10 - o.w:barX + 3.5 + 10,qy=o.y + 22;
+txt(ctx,fit(`12.5px ${FONT}`,lab,W - 80),mine?qx + o.w - 10:qx + 10,o.y + 10,`12.5px ${FONT}`,c.meta||c.sub,mine?'right':'left');
+ctx.fillStyle=s.dark?'#3A3B3F':'#DBDBDB';rr(ctx,barX,qy,3.5,o.h,1.75);ctx.fill();
+ctx.save();ctx.globalAlpha=q.img?0.85:s.dark?0.62:0.55;
+if(q.img)pic(ctx,q.img,qx,qy,o.w,o.h,18,PASTEL[hash(it.m.id)%PASTEL.length]);
+else{
+const fs=T.fs,lh=Math.round(fs*(T.lhK||1.3));
+ctx.fillStyle=q.mine?(typeof grad==='object'&&grad?grad:c.out):c.in;rr(ctx,qx,qy,o.w,o.h,Math.min(T.radius,o.h / 2));ctx.fill();
+o.lines.forEach((l,k)=>txt(ctx,l,qx + T.px,qy + T.py +(k + 0.5)*lh,`${fs}px ${FONT}`,q.mine?c.outText:c.inText));
+}
+ctx.restore();
+}
 function quoteOf(s,id){
 const q=s.messages.find((x)=>x.id===id);if(!q||q.type==='date')return null;
 const p=person(s,q),mine=q.from==='me';
 const snip=q.type==='text'?cleanText(q.text):q.type==='image'?(q.viewOnce?'① Photo':`📷 ${cleanText(q.text)||'Photo'}`):q.type==='sticker'?'🙂 Sticker':q.type==='voice'?`🎤 Voice message (${q.dur||'0:12'})`:q.type==='poll'?'📊 ' +(q.text||'Poll'):q.type==='location'?'📍 ' +(q.text||'Location'):q.type==='file'?'📄 ' +(q.text||'Document'):q.type==='contact'?'👤 ' +(q.text||'Contact'):q.type==='link'?cleanText(q.text||q.ltitle||'Link'):`📞 ${CALLS[q.call]||'Call'}`;
-return{name:mine?'You':p.name,color:mine?null:p.color,snip:snip.replace(/\s+/g,' ')};
+return{name:mine?'You':p.name,color:mine?null:p.color,snip:snip.replace(/\s+/g,' '),mine,type:q.type,img:q.type==='image'&&!q.viewOnce?q.img:'',text:q.type==='text'?cleanText(q.text):'',who:p.name};
 }
 function chatLayout(s,n){
 const T=TH(s);
@@ -649,7 +665,7 @@ const items=[];
 const fs=T.fs,lh=Math.round(fs*(T.lhK||1.3)),px=T.px,py=T.py;
 const avSpace=T.avatarIn?36:T.avTop?T.avTop + 8:0,avMe=T.avMe?T.avTop + 8:0;
 const maxB=Math.round((W - avSpace - avMe -(T.timeOut?52:0))*T.maxW +(T.timeOut?30:0));
-const same=(a,b)=>a&&b&&a.type!=='date'&&b.type!=='date'&&a.from===b.from&&(a.from==='me'||!s.group||a.pid===b.pid);
+const same=(a,b)=>a&&b&&a.type!=='date'&&b.type!=='date'&&a.from===b.from&&(a.from==='me'||!s.group||a.pid===b.pid)&&!(T.quoteOut&&b.quote);
 let lastMe=-1;
 msgs.forEach((m,i)=>{if(m.from==='me'&&m.type!=='date')lastMe=i;});
 let y=10,intro=null;
@@ -674,7 +690,12 @@ const metaW=T.timeInside?measure(`${T.metaFs||11}px ${FONT}`,m.time)+(it.mine&&T
 let nameW=0,nameH=0;
 if(grpName&&T.nameInside){it.nameInside=true;nameW=measure(`600 13px ${FONT}`,person(s,m).name)+ 4;nameH=18;}
 if(m.fwd&&m.type!=='sticker'){it.fwdTop=nameH;nameH +=19;nameW=Math.max(nameW,measure(`italic 13px ${FONT}`,FWD(m))+ 20);}
-if(m.quote&&m.type!=='sticker'&&!(m.type==='text'&&T.jumbo&&isJumbo(m.text))){
+if(T.quoteOut&&m.quote){
+const q=m.quote,oq={y};
+if(q.img){const im=getImg(q.img);let tw=150,th=im?(tw*im.naturalHeight)/ im.naturalWidth:112;if(th>150){tw=Math.max(80,tw*150 / th);th=150;}oq.w=Math.round(tw);oq.h=Math.round(clamp(th,80,150));}
+else{mctx.font=`${fs}px ${FONT}`;oq.lines=wrap(q.text||q.snip||' ',Math.round(maxB*0.82)- px*2).slice(0,3);if(q.text&&wrap(q.text,Math.round(maxB*0.82)- px*2).length>3)oq.lines[2]=fit(`${fs}px ${FONT}`,oq.lines[2]+ '…',Math.round(maxB*0.82)- px*2);oq.w=Math.ceil(Math.max(...oq.lines.map((l)=>mctx.measureText(l).width)))+ px*2;oq.h=oq.lines.length*lh + py*2;}
+it.oq=oq;y=oq.y + 22 + oq.h + 6;
+}else if(m.quote&&m.type!=='sticker'&&!(m.type==='text'&&T.jumbo&&isJumbo(m.text))){
 it.qTop=nameH;it.qh=52;nameH +=it.qh;
 nameW=Math.max(nameW,Math.min(maxB - px*2,Math.max(measure(`600 13px ${FONT}`,m.quote.name),measure(`13px ${FONT}`,m.quote.snip))+ 26));
 }
@@ -1130,6 +1151,7 @@ pic(ctx,m.img,mine?tx - 4:tx,it.storyY + 20,78,132,10,PASTEL[hash(m.id)%PASTEL.l
 if(it.prevY!=null){ctx.save();ctx.globalAlpha=0.45;const pw=Math.min(maxBW(T),Math.max(...it.prevLines.map((l)=>measure(`${T.fs}px ${FONT}`,l)))+ T.px*2),ph=it.prevLines.length*Math.round(T.fs*(T.lhK||1.3))+ T.py*2,px0=mine?bx + bw - pw:bx;
 ctx.fillStyle=mine?(typeof(grad||c.out)==='string'?c.out:c.out):c.in;rr(ctx,px0,it.prevY,pw,ph,Math.min(T.radius,ph / 2));ctx.fill();
 it.prevLines.forEach((l,k)=>txt(ctx,l,px0 + T.px,it.prevY + T.py +(k + 0.5)*Math.round(T.fs*(T.lhK||1.3)),`${T.fs}px ${FONT}`,textC));ctx.restore();}
+if(it.oq)igQuote(ctx,s,it,T,c,grad);
 if(!it.bubbleless)bubble(ctx,it,T,mine?grad||c.out:c.in);
 let cy=by +(it.nameInside?18:0)+(it.qh||0)+(it.fwdTop!=null?19:0);
 if(it.fwdTop!=null){const fy=by + it.fwdTop + T.py + 8,fc=mine&&lightInk(textC)?textC:metaC;ctx.save();ctx.globalAlpha=mine&&lightInk(textC)?0.8:1;fwdArrow(ctx,bx + T.px,fy,fc);if(m.fwd==='many')fwdArrow(ctx,bx + T.px + 9,fy,fc);txt(ctx,fit(`italic 13px ${FONT}`,FWD(m),bw - T.px*2 - 22),bx + T.px +(m.fwd==='many'?26:16),fy,`italic 13px ${FONT}`,fc);ctx.restore();}
@@ -1536,10 +1558,10 @@ const rg=b.ringG||b.g,g=ctx.createLinearGradient(x - r,y - r,x + r,y + r);g.addC
 ctx.strokeStyle=g;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r - 1.3,0,7);ctx.stroke();
 return k==='phone'?'#178A22':(s.dark?'#FFFFFF':'#2A2A2A');
 }
-const IG_HDR=[['phone','Voice call'],['video','Video call'],['effects','Effects'],['tag','Tag'],['info','Info']];
-const IG_BAR=[['mic','Voice'],['gallery','Photo'],['sticker','Sticker'],['gif','GIF'],['heart','Heart'],['plusO','Plus']];
-const igHdrKeys=(s)=>(Array.isArray(s.igHdr)?s.igHdr:['phone','video']).filter((k)=>IGI[k]).slice(0,3);
-const igBarKeys=(s)=>(Array.isArray(s.igBar)?s.igBar:['mic','gallery','sticker','plusO']).filter((k)=>IGI[k]).slice(0,4);
+const IG_HDR=[['effects','Effects'],['phone','Voice call'],['tag','Tag'],['video','Video call'],['info','Info']];
+const IG_BAR=[['mic','Voice'],['gallery','Photo'],['bubble','Chat'],['sticker','Sticker'],['gif','GIF'],['heart','Heart'],['plusO','Plus']];
+const igHdrKeys=(s)=>(Array.isArray(s.igHdr)?s.igHdr:['effects','phone','tag']).filter((k)=>IGI[k]).slice(0,3);
+const igBarKeys=(s)=>(Array.isArray(s.igBar)?s.igBar:['mic','gallery','bubble','plusO']).filter((k)=>IGI[k]).slice(0,4);
 function igUpIcon(ctx,im,x,y,box=26,clip=true){
 const sc=Math.min(box / im.naturalWidth,box / im.naturalHeight),w=im.naturalWidth*sc,h=im.naturalHeight*sc;
 ctx.save();if(clip){ctx.beginPath();ctx.arc(x,y,21.4,0,7);ctx.clip();}ctx.drawImage(im,x - w / 2,y - h / 2,w,h);ctx.restore();
