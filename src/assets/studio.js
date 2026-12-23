@@ -48,7 +48,7 @@ const THEMES = {
   imessage: { style: 'ios', radius: 18, fs: 17, px: 13, py: 8, side: 14, gap: 2, groupGap: 12, maxW: .74, receipt: true, reactTop: true, imgPad: 0, imgW: 230, headerH: 92, inputH: 52, typing: 'bubble', jumbo: true,
     light: { bg: '#FFFFFF', header: '#F5F5F7', headerText: '#000000', sub: '#8E8E93', icon: '#007AFF', accent: '#007AFF', line: '#D1D1D6', out: '#0B84FE', outText: '#FFFFFF', in: '#E9E9EB', inText: '#000000', meta: '#8E8E93', metaIn: '#8E8E93', metaOut: '#FFFFFF', input: '#FFFFFF', field: '#FFFFFF', fieldStroke: '#C7C7CC', placeholder: '#C7C7CC', dateText: '#8E8E93', reactBg: '#E9E9EB', send: '#0B84FE' },
     dark: { bg: '#000000', header: '#1C1C1E', headerText: '#FFFFFF', sub: '#8E8E93', icon: '#0A84FF', accent: '#0A84FF', line: '#38383A', out: '#0A84FF', outText: '#FFFFFF', in: '#26252A', inText: '#FFFFFF', meta: '#8E8E93', metaIn: '#8E8E93', metaOut: '#FFFFFF', input: '#000000', field: '#000000', fieldStroke: '#3A3A3C', placeholder: '#5A5A5E', dateText: '#8E8E93', reactBg: '#3A3A3C', send: '#0A84FF' } },
-  instagram: { style: 'grp', quoteOut: true, radius: 22, fs: 15.5, px: 13, py: 10, side: 12, gap: 2, groupGap: 12, maxW: .72, avatarIn: true, receipt: true, imgPad: 0, imgW: 220, headerH: 56, inputH: 60, outGrad: ['#9B36F0', '#5B5CF6', '#3797F0'], typing: 'bubble', jumbo: true,
+  instagram: { style: 'grp', quoteOut: true, photoStack: true, radius: 22, fs: 15.5, px: 13, py: 10, side: 12, gap: 2, groupGap: 12, maxW: .72, avatarIn: true, receipt: true, imgPad: 0, imgW: 220, headerH: 56, inputH: 60, outGrad: ['#9B36F0', '#5B5CF6', '#3797F0'], typing: 'bubble', jumbo: true,
     light: { bg: '#FFFFFF', header: '#FFFFFF', headerText: '#000000', sub: '#737373', icon: '#000000', accent: '#0095F6', line: '#DBDBDB', out: '#3797F0', outText: '#FFFFFF', in: '#EFEFEF', inText: '#000000', meta: '#737373', metaIn: '#737373', metaOut: '#FFFFFF', input: '#FFFFFF', field: '#EFEFEF', placeholder: '#737373', dateText: '#737373', reactBg: '#EFEFEF', send: '#0095F6' },
     dark: { bg: '#000000', header: '#000000', headerText: '#F5F5F5', sub: '#A8A8A8', icon: '#F5F5F5', accent: '#0095F6', line: '#262626', out: '#3797F0', outText: '#FFFFFF', in: '#262626', inText: '#F5F5F5', meta: '#A8A8A8', metaIn: '#A8A8A8', metaOut: '#FFFFFF', input: '#000000', field: '#262626', placeholder: '#A8A8A8', dateText: '#A8A8A8', reactBg: '#262626', send: '#0095F6' } },
   messenger: { style: 'grp', radius: 18, fs: 16, px: 12, py: 8, side: 12, gap: 2, groupGap: 12, maxW: .72, avatarIn: true, receipt: true, imgPad: 0, imgW: 220, headerH: 58, inputH: 56, typing: 'bubble', jumbo: true,
@@ -646,6 +646,21 @@ function igQuote(ctx, s, it, T, c, grad) {
   }
   ctx.restore();
 }
+// Instagram: photos sent together sit in a small fanned stack, the first one on top
+function drawStack(ctx, s, it, m) {
+  const w = it.imgW, h = it.imgH, cx = it.bx + it.bw / 2 + (it.mine ? -4 : 4), cy = it.by + it.bh / 2 + 8;
+  const back = m.stack.slice(1, 4), pose = [[4.5, 10, -16], [-5, -12, -10], [2, 4, -24]];
+  const card = (src, deg, dx, dy, k) => {
+    ctx.save(); ctx.translate(cx + dx, cy + dy); ctx.rotate((deg * Math.PI) / 180);
+    ctx.shadowColor = s.dark ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.18)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = s.dark ? '#26262A' : '#FFFFFF'; rr(ctx, -w / 2, -h / 2, w, h, 20); ctx.fill(); ctx.shadowColor = 'transparent';
+    pic(ctx, src, -w / 2, -h / 2, w, h, 20, PASTEL[(hash(m.id) + k) % PASTEL.length]);
+    ctx.strokeStyle = s.dark ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.06)'; ctx.lineWidth = 1; rr(ctx, -w / 2 + 0.5, -h / 2 + 0.5, w - 1, h - 1, 19.5); ctx.stroke();
+    ctx.restore();
+  };
+  for (let k = back.length - 1; k >= 0; k--) { const [d, x, y] = pose[k]; card(back[k], it.mine ? d : -d, it.mine ? x : -x, y, k + 1); }
+  card(m.stack[0], it.mine ? -2 : 2, 0, 0, 0);
+}
 function quoteOf(s, id) {
   const q = s.messages.find((x) => x.id === id); if (!q || q.type === 'date') return null;
   const p = person(s, q), mine = q.from === 'me';
@@ -668,7 +683,19 @@ function chatLayout(s, n) {
       if (m.type === 'snap' && !T.snap) return { ...m, type: 'text', text: '📸 ' + snapLabel(m), fm: null, fx: '', time, quote: null };
       return { ...m, text: fm ? fm.plain : clean, fm, fx: m.type === 'text' ? fxOf(m.text) : '', time, quote: m.replyTo ? quoteOf(s, m.replyTo) : null };
     });
-  return T.flat ? flatLayout(s, msgs) : bubbleLayout(s, msgs, T);
+  return T.flat ? flatLayout(s, msgs) : bubbleLayout(s, T.photoStack && s.igStack !== false ? stackPhotos(msgs) : msgs, T);
+}
+const stackable = (m) => m && m.type === 'image' && m.img && !m.viewOnce && !m.text && !m.quote && !m.deleted;
+function stackPhotos(msgs) {
+  const out = [];
+  for (let i = 0; i < msgs.length; i++) {
+    const m = msgs[i]; if (!stackable(m)) { out.push(m); continue; }
+    let j = i; while (j + 1 < msgs.length && stackable(msgs[j + 1]) && msgs[j + 1].from === m.from && (m.from === 'me' || msgs[j + 1].pid === m.pid)) j++;
+    if (j === i) { out.push(m); continue; }
+    const run = msgs.slice(i, j + 1), last = run[run.length - 1];
+    out.push({ ...last, id: m.id, stack: run.map((x) => x.img), reaction: run.map((x) => x.reaction).filter(Boolean).pop() || '' }); i = j;
+  }
+  return out;
 }
 function bubbleLayout(s, msgs, T) {
   const items = [];
@@ -728,6 +755,9 @@ function bubbleLayout(s, msgs, T) {
       }
     } else if (m.type === 'image' && m.viewOnce) {
       it.viewOnce = true; bw = Math.max(Math.ceil(nameW) + px * 2, 112 + metaW); bh = 42 + nameH;
+    } else if (m.type === 'image' && m.stack) {
+      const im = getImg(m.stack[0]); const cw = 196; let chh = im ? (cw * im.naturalHeight) / im.naturalWidth : 262; chh = clamp(chh, 200, 280);
+      it.imgW = cw; it.imgH = chh; it.bubbleless = true; it.pad = 0; bw = cw + 44; bh = chh + 40;
     } else if (m.type === 'image') {
       const im = getImg(m.img);
       const pad = T.imgPad, iw = Math.min(T.imgW, maxB);
@@ -1193,6 +1223,8 @@ function drawItem(ctx, s, it, T, c, grad) {
     txt(ctx, '1', bx + 22, iy + 0.5, `700 11px ${FONT}`, col, 'center');
     txt(ctx, 'Photo', bx + 40, iy, `500 ${T.fs - 1}px ${FONT}`, textC); }
     meta(bx + bw - 7, by + bh - 10);
+  } else if (m.type === 'image' && m.stack) {
+    drawStack(ctx, s, it, m);
   } else if (m.type === 'image') {
     const pad = it.pad, ix = bx + pad, iy = cy + pad, r = Math.max(4, T.radius - pad);
     const im = getImg(m.img);
@@ -1477,10 +1509,11 @@ const IGI = {
   effects(ctx, x, y, c) {
     ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
     const bx = x + 4.7, by = y - 4.4, fx = x - 3.8, fy = y + 4.6;
-    ctx.save(); ctx.beginPath(); ctx.rect(x - 22, y - 22, 44, 44); ctx.moveTo(fx + 11.2, fy); ctx.arc(fx, fy, 11.2, 0, Math.PI * 2, true); ctx.clip('evenodd');
-    ctx.beginPath(); ctx.arc(bx, by, 7.9, 0, 7); ctx.stroke(); ctx.restore();
+    // the plus bubble sits in front; the face is cut where they overlap
+    ctx.beginPath(); ctx.arc(bx, by, 7.9, 0, 7); ctx.stroke();
     stroke(ctx, [[bx - 3.6, by], [bx + 3.6, by]], c, 2.5); stroke(ctx, [[bx, by - 3.6], [bx, by + 3.6]], c, 2.5);
-    ctx.beginPath(); ctx.arc(fx, fy, 8.5, 0, 7); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 22, y - 22, 44, 44); ctx.moveTo(bx + 10.6, by); ctx.arc(bx, by, 10.6, 0, Math.PI * 2, true); ctx.clip('evenodd');
+    ctx.beginPath(); ctx.arc(fx, fy, 8.5, 0, 7); ctx.stroke(); ctx.restore();
     ctx.beginPath(); ctx.arc(fx - 3, fy - 1.6, 1.25, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(fx + 2.6, fy - 1.6, 1.25, 0, 7); ctx.fill();
     ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(fx - 0.2, fy + 0.4, 3.9, 0.22 * Math.PI, 0.78 * Math.PI); ctx.stroke(); ctx.restore();
   },
@@ -1579,7 +1612,7 @@ function igUpIcon(ctx, im, x, y, box = 26, clip = true) {
 }
 function igHead(ctx, s, c, hp, sub, hy) {
   const ink = s.dark ? '#FFFFFF' : '#000000';
-  igCircle(ctx, s, 37.8, hy);
+  if (s.igBtn !== 'plain') igCircle(ctx, s, 37.8, hy);
   { const up = getImg(s.igIcons?.back); if (up) igUpIcon(ctx, up, 37.8, hy); else { ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; stroke(ctx, [[42.7, hy - 10.3], [32.1, hy], [42.7, hy + 10.3]], ink, 2.8); ctx.restore(); } }
   hitAdd(ctx, 'unread', '', 16, hy - 22, 44, 44);
   avatar(ctx, hp, 71.4, hy - 16.1, 32.2);
@@ -1595,7 +1628,7 @@ function igHead(ctx, s, c, hp, sub, hy) {
   const style = s.igBtn || 'glass';
   keys.forEach((k, i) => {
     const x = slots[i]; callHit(ctx, k, x, hy);
-    const col = style === 'glass' ? (igCircle(ctx, s, x, hy), ink) : igBtnBg(ctx, s, style, k, x, hy);
+    const col = style === 'plain' ? ink : style === 'glass' ? (igCircle(ctx, s, x, hy), ink) : igBtnBg(ctx, s, style, k, x, hy);
     const up = getImg(s.igIcons?.[k]);
     if (up) igUpIcon(ctx, up, x, hy); else IGI[k](ctx, x, hy, col);
   });
@@ -4764,6 +4797,9 @@ function placeInline() {
     el.addEventListener('drop', async (e) => { el.classList.remove('drop'); if (e.dataTransfer?.files?.length) { e.preventDefault(); await inlinePhotos(e.dataTransfer.files); } });
     if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
     parent.appendChild(el);
+    // the phone moves when the editor sheet opens or closes, or the window turns: keep the typing box on its message bar
+    if (window.ResizeObserver) { let q = 0; const ro = new ResizeObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; placeInline(); }); }); ro.observe(canvas); ro.observe(parent); const stg = root.querySelector('.ap-stage'); if (stg && stg !== parent) ro.observe(stg); }
+    window.addEventListener('resize', () => requestAnimationFrame(placeInline));
   }
   const hit = (canvas._hits || []).find((x) => x.kind === 'compose');
   const off = CALL.on || isPost(st) || ui.playing || !hit || !!root.querySelector('.ap.ap-viewonly') || !!st.show?.messagesOnly;
@@ -4985,7 +5021,8 @@ function igIconsPanel() {
   const name = (list, k) => (list.find((x) => x[0] === k) || [k, k])[1];
   const ups = (list, keys) => keys.map((k) => fF(`data-file="igIcons.${k}"`, name(list, k) + ' icon', I[k], 'igIcons.' + k)).join('');
   return `<div class="ig-btns"><p class="ap-lbl">Header buttons</p>${chips('hdr', IG_HDR, hk, 3)}
-    ${fS('igBtn', 'Button style', st.igBtn || 'glass', [['glass', 'Glass'], ['solid', 'Colour circles'], ['soft', 'Soft squares'], ['ring', 'Colour rings']], true)}
+    ${fS('igBtn', 'Button style', st.igBtn || 'glass', [['glass', 'Glass'], ['plain', 'Plain icons'], ['solid', 'Colour circles'], ['soft', 'Soft squares'], ['ring', 'Colour rings']], true)}
+    ${fC('igStack', 'Stack photos sent in a row', st.igStack !== false)}
     <p class="ap-lbl">Message bar icons</p>${chips('bar', IG_BAR, bk, 4)}
     <details class="ig-ups"><summary>Use your own icons</summary><p class="hint">PNG with a transparent background works best.</p>${fF('data-file="igIcons.back"', 'Back button icon', I.back, 'igIcons.back')}${ups(IG_HDR, hk)}${ups(IG_BAR, bk)}</details></div>`;
 }
