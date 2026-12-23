@@ -907,6 +907,7 @@ if(T.flat)(T.snap?drawSnapItem:drawFlatItem)(ctx,s,it,c);else drawItem(ctx,s,it,
 if(idx===0&&L.intro)drawIntro(ctx,s,c,L.intro.y);
 ctx.restore();
 });
+if(!L.items.length&&L.intro)drawIntro(ctx,s,c,L.intro.y);
 if(tb)drawTypingBubble(ctx,s,T,c,L.total + 2,f.t);
 ctx.restore();
 if(f.typing&&s.platform==='snapchat'&&!bare)snapPeek(ctx,s,c,top,inTop,f.t);
@@ -1482,6 +1483,31 @@ ctx.beginPath();ctx.moveTo(x - 5.2,y - 10);ctx.lineTo(x + 5.2,y - 10);ctx.quadra
 ctx.lineTo(x + 3,y + 6.2);ctx.lineTo(x,y + 10.4);ctx.lineTo(x - 3,y + 6.2);ctx.lineTo(x - 5.2,y + 6.2);ctx.quadraticCurveTo(x - 9.8,y + 6.2,x - 9.8,y + 1.6);ctx.lineTo(x - 9.8,y - 5.4);ctx.quadraticCurveTo(x - 9.8,y - 10,x - 5.2,y - 10);ctx.closePath();ctx.stroke();
 for(const dx of[-5,0,5]){ctx.beginPath();ctx.arc(x + dx,y - 1.6,1.35,0,7);ctx.fill();}ctx.restore();
 },
+video(ctx,x,y,c){
+ctx.save();ctx.strokeStyle=c;ctx.lineWidth=2.3;ctx.lineJoin='round';
+rr(ctx,x - 11.6,y - 7.6,15.6,15.2,4.2);ctx.stroke();
+ctx.beginPath();ctx.moveTo(x + 4,y - 2.2);ctx.lineTo(x + 9.6,y - 5.8);ctx.quadraticCurveTo(x + 11.6,y - 6.8,x + 11.6,y - 4.6);ctx.lineTo(x + 11.6,y + 4.6);ctx.quadraticCurveTo(x + 11.6,y + 6.8,x + 9.6,y + 5.8);ctx.lineTo(x + 4,y + 2.2);ctx.stroke();ctx.restore();
+},
+info(ctx,x,y,c){
+ctx.save();ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2.2;ctx.lineCap='round';
+ctx.beginPath();ctx.arc(x,y,10.4,0,7);ctx.stroke();
+ctx.beginPath();ctx.arc(x,y - 4.6,1.5,0,7);ctx.fill();stroke(ctx,[[x,y - 0.8],[x,y + 5.2]],c,2.3);ctx.restore();
+},
+sticker(ctx,x,y,c){
+ctx.save();ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2.1;ctx.lineJoin='round';ctx.lineCap='round';
+ctx.beginPath();ctx.moveTo(x - 4.8,y - 9.8);ctx.lineTo(x + 4.8,y - 9.8);ctx.quadraticCurveTo(x + 9.8,y - 9.8,x + 9.8,y - 4.8);ctx.lineTo(x + 9.8,y + 0.6);ctx.lineTo(x + 0.6,y + 9.8);ctx.lineTo(x - 4.8,y + 9.8);ctx.quadraticCurveTo(x - 9.8,y + 9.8,x - 9.8,y + 4.8);ctx.lineTo(x - 9.8,y - 4.8);ctx.quadraticCurveTo(x - 9.8,y - 9.8,x - 4.8,y - 9.8);ctx.closePath();ctx.stroke();
+ctx.beginPath();ctx.moveTo(x + 9.8,y + 0.6);ctx.lineTo(x + 4.4,y + 0.6);ctx.quadraticCurveTo(x + 0.6,y + 0.6,x + 0.6,y + 4.4);ctx.lineTo(x + 0.6,y + 9.8);ctx.stroke();
+ctx.beginPath();ctx.arc(x - 3.6,y - 3.2,1.3,0,7);ctx.fill();ctx.beginPath();ctx.arc(x + 2.6,y - 3.2,1.3,0,7);ctx.fill();
+ctx.beginPath();ctx.moveTo(x - 5,y + 1.6);ctx.quadraticCurveTo(x - 3,y + 4.4,x - 0.6,y + 4.4);ctx.stroke();ctx.restore();
+},
+gif(ctx,x,y,c){
+ctx.save();ctx.strokeStyle=c;ctx.lineWidth=2.1;rr(ctx,x - 10.6,y - 8.4,21.2,16.8,4.6);ctx.stroke();ctx.restore();
+txt(ctx,'GIF',x,y + 0.4,`700 8.6px ${FONT}`,c,'center');
+},
+heart(ctx,x,y,c){
+ctx.save();ctx.strokeStyle=c;ctx.lineWidth=2.1;ctx.lineJoin='round';
+ctx.beginPath();ctx.moveTo(x,y + 9);ctx.bezierCurveTo(x - 4,y + 5.6,x - 10.4,y + 1.2,x - 10.4,y - 3.6);ctx.bezierCurveTo(x - 10.4,y - 7.4,x - 7.6,y - 9.6,x - 5,y - 9.6);ctx.bezierCurveTo(x - 2.8,y - 9.6,x - 1,y - 8.4,x,y - 6.4);ctx.bezierCurveTo(x + 1,y - 8.4,x + 2.8,y - 9.6,x + 5,y - 9.6);ctx.bezierCurveTo(x + 7.6,y - 9.6,x + 10.4,y - 7.4,x + 10.4,y - 3.6);ctx.bezierCurveTo(x + 10.4,y + 1.2,x + 4,y + 5.6,x,y + 9);ctx.closePath();ctx.stroke();ctx.restore();
+},
 plusO(ctx,x,y,c){
 ctx.save();ctx.strokeStyle=c;ctx.lineWidth=2.1;ctx.lineCap='round';ctx.beginPath();ctx.arc(x,y,10.3,0,7);ctx.stroke();
 stroke(ctx,[[x - 5.6,y],[x + 5.6,y]],c,2.1);stroke(ctx,[[x,y - 5.6],[x,y + 5.6]],c,2.1);ctx.restore();
@@ -1510,9 +1536,13 @@ const rg=b.ringG||b.g,g=ctx.createLinearGradient(x - r,y - r,x + r,y + r);g.addC
 ctx.strokeStyle=g;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r - 1.3,0,7);ctx.stroke();
 return k==='phone'?'#178A22':(s.dark?'#FFFFFF':'#2A2A2A');
 }
-function igUpIcon(ctx,im,x,y){
-const box=26,sc=Math.min(box / im.naturalWidth,box / im.naturalHeight),w=im.naturalWidth*sc,h=im.naturalHeight*sc;
-ctx.save();ctx.beginPath();ctx.arc(x,y,21.4,0,7);ctx.clip();ctx.drawImage(im,x - w / 2,y - h / 2,w,h);ctx.restore();
+const IG_HDR=[['phone','Voice call'],['video','Video call'],['effects','Effects'],['tag','Tag'],['info','Info']];
+const IG_BAR=[['mic','Voice'],['gallery','Photo'],['sticker','Sticker'],['gif','GIF'],['heart','Heart'],['plusO','Plus']];
+const igHdrKeys=(s)=>(Array.isArray(s.igHdr)?s.igHdr:['phone','video']).filter((k)=>IGI[k]).slice(0,3);
+const igBarKeys=(s)=>(Array.isArray(s.igBar)?s.igBar:['mic','gallery','sticker','plusO']).filter((k)=>IGI[k]).slice(0,4);
+function igUpIcon(ctx,im,x,y,box=26,clip=true){
+const sc=Math.min(box / im.naturalWidth,box / im.naturalHeight),w=im.naturalWidth*sc,h=im.naturalHeight*sc;
+ctx.save();if(clip){ctx.beginPath();ctx.arc(x,y,21.4,0,7);ctx.clip();}ctx.drawImage(im,x - w / 2,y - h / 2,w,h);ctx.restore();
 }
 function igHead(ctx,s,c,hp,sub,hy){
 const ink=s.dark?'#FFFFFF':'#000000';
@@ -1521,7 +1551,8 @@ igCircle(ctx,s,37.8,hy);
 hitAdd(ctx,'unread','',16,hy - 22,44,44);
 avatar(ctx,hp,71.4,hy - 16.1,32.2);
 if(isOnlineSub(s.subtitle)&&!s.group){ctx.fillStyle='#1CD14F';ctx.strokeStyle=c.header||(s.dark?'#0B1014':'#fff');ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(100.4,hy + 11.5,5.2,0,7);ctx.fill();ctx.stroke();}
-const nf=`700 15.4px ${FONT}`,sf=`13.2px ${FONT}`,nx=114.4,maxW=222 - nx;
+const keys=igHdrKeys(s),slots=[356.2,300.7,245.2].slice(0,keys.length).reverse();
+const nf=`700 15.4px ${FONT}`,sf=`13.2px ${FONT}`,nx=114.4,maxW=(keys.length?slots[0]- 30:W - 16)- nx;
 const nm=fit(nf,s.title,maxW -(s.verified?18:0)- 14),nw=measure(nf,nm),ny=sub?hy - 7.4:hy;
 txt(ctx,nm,nx,ny,nf,c.headerText);
 let ex=nx + nw;
@@ -1529,8 +1560,8 @@ if(s.verified){IC.badge(ctx,ex + 9,ny,6.5,'#0095F6');ex +=17;}
 stroke(ctx,[[ex + 8,ny - 5.2],[ex + 13.2,ny],[ex + 8,ny + 5.2]],c.headerText,1.7);
 if(sub)txt(ctx,fit(sf,sub,maxW),nx,hy + 10.6,sf,s.dark?'rgba(255,255,255,.72)':'#6B6F75');
 const style=s.igBtn||'glass';
-callHit(ctx,'phone',300.7,hy);callHit(ctx,'video',356.2,hy);
-[['effects',245.2],['phone',300.7],['tag',356.2]].forEach(([k,x])=>{
+keys.forEach((k,i)=>{
+const x=slots[i];callHit(ctx,k,x,hy);
 const col=style==='glass'?(igCircle(ctx,s,x,hy),ink):igBtnBg(ctx,s,style,k,x,hy);
 const up=getImg(s.igIcons?.[k]);
 if(up)igUpIcon(ctx,up,x,hy);else IGI[k](ctx,x,hy,col);
@@ -1550,7 +1581,8 @@ if(caretOn(f)){ctx.fillStyle='#5153F7';ctx.fillRect(tx + measure(tf,shown)+ 1,cy
 ctx.fillStyle='#5153F7';rr(ctx,326,cy - 16,50,32,16);ctx.fill();IC.send(ctx,351,cy,'#FFFFFF');
 }else{
 txt(ctx,'Message...',tx +(f.caret?3:0),cy,tf,c.placeholder);if(f.caret===true){ctx.fillStyle='#5153F7';ctx.fillRect(tx - 1,cy - 10,2,20);}
-IGI.mic(ctx,233.2,cy,ink);IGI.gallery(ctx,270.8,cy,ink);IGI.bubble(ctx,310.5,cy - 0.2,ink);IGI.plusO(ctx,350.1,cy,ink);
+const bk=igBarKeys(s),bx=[350.1,310.5,270.8,233.2].slice(0,bk.length).reverse();
+bk.forEach((k,i)=>{const up=getImg(s.igIcons?.[k]);if(up)igUpIcon(ctx,up,bx[i],cy,24,false);else IGI[k](ctx,bx[i],cy,ink);});
 }
 }
 function hdrSpec(ctx,s,T,c,H,hp,sub,hy,left,f){
@@ -1657,6 +1689,7 @@ ctx.fillStyle=c.headerText;ctx.globalAlpha=s.os==='android'?0.6:0.9;
 if(s.os==='android')rr(ctx,W / 2 - 54,SH - 11,108,4,2);else rr(ctx,W / 2 - 67,SH - 13,134,5,3);
 ctx.fill();ctx.globalAlpha=1;
 }
+const igHandle=(s)=>(s.handle||(/^[a-z0-9._]{2,30}$/i.test(s.subtitle||'')&&!/^online$/i.test(s.subtitle)?s.subtitle:s.title)||'').toLowerCase().replace(/[^a-z0-9._]+/g,'.').replace(/^\.+|\.+$/g,'')||'user';
 function drawIntro(ctx,s,c,y){
 const p={name:s.title,avatar:s.avatar,color:s.people[0]?.color};
 if(TH(s).intro==='x'){
@@ -1666,15 +1699,19 @@ const bf=`600 16px ${FONT}`,bw=127;ctx.fillStyle=s.dark?'#202327':'#F0F0F0';rr(c
 txt(ctx,'View profile',W / 2,yy + 23,bf,c.headerText,'center');return;
 }
 if(TH(s).intro==='ig'){
-const handle=(s.handle||s.title).toLowerCase().replace(/[^a-z0-9._]+/g,'.').replace(/^\.+|\.+$/g,'')||'user';
+const handle=igHandle(s);
 avatar(ctx,p,W / 2 - 48,y + 6,96);
 const nf=`700 20px ${FONT}`,nm=fit(nf,s.title,W - 60);
 txt(ctx,nm,W / 2 -(s.verified?10:0),y + 124,nf,c.headerText,'center');
 if(s.verified)IC.badge(ctx,W / 2 + measure(nf,nm)/ 2 + 2,y + 124,7,'#0095F6');
-txt(ctx,fit(`14px ${FONT}`,handle + ' · Instagram',W - 60),W / 2,y + 148,`14px ${FONT}`,c.sub,'center');
-const bf=`600 14px ${FONT}`,bw=measure(bf,'View profile')+ 32;
-ctx.fillStyle=s.dark?'#363636':'#EFEFEF';rr(ctx,W / 2 - bw / 2,y + 170,bw,32,8);ctx.fill();
-txt(ctx,'View profile',W / 2,y + 186,bf,c.headerText,'center');
+const lf=`14px ${FONT}`,l1=s.pcLine?s.pcLine.trim():handle + ' · Instagram',l2=s.pcLine2||'';let ly=y + 148;
+if(l1){txt(ctx,fit(lf,l1,W - 60),W / 2,ly,lf,c.sub,'center');ly +=20;}
+if(l2){txt(ctx,fit(lf,l2,W - 60),W / 2,ly,lf,c.sub,'center');ly +=20;}
+if(s.pcBtn!==false){
+const bt=s.pcBtnText||'View profile',bf=`600 14px ${FONT}`,bw=measure(bf,bt)+ 32,by=Math.max(y + 170,ly + 2);
+ctx.fillStyle=s.dark?'#363636':'#EFEFEF';rr(ctx,W / 2 - bw / 2,by,bw,32,8);ctx.fill();
+txt(ctx,bt,W / 2,by + 16,bf,c.headerText,'center');
+}
 return;
 }
 avatar(ctx,p,16,y,76);
@@ -4866,16 +4903,23 @@ const fC=(k,label,v,rebuild=false)=>`<label class="f f-check"><input type="check
 const fS=(k,label,v,opts,rebuild=false)=>`<label class="f"><span>${label}</span><select data-k="${k}" ${rebuild?'data-rebuild':''}>${opts.map(([o,l])=>`<option value="${o}" ${String(v)===String(o)?'selected':''}>${l}</option>`).join('')}</select></label>`;
 const fF=(attr,label,src,clearKey)=>fImg(clearKey,label,src,{attr,round:/avatar/i.test(attr),clear:clearKey?clearKey:false});
 const getP=(o,k)=>k.split('.').reduce((a,b)=>a?.[b],o);
-function igBtnPanel(){
+function igCardPanel(){
+const on=st.profileCard!==false;
+return `<div class="ig-card-set"><p class="ap-lbl">Profile card</p>${fC('profileCard','Show the profile card above the chat',on,true)}${on?`
+    <div class="ig-card-lines">${fT('pcLine','Line under the name',st.pcLine||'',igHandle(st)+ ' · Instagram')}${fT('pcLine2','Second line (optional)',st.pcLine2||'','e.g. 1.2K followers · 48 posts')}</div>
+    <p class="hint">Leave the first line empty to use the username. Type a space to hide it.</p>
+    ${fC('pcBtn','View profile button',st.pcBtn!==false,true)}${st.pcBtn!==false?fT('pcBtnText','Button text',st.pcBtnText||'','View profile'):''}`:''}</div>`;
+}
+function igIconsPanel(){
 if(!st.igIcons)st.igIcons={};
-const I=st.igIcons;
-return `<div class="ig-btns"><h3>Header buttons</h3>
+const I=st.igIcons,hk=igHdrKeys(st),bk=igBarKeys(st);
+const chips=(g,list,on,max)=>`<div class="ig-keys" role="group">${list.map(([k,l])=>`<button type="button" data-act="ig-key" data-g="${g}" data-v="${k}" class="${on.includes(k)?'on':''}" aria-pressed="${on.includes(k)}">${l}</button>`).join('')}</div><p class="hint">Pick up to ${max}. They show in the order you pick them.</p>`;
+const name=(list,k)=>(list.find((x)=>x[0]===k)||[k,k])[1];
+const ups=(list,keys)=>keys.map((k)=>fF(`data-file="igIcons.${k}"`,name(list,k)+ ' icon',I[k],'igIcons.' + k)).join('');
+return `<div class="ig-btns"><p class="ap-lbl">Header buttons</p>${chips('hdr',IG_HDR,hk,3)}
     ${fS('igBtn','Button style',st.igBtn||'glass',[['glass','Glass'],['solid','Colour circles'],['soft','Soft squares'],['ring','Colour rings']],true)}
-    <p class="hint">Or upload your own icon for any button. PNG with a transparent background works best.</p>
-    ${fF('data-file="igIcons.back"','Back button icon',I.back,'igIcons.back')}
-    ${fF('data-file="igIcons.effects"','Effects button icon',I.effects,'igIcons.effects')}
-    ${fF('data-file="igIcons.phone"','Call button icon',I.phone,'igIcons.phone')}
-    ${fF('data-file="igIcons.tag"','Tag button icon',I.tag,'igIcons.tag')}</div>`;
+    <p class="ap-lbl">Message bar icons</p>${chips('bar',IG_BAR,bk,4)}
+    <details class="ig-ups"><summary>Use your own icons</summary><p class="hint">PNG with a transparent background works best.</p>${fF('data-file="igIcons.back"','Back button icon',I.back,'igIcons.back')}${ups(IG_HDR,hk)}${ups(IG_BAR,bk)}</details></div>`;
 }
 function setP(o,k,v){const ks=k.split('.');const last=ks.pop();ks.reduce((a,b)=>a[b],o)[last]=v;}
 function tabsFor(){return isPost(st)?['Layout','Post','Download']:['Layout','Chat','Download'];}
@@ -4957,11 +5001,11 @@ return `<div class="sec">
     <div class="grp-seg" role="group" aria-label="Chat type"><button type="button" data-act="set-group" data-v="0" class="${st.group?'':'on'}" aria-pressed="${!st.group}">${ICONS.profile} Private</button><button type="button" data-act="set-group" data-v="1" class="${st.group?'on':''}" aria-pressed="${!!st.group}">${ICONS.library} Group</button></div>
     <div class="row2">${fT('title',st.group?'Group name':'Name',st.title)}${fT('subtitle','Status line',st.subtitle,st.group?'Auto: member names':'online / Active now / last seen…')}</div>${st.group?'':statusChips()}
     ${fF('data-file="avatar"','Profile photo',st.avatar,'avatar')}${toonPanel()}${streakRow()}${xRow()}${tgRow()}${tapRow()}
-    <div class="row2">${fT('meName','Your name',st.meName,'You')}</div>${st.platform==='instagram'&&!st.group?`<div class="chk-row">${fC('profileCard','Profile card at the top',st.profileCard!==false)}</div>`:''}${st.platform==='instagram'&&st.os!=='android'?igBtnPanel():''}
+    <div class="row2">${fT('meName','Your name',st.meName,'You')}</div>${st.platform==='instagram'&&!st.group?igCardPanel():''}${st.platform==='instagram'&&st.os!=='android'?igIconsPanel():''}
   </div>${people}
   <div class="sec"><h3>Messages <small>(${st.messages.length})</small></h3>
     <div class="msgs">${st.messages.map(msgRow).join('')}</div>
-    <div class="add-row"><button type="button" class="btn btn-sm" data-act="add" data-from="them">+ Them</button><button type="button" class="btn btn-sm btn-me" data-act="add" data-from="me">+ Me</button><button type="button" class="btn btn-sm" data-act="add-date">+ Date line</button><button type="button" class="link danger" data-act="clear-msgs">Clear all</button></div>
+    <div class="add-row"><button type="button" class="btn btn-sm" data-act="add" data-from="them">+ Them</button><button type="button" class="btn btn-sm btn-me" data-act="add" data-from="me">+ Me</button><button type="button" class="btn btn-sm" data-act="add-date">+ Date line</button>${ui.cleared&&!st.messages.length?'<button type="button" class="link" data-act="undo-clear">Undo clear</button>':`<button type="button" class="link danger" data-act="clear-msgs">Clear all</button>`}</div>
   </div>`;
 }
 const MSG_SPLIT='<div class="sec"><h3>Messages';
@@ -5592,7 +5636,9 @@ const lastTime=()=>[...M].reverse().find((m)=>m.type!=='date')?.time||'9:41';
 switch(act){
 case 'add':M.push(mkMsg({from:b.dataset.from,pid:st.people[0]?.id,time:st.autoStep?addMin(lastTime(),1):lastTime(),text:''}));renderBody();body.querySelector('.msgs .mr:last-child textarea')?.focus();break;
 case 'add-date':M.push(mkMsg({type:'date',text:'Today'}));renderBody();break;
-case 'clear-msgs':if(confirm('Delete all messages?')){st.messages=[];renderBody();}break;
+case 'clear-msgs':if(M.length){ui.cleared=M.slice();st.messages=[];renderBody();}break;
+case 'undo-clear':if(ui.cleared){st.messages=ui.cleared;ui.cleared=null;renderBody();}break;
+case 'ig-key':{const g=b.dataset.g,v=b.dataset.v,cur=g==='hdr'?igHdrKeys(st):igBarKeys(st),max=g==='hdr'?3:4;let nx=cur.includes(v)?cur.filter((x)=>x!==v):[...cur,v];if(nx.length>max){toast('Up to ' + max + ' icons. Turn one off first.');break;}st[g==='hdr'?'igHdr':'igBar']=nx;renderBody();break;}
 case 'up':if(i>0)[M[i - 1],M[i]]=[M[i],M[i - 1]];renderBody();break;
 case 'down':if(i<M.length - 1)[M[i + 1],M[i]]=[M[i],M[i + 1]];renderBody();break;
 case 'dup':M.splice(i + 1,0,{...M[i],id:uid()});renderBody();break;
@@ -6072,6 +6118,7 @@ return stepBar()+ h + sec('look','device','Appearance','',()=>`<div class="ap-pv
 if(curStep()==='chat')return stepBar()+ `<section class="ap-sec open ap-solo"><div class="ap-secbody">${messagesBody()}</div></section>` + stepNext();
 h=stepBar()+ h;
 h +=sec('contact','library',st.group?'Group info':'Contact info',`${esc(st.title)} <u>Edit</u>`,contactBody);
+if(st.platform==='instagram'&&st.os!=='android')h +=sec('igui','sliders','Header and message bar','',igIconsPanel);
 if(!TH(st).flat)h +=sec('display','gallery','Display','',displayBody);
 else h +=sec('display','gallery','Display','',()=>`${fC('dark','Dark mode',st.dark)}${fF('data-file="wallpaper"','Wallpaper',st.wallpaper,'wallpaper')}`);
 h +=sec('settings','sliders','Settings',`${esc(st.convDate?new Date(st.convDate + 'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Today')} · ${esc(dispTime({...st,sep:':'},timeVal(st.startTime)))}`,settingsBody);
@@ -6096,6 +6143,7 @@ return `<div class="ap-seg ap-seg-full ci-seg"><button type="button" data-act="s
     </div>
     ${toonPanel()}${streakRow()}${xRow()}${tgRow()}${tapRow()}
     <div class="ci-line">${fC('verified','Verified badge',st.verified)}<button type="button" class="link" data-act="char-save">${ICONS.library}<span>Save as character</span></button></div>
+    ${st.platform==='instagram'&&!st.group?igCardPanel():''}
     ${people}
     <div class="ci-me">${av('meAvatar',st.meAvatar,'data-file="meAvatar"','mini-file','Upload your photo')}<input type="text" data-k="meName" value="${esc(st.meName)}" placeholder="Your name" aria-label="Your name"><small>Your photo</small></div>
     <div class="ci-unread"><span>Unread messages <small>badge on the back button</small></span><div class="ap-step"><button type="button" data-act="unread" data-d="-1" aria-label="Decrease unread messages">${ICONS.minus}</button><input type="number" min="0" max="999" data-k="unread" data-num value="${+st.unread||0}" aria-label="Unread messages"><button type="button" data-act="unread" data-d="1" aria-label="Increase unread messages">${ICONS.plus}</button></div></div>`;
@@ -6159,7 +6207,8 @@ return `<div class="ap-compose">${tabs}${rbar}<div class="ap-ctypes">${[['text',
 }
 function messagesBody(){
 const cards=st.messages.map((m,i)=>(ui.openMsg===m.id?`<div class="ap-msgedit">${msgRow(m,i)}<button type="button" class="btn btn-sm" data-act="msg-close">Done</button></div>`:msgCard(m,i))).join('');
-return `${composer()}<div class="ap-msgs mcs">${cards||'<p class="hint">No messages yet — write one above.</p>'}</div><div class="ap-row-end"><button type="button" class="link danger" data-act="clear-msgs">Clear all messages</button></div>`;
+const head=ui.cleared&&!st.messages.length?`<div class="ap-msghead"><span>Chat cleared</span><button type="button" class="link" data-act="undo-clear">${ICONS.undo}<span>Undo</span></button></div>`:st.messages.length?`<div class="ap-msghead"><span>${st.messages.length} message${st.messages.length===1?'':'s'}</span><button type="button" class="link danger" data-act="clear-msgs">${ICONS.trash||''}<span>Clear chat</span></button></div>`:'';
+return `${composer()}${head}<div class="ap-msgs mcs">${cards||'<p class="hint">No messages yet. Write the first one above.</p>'}</div>`;
 }
 const toHex=(c)=>(/^#[0-9a-f]{6}$/i.test(c||'')?c:/^#[0-9a-f]{3}$/i.test(c||'')?'#' +[...c.slice(1)].map((x)=>x + x).join(''):'#000000');
 const SWATCHES=['#0B84FE','#8B5CF6','#DB2777','#DC2626','#F59E0B','#059669'];

@@ -1522,3 +1522,17 @@ h1,h2,h3,h4{font-weight:600}
 }
 @media(min-width:861px){.home-hero{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center}}
 .home-hero h1{font-size:clamp(30px,3.4vw,44px);text-wrap:balance}
+/* Instagram: profile card, header and message bar controls */
+.ig-card-set{margin-top:14px;display:grid;gap:10px}.ig-card-set .ap-lbl{margin:0!important}.ig-card-set .hint{margin:-4px 0 0}
+.ig-btns .ap-lbl{margin:4px 0 0!important}
+.ig-keys{display:flex;flex-wrap:wrap;gap:6px}
+.ig-keys button{border:1px solid var(--ap-line,var(--line));background:var(--ap-panel,#fff);color:inherit;border-radius:10px;padding:6px 12px;font:inherit;font-size:13px;min-height:36px;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.ig-keys button.on{border-color:var(--brand);background:#F5F3FF;color:var(--brand);font-weight:600}
+html.ap-darkui .ig-keys button.on{background:#2E1065;color:#DDD6FE}
+.ig-ups summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--brand);padding:4px 0}
+.ig-ups[open]{display:grid;gap:10px}
+.ap-msghead{display:flex;align-items:center;justify-content:space-between;margin:12px 0 6px;font-size:13px;color:var(--ap-muted,var(--muted))}
+.ap-msghead .link{display:inline-flex;align-items:center;gap:6px;font-size:13px;min-height:36px}
+.ap-msghead .link svg{width:16px;height:16px}
+.ap.m-add .ap-msghead{display:none}
+.ig-card-lines{display:grid;gap:10px}
