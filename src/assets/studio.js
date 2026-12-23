@@ -4579,7 +4579,7 @@ function renderExamples() {
   root.querySelectorAll('canvas[data-ex]').forEach((cv) => (io ? io.observe(cv) : draw(cv)));
   root.addEventListener('click', (e) => { const b = e.target.closest('[data-ex-open]'); if (!b) return; const x = ex[+b.dataset.exOpen], st2 = JSON.parse(JSON.stringify(x.s)); st2.out.label = false; LS.set('cs_state_v1', st2); location.href = links[x.plat] || ('/app/?platform=' + x.plat); });
 }
-root.addEventListener('toggle', (e) => { const d = e.target; if (d.matches?.('details.dd-more')) { ui.xdl = d.open; return; } if (APP || !d.matches || !d.matches('details.st-xtra')) return; if (d.dataset.x === 'lib') { ui.xlib = d.open; if (d.open) renderBody(); } else ui.xscript = d.open; }, true);
+root.addEventListener('toggle', (e) => { const d = e.target; if (d.matches?.('details.dd-more')) { ui.xdl = d.open; return; } if (APP || !d.matches || !d.matches('details.st-xtra')) return; if (d.dataset.x === 'lib') { const was = ui.xlib; ui.xlib = d.open; if (d.open && !was) renderBody(); } else ui.xscript = d.open; }, true);
 root.innerHTML = APP ? appShell() : `
 <div class="st"><h2 class="sr-only">Editor</h2>
   <div class="st-side">
@@ -4705,7 +4705,11 @@ async function inlinePhotos(files, sticker = false) {
 function inlineMenu(open) {
   const el = INLINE.el; if (!el) return;
   const m = el.querySelector('.pi-menu'); const on = open == null ? m.hidden : open; m.hidden = !on; el.classList.toggle('menu', on);
-  if (on) { const who = inlineWhoLabel(); m.querySelector('.pi-mh b').textContent = who.id === 'me' ? 'You' : who.name; }
+  if (on) inlineSeg();
+}
+function inlineSeg() {
+  const el = INLINE.el; if (!el) return; const who = inlineWhoLabel(), L = inlineSenders();
+  el.querySelector('.pi-seg').innerHTML = L.map((p) => '<button type="button" data-who="' + esc(p.id) + '" aria-pressed="' + (p.id === who.id) + '" class="' + (p.id === who.id ? 'on' : '') + '">' + esc(p.id === 'me' ? 'You' : p.name.split(' ')[0]) + '</button>').join('');
 }
 function inlineSend() {
   const text = INLINE.text.trim(); if (!text) return;
@@ -4731,7 +4735,7 @@ function placeInline() {
   if (!el) {
     el = INLINE.el = document.createElement('div'); el.className = 'pi-box'; el.hidden = true;
     el.innerHTML = '<button type="button" class="pi-who" title="Switch who is sending"><span>Sending as</span><b>You</b><i aria-hidden="true">⇄</i></button><input type="text" enterkeyhint="send" autocomplete="off" aria-label="Type a message in the phone" placeholder="Type here, press Enter"><button type="button" class="pi-att" aria-label="Add a photo or more" title="Photo, voice note, call…"></button><button type="button" class="pi-send" aria-label="Add message (hold for a voice note)"></button><button type="button" class="pi-emo" aria-label="Emoji" title="Emoji"></button><div class="pi-rec" hidden><i></i><b>0:00</b><span>Release to add the voice note · move away to cancel</span></div><div class="pi-emoji" hidden role="dialog" aria-label="Emoji"><div class="pi-eg">' + PI_EMOJI.map((e) => '<button type="button" data-e="' + e + '">' + e + '</button>').join('') + '</div></div><div class="pi-reply" hidden><div><b></b><span></span></div><button type="button" class="pi-rx" aria-label="Cancel reply">×</button></div>'
-      + '<div class="pi-menu" hidden role="menu"><p class="pi-mh">Send as <b>You</b></p><div class="pi-grid">'
+      + '<div class="pi-menu" hidden role="menu"><div class="pi-mh"><span>Send as</span><div class="pi-seg" role="group" aria-label="Send as"></div></div><div class="pi-grid">'
       + [['photo', 'Photos', ICONS.image, '#7C3AED'], ['camera', 'Camera', ICONS.camera, '#E11D48'], ['sticker', 'Sticker', ICONS.smile, '#F59E0B'], ['voice', 'Voice note', ICONS.play, '#0EA5E9'],
         ['voice-call', 'Voice call', ICONS.signal, '#16A34A'], ['video', 'Video call', ICONS.film, '#2563EB'], ['missed-voice', 'Missed call', ICONS.x, '#DC2626'], ['file', 'Document', ICONS.post, '#E5252A'], ['contact', 'Contact', ICONS.user || ICONS.smile, '#0EA5E9'], ['link', 'Link', ICONS.link || ICONS.share || ICONS.post, '#64748B'], ['date', 'Date line', ICONS.cal, '#64748B'], ['snap', 'Snap status', ICONS.camera, '#F23C57'], ['snapsaved', 'Saved line', ICONS.image, '#8E8E93'], ['e2e', 'Encryption note', ICONS.eye, '#0F766E'], ['disappear', 'Disappearing', ICONS.clock, '#7C3AED'], ['poll', 'Poll', ICONS.list || ICONS.cal, '#0891B2'], ['location', 'Location', ICONS.pin || ICONS.globe || ICONS.eye, '#DC2626']]
         .map(([k, l, ic, col]) => '<button type="button" role="menuitem" data-pi="' + k + '"><i style="background:' + col + '">' + (ic || '') + '</i><span>' + l + '</span></button>').join('')
@@ -4774,6 +4778,7 @@ function placeInline() {
     el.querySelector('.pi-att').addEventListener('click', () => inlineMenu());
     el.querySelectorAll('[data-pif]').forEach((fi) => fi.addEventListener('change', async () => { await inlinePhotos(fi.files, fi.dataset.pif === 'sticker'); fi.value = ''; }));
     el.querySelector('.pi-menu').addEventListener('click', (e) => {
+      const w = e.target.closest('[data-who]'); if (w) { INLINE.who = w.dataset.who; inlineSeg(); inlineChip(); preview(); return; }
       const b = e.target.closest('[data-pi]'); if (!b) return; const k = b.dataset.pi; inlineMenu(false);
       if (k === 'photo' || k === 'camera' || k === 'sticker') { el.querySelector('[data-pif="' + k + '"]').click(); return; }
       if (k === 'date') { st.chatScroll = 0; st.messages.push(mkMsg({ type: 'date', text: 'Today' })); inlineDone('Date line added'); return; }
@@ -4808,6 +4813,12 @@ function placeInline() {
   const r = canvas.getBoundingClientRect(), pr = parent.getBoundingClientRect(), k = r.width / canvas.width;
   Object.assign(el.style, { left: r.left - pr.left + parent.scrollLeft + hit.x * k + 'px', top: r.top - pr.top + parent.scrollTop + hit.y * k + 'px', width: hit.w * k + 'px', height: hit.h * k + 'px' });
   inlineChip();
+}
+function inlineTap(e, hit, k) {
+  placeInline(); const el = INLINE.el; if (!el || el.hidden) return false;
+  const att = el.querySelector('.pi-att'), r = att.getBoundingClientRect();
+  if (e.clientX >= r.left && e.clientX <= r.right) inlineMenu(); else { inlineMenu(false); el.querySelector('input').focus(); }
+  return true;
 }
 function inlineCycle() { const L = inlineSenders(), i = L.findIndex((x) => x.id === INLINE.who); INLINE.who = L[(i + 1) % L.length].id; inlineChip(); preview(); if (inlineTyping()) inlineAnim(); }
 /* tap a call icon in the chat header: a call screen plays in the phone, ending it logs the call in the chat */
@@ -5224,7 +5235,7 @@ function batchSec() {
   </div>`;
 }
 function panelLibrary() {
-  setTimeout(drawThumbs, 0);
+  queueMicrotask(drawThumbs);
   const chars = LS.get('cs_chars', []), stickers = LS.get('cs_stickers', []), projects = LS.get('cs_projects', []);
   return `${tplSec('tpl-use')}${batchSec()}${CHAT.includes(st.platform) ? `<div class="sec"><h3>Starting scenes</h3><p class="hint">Everyday example chats to start from. Picking one replaces the current messages; your contact name and photo stay.</p><div class="scenes">${SCENES(st.platform).map((sc, k) => `<button type="button" data-act="scene" data-k="${k}"><b>${esc(sc.name)}</b><span>${esc(sc.desc)}</span></button>`).join('')}</div></div>` : ''}<div class="sec"><h3>Characters</h3>
     <p class="hint">Save the current person (name, photo, cartoon, streak, badge) and reuse them on any screen: chats, profiles, stories, posts and chat lists.</p>
@@ -6450,11 +6461,18 @@ function panelGallery() {
   return `<div class="ap-pad"><h3>Gallery</h3><p class="hint">Start from a template — it opens in a new tab in the ${LABELS[isPost(st) ? 'whatsapp' : st.platform]} style.</p><input type="search" data-ui="tplq" placeholder="Search templates" aria-label="Search templates">
     <div class="ap-gal">${T.map((t, i) => `<button type="button" class="ap-tpl" data-act="tpl" data-k="${i}" data-q="${esc((t.name + ' ' + tplKind(t, i)).toLowerCase())}"><canvas data-tpl="${i}" aria-hidden="true"></canvas><span>${esc(t.name)}</span><small>${tplKind(t, i)}</small></button>`).join('')}</div><p class="hint tpl-none" hidden>No templates match.</p></div>`;
 }
+const TPLC = new Map();
 function drawThumbs() {
   const T = TEMPLATES(), plat = isPost(st) ? 'whatsapp' : st.platform;
   root.querySelectorAll('canvas[data-tpl]').forEach((cv) => {
-    const s = merge({ ...defaultState(plat), ...T[+cv.dataset.tpl].make(), dark: st.dark, title: st.title, avatar: st.avatar }, plat);
-    renderTo(cv, s, 0.4, { device: true });
+    const i = +cv.dataset.tpl, key = [plat, i, T[i]?.name, st.dark ? 1 : 0, st.title, (st.avatar || '').length, (st.avatar || '').slice(-24)].join('|');
+    if (cv.dataset.tk === key) return;
+    const c = TPLC.get(key);
+    if (c) { cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0); cv.dataset.tk = key; return; }
+    const s = merge({ ...defaultState(plat), ...T[i].make(), dark: st.dark, title: st.title, avatar: st.avatar }, plat);
+    renderTo(cv, s, 0.4, { device: true }); cv.dataset.tk = key;
+    const k = document.createElement('canvas'); k.width = cv.width; k.height = cv.height; k.getContext('2d').drawImage(cv, 0, 0);
+    if (TPLC.size > 120) TPLC.delete(TPLC.keys().next().value); TPLC.set(key, k);
   });
 }
 function panelLib() {
@@ -7191,6 +7209,7 @@ if (APP) {
     const cv = e.currentTarget, r = cv.getBoundingClientRect(), k = cv.width / r.width;
     const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
     const hit = (cv._hits || []).slice().reverse().find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+    if (hit && hit.kind === 'compose' && inlineTap(e, hit, k)) return;
     if (hit) qeOpen(hit);
     else if (isMobile() && (isPost(st) || !(cv._hits || []).length)) { ui.view = 'editor'; appRenderAll(); mSheet('edit'); }
   });
@@ -7273,9 +7292,10 @@ if (!APP) {
     if (k === 'z') { e.preventDefault(); clearTimeout(saveT); persist(); restoreHistory(e.shiftKey ? hidx + 1 : hidx - 1); }
     else if (k === 'y') { e.preventDefault(); restoreHistory(hidx + 1); }
   });
-  canvas.addEventListener('click', () => {
+  canvas.addEventListener('click', (e) => {
     if (canvas._noTap && Date.now() - canvas._noTap < 400) return;
     if (ui.playing || document.querySelector('.cs-pop')) return;
+    { const r = canvas.getBoundingClientRect(), k = canvas.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, h = (canvas._hits || []).find((q) => q.kind === 'compose' && x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); if (h && inlineTap(e, h, k)) return; }
     const pop = document.createElement('div');
     pop.className = 'cs-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-labelledby', 'cs-pop-t');
     const href = '/app/?platform=' + encodeURIComponent(st.platform) + '&from=embed';
