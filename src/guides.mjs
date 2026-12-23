@@ -208,7 +208,7 @@ export const GUIDES = [
   {
     slug: 'guides/polls-locations-and-story-replies-in-chat-mockups',
     nav: 'Polls, locations and story replies',
-    title: 'Add Polls, Locations, Story Replies and Edits to a Chat Mockup | DummyDetail',
+    title: 'Chat Mockups: Polls, Locations, Story Replies | DummyDetail',
     desc: 'How to add polls, location cards, story replies, edited messages, stacked reactions, Telegram channel posts and WhatsApp channels to a chat mockup.',
     h1: 'How to add polls, locations, story replies and edits to a chat mockup',
     published: '2026-12-18', updated: '2026-12-18', minutes: 5,
@@ -258,7 +258,7 @@ export const GUIDES = [
     slug: 'guides/texting-story-series',
     nav: 'Plan a texting-story series',
     title: 'How to Make a Texting-Story Series | DummyDetail',
-    desc: 'Plan and make a texting-story series: recurring characters, episode structure, cliffhangers, consistent looks and a repeatable video workflow. Free, in your browser.',
+    desc: 'Plan and make a texting-story series: recurring characters, episode structure, cliffhangers, consistent looks and a repeatable video workflow.',
     h1: 'How to make a texting-story series that people follow',
     published: '2026-12-18', updated: '2026-12-18', minutes: 6,
     summary: 'Save your characters once, give every episode the same opening and a cliffhanger ending, keep the app, colours and phone settings the same across episodes, and use scenes (a lock-screen notification, the chat, then a call) so each episode feels like part of one story.',
@@ -305,7 +305,7 @@ export const GUIDES = [
   {
     slug: 'guides/accessible-chat-videos',
     nav: 'Accessible chat videos',
-    title: 'Accessibility Tips for Chat and Texting-Story Videos | DummyDetail',
+    title: 'Accessible Chat and Texting-Story Videos | DummyDetail',
     desc: 'Make chat videos more people can follow: readable text size, pacing, captions, contrast, sound that is not essential, and alt text for screenshots.',
     h1: 'Accessibility tips for chat videos and screenshots',
     published: '2026-12-18', updated: '2026-12-18', minutes: 5,

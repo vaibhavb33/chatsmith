@@ -46,7 +46,7 @@ export const pages = [
       longtail: ['fake whatsapp chat with blue ticks', 'fake whatsapp voice note', 'fake whatsapp chat dark mode', 'fake whatsapp screenshot generator'],
     },
     title: 'Fake WhatsApp Chat Generator – No Watermark | DummyDetail',
-    desc: 'Create a fake WhatsApp chat with blue ticks, voice notes, photos, calls, reactions and group chats. Free HD PNG and video export, no watermark, no sign-up.',
+    desc: 'Make a fake WhatsApp chat screenshot or video: blue ticks, voice notes, photos, call cards, reactions and group chats. Free HD PNG, no watermark, no sign-up.',
     h1: 'Fake WhatsApp Chat Generator',
     lead: 'Recreate a WhatsApp-style conversation in seconds: set the contact, profile photo and “online” status, then add texts, photos, stickers, voice notes, call cards, reactions and blue read ticks.',
     steps: ['Type the contact name, status and upload a profile photo.', 'Add messages for “Me” and “Them” — choose text, photo, sticker, voice note or call.', 'Set times, tick status (sent, delivered, read) and emoji reactions.', 'Download an HD PNG, a full-length screenshot or an animated video.'],
@@ -207,7 +207,7 @@ export const pages = [
       longtail: ['fake instagram post with verified badge', 'instagram carousel mockup generator', 'fake instagram post dark mode'],
     },
     title: 'Fake Instagram Post Generator – Free Mockups | DummyDetail',
-    desc: 'Create a fake Instagram post in the current feed layout: like, comment, repost and share counts, collab names, Ad label, Shop Now button, music line and dark mode. Free PNG.',
+    desc: 'Make a fake Instagram post in the current feed layout: likes, comments, shares, collab names, Ad label, music line and dark mode. Free PNG, no sign-up.',
     h1: 'Fake Instagram Post Generator',
     lead: 'Design Instagram feed post mockups in the current app layout: counts beside the like, comment, repost and share icons, “Liked by” or “Followed by” lines, collab headers, sponsored posts with a Shop Now bar, and multi-image carousels exported as a ZIP.',
     steps: ['Enter the handle, avatar and verified badge, plus a collaborator, music line or location.', 'Upload one or more images and choose 4:5, 1:1 or tall.', 'Write the caption and set the like, comment, repost and share counts.', 'Download the post as a phone screen or on its own, or all slides as a ZIP.'],
@@ -432,7 +432,7 @@ export const pages = [
     body: '<p>DummyDetail runs in your browser. Conversations, images, projects, characters and stickers are stored only in your browser\'s local storage and are never uploaded to our servers.</p><p>Our host may keep standard server logs (IP address, user agent, pages requested) for security and performance. We use Google Tag Manager to load analytics tools that count visits and see which pages are used. These tools are provided by Google, may set cookies and receive standard browser information such as your IP address, device type and the pages you view. They never receive the content of your chats, images or projects, which stay on your device. You can block or delete cookies in your browser settings. Google\u2019s <a href="https://policies.google.com/privacy" rel="noopener">privacy policy</a> applies to that data.</p><p>Clearing your browser data deletes your saved projects. Use “Export JSON” in the Library tab to keep backups.</p>' },
   { type: 'page', slug: 'terms', nav: 'Terms',
     kw: { primary: 'dummydetail terms', intent: 'Navigational', vol: 'L', kd: 'Low', secondary: [], longtail: [] },
-    title: 'Terms of Use | DummyDetail', desc: 'Terms for using the free DummyDetail chat mockup studio.', h1: 'Terms of Use',
+    title: 'Terms of Use | DummyDetail', desc: 'Terms for using DummyDetail, the free browser studio for chat, post and video mockups: what you may make, what is not allowed, and your responsibilities.', h1: 'Terms of Use',
     body: '<p><strong>Entertainment purposes only.</strong> DummyDetail is designed for entertainment, parody, storytelling, design and education. Everything created with it is a fictional mockup and does not depict real conversations, people or events. You must not present your mockups as genuine or use them to deceive, defame, harass or impersonate anyone, or for fraud or any other unlawful purpose.</p><p>DummyDetail is provided free and “as is”, without warranties. You own the content you create and are responsible for using it lawfully and in line with our <a href="/acceptable-use/">acceptable use policy</a>.</p><p>All trademarks belong to their owners. DummyDetail is not affiliated with any messaging or social media platform.</p>' },
 ];
 
