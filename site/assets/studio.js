@@ -4088,8 +4088,12 @@ f={...f,bare:!isPost(s)&&!!s.show?.messagesOnly};
 const social=s.out?.mode==='social'&&!f.device;
 if(social)f.long=false;
 const{w,h}=social?socialDims(s):contentDims(s,f);
-canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
-const ctx=canvas.getContext('2d');
+
+
+const cw=Math.round(w*scale),ch=Math.round(h*scale),ctx=canvas.getContext('2d');
+if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+else if(ctx.reset)ctx.reset();
+else{ctx.setTransform(1,0,0,1,0,0);Object.assign(ctx,{globalAlpha:1,globalCompositeOperation:'source-over',filter:'none',shadowColor:'rgba(0,0,0,0)',shadowBlur:0,shadowOffsetX:0,shadowOffsetY:0,lineWidth:1,lineCap:'butt',lineJoin:'miter',textAlign:'start',textBaseline:'alphabetic',imageSmoothingEnabled:true});ctx.setLineDash([]);ctx.clearRect(0,0,cw,ch);}
 ctx.setTransform(scale,0,0,scale,0,0);
 if(social)socialFrame(ctx,w,h,s,f);else drawContent(ctx,s,f);
 if(s.out?.label){ctx.setTransform(scale,0,0,scale,0,0);fictionLabel(ctx,w,h,s,social?1.2:1);}
@@ -4571,7 +4575,8 @@ preview();
 function inlineAnim(){
 if(inlineTyping()){const a=inlineMarkRead(),b=inlineGoOnline();if(a||b){renderBody();schedule();}}
 if(INLINE.raf)return;
-const tick=()=>{if(!inlineTyping()||ui.playing){INLINE.raf=0;preview();return;}preview();INLINE.raf=requestAnimationFrame(tick);};
+let last=0;
+const tick=(now)=>{if(!inlineTyping()||ui.playing){INLINE.raf=0;preview();return;}if(now - last>=48){last=now;preview();}INLINE.raf=requestAnimationFrame(tick);};
 INLINE.raf=requestAnimationFrame(tick);
 }
 function inlineSenders(){
@@ -4906,9 +4911,13 @@ placeInline();
 }
 
 let hist=[],hidx=-1,restoring=false;
+const HIMG=new Map();
+const histKey=(v)=>{let h=2166136261;const n=v.length,step=Math.max(1,Math.floor(n / 4000));for(let i=0;i<n;i +=step){h^=v.charCodeAt(i);h=Math.imul(h,16777619);}for(let i=Math.max(0,n - 300);i<n;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619);}return '\u0001img:' +(h>>>0).toString(36)+ ':' + n.toString(36);};
+const histPack=(_,v)=>{if(typeof v!=='string'||v.length<4096||!v.startsWith('data:'))return v;const k=histKey(v);if(!HIMG.has(k))HIMG.set(k,v);return k;};
+const histUnpack=(_,v)=>(typeof v==='string'&&v.charCodeAt(0)===1&&HIMG.has(v)?HIMG.get(v):v);
 function commitHistory(){
 if(restoring){restoring=false;return;}
-const json=JSON.stringify(st);
+const json=JSON.stringify(st,histPack);
 if(hist[hidx]?.json===json)return;
 hist=hist.slice(0,hidx + 1);hist.push({json,at:Date.now()});
 if(hist.length>60)hist.shift();
@@ -4916,7 +4925,7 @@ hidx=hist.length - 1;
 }
 function restoreHistory(i){
 if(i<0||i>=hist.length)return;
-hidx=i;restoring=true;st=JSON.parse(hist[i].json);if(APP)docs[active].state=st;else LS.set('cs_state_v1',st);renderAll();updateUndo();
+hidx=i;restoring=true;st=JSON.parse(hist[i].json,histUnpack);if(APP)docs[active].state=st;else LS.set('cs_state_v1',st);renderAll();updateUndo();
 }
 
 const fT=(k,label,v,ph='',cls='')=>`<label class="f ${cls}"><span>${label}</span><input type="text" data-k="${k}" value="${esc(v)}" placeholder="${esc(ph)}"></label>`;
